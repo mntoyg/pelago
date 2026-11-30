@@ -4,7 +4,7 @@ import { COUNTRIES } from '../data/spots.js';
 import { selection, layers } from '../state.js';
 import { renderPopup, prefetchSignals } from './popup.js';
 import { isFallbackMarker, isInAreaNode } from '../services/area-spots.js';
-import { noSpotsNotice, seaStateBox, confidenceText, CONFIDENCE_DEMO, DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL } from './area-text.js';
+import { noSpotsNotice, seaStateBox, legalBox, howToReadBox, confidenceText, CONFIDENCE_DEMO, DEMO_FALLBACK_LABEL } from './area-text.js';
 
 const chevron = '<span style="color:var(--mu)">›</span>';
 
@@ -25,7 +25,9 @@ export function renderSelection() {
   const province = country && selection.province != null ? country.provinces[selection.province] : null;
 
   // sidebar
-  let h = '<div class=eb>OCEAN INTELLIGENCE</div>';
+  // For the backend area the safety banners come FIRST (before the headline and the selects, so they are not buried on a phone).
+  let h = province && isInAreaNode() && province.spots.length ? seaStateBox() + legalBox(province.spots[0]) : '';
+  h += '<div class=eb>OCEAN INTELLIGENCE</div>';
   h += !country ? '<h2>วันนี้ ปลาอยู่ที่ไหน?</h2><p>มองจากอวกาศ แล้วค่อยซูมลงไปหาแหล่งปลาใกล้บ้าน</p>'
     : !province ? '<h2>สำรวจน่านน้ำ' + country.name.replace('ประเทศ', '') + '</h2><p>เลือกจังหวัดเพื่อดูแหล่งปลา</p>'
     : '<h2>แหล่งปลา' + province.name + '</h2><p>' + province.area + '</p>';
@@ -43,7 +45,6 @@ export function renderSelection() {
   } else {
     const notice = noSpotsNotice();
     if (notice && !province.spots.length) h += `<div class=note style="margin-top:0">${notice.text}</div>`;
-    if (province.spots.length && isInAreaNode()) h += seaStateBox();   // area sea state before any spot
     h += province.spots.map((q, i) => {
       const marker = { countryKey: selection.country, provinceIndex: selection.province, spot: q };
       const confidence = confidenceText(marker, q.fsi >= 75 ? 'กลาง' : 'ต่ำ');
@@ -51,7 +52,7 @@ export function renderSelection() {
     }).join('');
     // One label for the whole list: demo fallback, or backend spots whose legal layers are incomplete.
     if (province.spots.length && isFallbackMarker({ countryKey: selection.country, provinceIndex: selection.province })) h += `<div class=note style="margin-top:0">${DEMO_FALLBACK_LABEL}</div>`;
-    else if (province.spots.some(q => q.api && q.api.legalStatus === 'incomplete')) h += `<div class=note style="margin-top:0">${LEGAL_INCOMPLETE_LABEL}</div>`;
+    if (province.spots.length && province.spots[0].api) h += howToReadBox();
   }
   h += '<label class=dsk>ชั้นข้อมูลแผนที่</label>' + layerToggles() + '';
   h += '<div class=note>ทดลอง · ค่า FSI ในหน้านี้เป็นตัวอย่างเพื่อออกแบบ ยังไม่ใช่ผลจากโมเดลหรือข้อมูลดาวเทียมจริง</div>';

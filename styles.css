@@ -882,3 +882,80 @@ th {
     font-size: 20px;
   }
 }
+
+/* ===== Safety banners and the "how to read" panel (local UI) ===== */
+@media (max-width: 820px) {
+  main .pop.det.api {
+    max-height: calc(100% - 20px);
+  }
+  /* In the small popup only the banner titles show; the full text is in the sidebar banners, which come first there. */
+  .pop .alert span {
+    display: none;
+  }
+  .alert.red b {
+    font-size: 15px;
+  }
+}
+.pop.det.api {
+  max-height: calc(100% - 210px);
+  overflow-y: auto;
+  pointer-events: auto;
+}
+.alert {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  margin: 0 0 8px;
+  border-radius: 10px;
+  border: 2px solid;
+  border-left-width: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: left;
+}
+.alert b {
+  font-size: 15px;
+  font-weight: 700;
+}
+.alert.red {
+  background: #4a1414;
+  border-color: #ff6b6b;
+  color: #ffe3e3;
+}
+.alert.red b {
+  color: #ffffff;
+  font-size: 17px;
+}
+.alert.amber,
+.alert.yellow {
+  background: #3a2f0c;
+  border-color: #f5c451;
+  color: #ffeab0;
+}
+.alert.green {
+  background: #0f2e2c;
+  border-color: #7bf0c8;
+  color: #c9f7e8;
+}
+.how {
+  font-size: 12px;
+  color: var(--mu);
+  line-height: 1.5;
+}
+.how summary {
+  cursor: pointer;
+  color: var(--ac);
+  padding: 8px 0;
+  min-height: 44px;
+}
+.how summary:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+.how ul {
+  padding-left: 18px;
+}
+.how li {
+  margin-bottom: 6px;
+}

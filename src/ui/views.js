@@ -8,6 +8,7 @@ import { moonText } from '../services/marine-data.js';
 import { statusLabel } from '../services/source-status.js';
 import { loadList } from '../services/device.js';
 import { shell, pageHeader, tileMap } from './layout.js';
+import { seaStateBox } from './area-text.js';
 
 const TODAY = new Date().toLocaleDateString('th-TH-u-ca-buddhist', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -120,6 +121,7 @@ export const VIEWS = {
     const spoken = red ? 'วันนี้ไม่ควรออกเรือ คลื่นหรือลมแรงเกินเกณฑ์เรือเล็ก'
       : `ทะเล${s[0] === 'ปกติ' ? 'ปกติ' : 'ต้องระวัง'} คลื่น ${wave} เมตร ลม ${wind} กิโลเมตรต่อชั่วโมง ค่าน้ำมันประมาณ ${fm(f.totalCost)} บาท ยังประมาณกำไรไม่ได้`;
     return shell('go', pageHeader('GO / NO-GO', 'วันนี้ออกเรือไหม', 'ตอบสั้น ๆ ก่อนดูแผนที่ · ความปลอดภัยมาก่อนเสมอ', 'ดูจุดปลาบนแผนที่ →', 'survey') +
+      seaStateBox() +   // the backend's area sea state (empty when no API spots are shown), so this screen cannot contradict it
       `<div class="card pd" style="border-color:${s[1]};text-align:center;padding:26px"><div style="font-size:44px;font-weight:700;color:${s[1]}">${head}</div><p style="font-size:14px;margin-top:6px">คลื่น ${wave} ม. · ลม ${wind} กม./ชม. · ${weekForecast ? 'ข้อมูลจริง Open-Meteo' : 'ค่าตัวอย่าง'}</p></div>` +
       `${red ? '' : `<div class="g g3" style="margin-top:12px"><div class="card pd">ระยะไป-กลับ<b>${fuelInputs.km} กม.</b></div><div class="card pd">ค่าน้ำมันโดยประมาณ<b>฿${fm(f.totalCost)}</b></div><div class="card pd">กำไรที่คาด<b style="font-size:16px">ยังประมาณไม่ได้</b>พื้นที่นี้อยู่ขั้น “ทดลอง”</div></div>`}` +
       `${s[0] === 'ระวัง' ? '<div class=wn>ทะเลอยู่ระดับระวัง ผลดีที่สุดได้แค่ “ลุ้น” ตรวจประกาศเตือนภัยก่อนออกเรือ</div>' : ''}` +

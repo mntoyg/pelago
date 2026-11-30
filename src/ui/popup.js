@@ -6,7 +6,8 @@ import { viewport } from '../map/canvas.js';
 import { project } from '../map/projection.js';
 import { fetchSpotSignal, moonText } from '../services/marine-data.js';
 import { areaSpots, isFallbackMarker } from '../services/area-spots.js';
-import { noSpotsNotice, seaStateBox, seaStateNotice, confidenceText, ageText, DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL } from './area-text.js';
+import { noSpotsNotice, seaStateBox, seaStateNotice, legalBox, spotSentence, confidenceText, DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL } from './area-text.js';
+import { NO_PLACE_NAME } from './strings-th.js';
 
 // Keeps the teaser card next to the focused marker (the detail card is pinned by CSS instead).
 export function placePopup() {
@@ -44,6 +45,7 @@ export function renderPopup() {
   const marker = selection.spot != null ? { ...runtime.focus, spot: province.spots[selection.spot], spotIndex: selection.spot } : runtime.focus;
   const spot = marker.spot;
   el.classList.toggle('det', selection.province != null);
+  el.classList.toggle('api', !!spot.api);   // the taller backend card scrolls instead of running off the screen
 
   if (selection.province != null) {
     // Detail card. Live values win; demoMetrics (if any) fill in until the data arrives.
@@ -55,21 +57,22 @@ export function renderPopup() {
       demo ? demo[3] : '—',
     ];
     const allLive = signal.sst != null && signal.chl != null && signal.depth != null;
-    el.innerHTML = (spot.api ? seaStateBox() + '<div style="height:8px"></div>' : '') +
+    el.innerHTML = (spot.api ? seaStateBox() + legalBox(spot) : '') +
       `<span class=tag>จุด ${String(marker.spotIndex + 1).padStart(2, '0')} · ${COUNTRIES[marker.countryKey].name}</span>` +
       `<h3>${spot.name}</h3>` +
       (spot.api ? '' : `<p>${spot.coord[1].toFixed(3)}° N, ${spot.coord[0].toFixed(3)}° E</p>`) +   // an API spot's name already is its coordinates
       `<div style="margin:10px 0 4px"><span class=fsi>${spot.fsi}</span><small>/100 ดัชนี FSI</small></div>` +
       `<p style="margin-bottom:8px">ความเชื่อมั่น: ${confidenceText(marker, allLive ? 'กลาง' : 'ต่ำ')} · ${spot.api ? 'ข้อมูลจากระบบ Pelago · ทดลอง ยังไม่ได้วัดความแม่นยำ' : spot.signal ? 'ข้อมูลจริง NOAA · ทดลอง ยังไม่ได้วัดความแม่นยำ' : 'ค่าตัวอย่าง กำลังโหลดข้อมูล'}` +
       `${spot.signal ? `<br>SST ${(signal.sstT || 'ไม่มี').slice(0, 10)} · คลอโรฟิลล์ ${signal.chlT ? signal.chlT.slice(0, 10) : 'ไม่มี (เมฆบัง)'}` : ''}` +
-      `${spot.api ? `<br>อายุข้อมูล: SST ${ageText(spot.api.ageDays.sst)} · คลอโรฟิลล์ ${ageText(spot.api.ageDays.chl)} · คำนวณเมื่อ ${areaSpots.generatedAt.slice(0, 10)}` : ''}</p>` +
+      `${spot.api ? `<br>คำนวณเมื่อ ${areaSpots.generatedAt.slice(0, 10)}` : ''}</p>` +
+      (spot.api ? `<p style="margin-bottom:8px;color:var(--tx)">${spotSentence(spot)}</p>` : '') +
       `<div class=mt>อุณหภูมิผิวน้ำ<b>${metrics[0]} °C</b></div>` +
       `<div class=mt>คลอโรฟิลล์-เอ<b>${metrics[1]} mg/m³</b></div>` +
       `<div class=mt>ความลึก<b>${metrics[2]} ม.</b></div>` +
-      `<div class=mt>ระยะจากท่าเรือ<b>${metrics[3]} นม.</b></div>` +
+      (spot.api ? `<p style="margin:4px 0">${NO_PLACE_NAME}</p>` : `<div class=mt>ระยะจากท่าเรือ<b>${metrics[3]} นม.</b></div>`) +
       `<div class=mt>ดวงจันทร์<b>${moonText()}</b></div>` +
       (spot.api
-        ? `<p style="color:#f5c451;margin-top:8px">${spot.api.legalStatus === 'incomplete' ? LEGAL_INCOMPLETE_LABEL + ' · ' : ''}ยังไม่ได้ตรวจประกาศเตือนภัยทางการ ไม่ใช่คำแนะนำให้ออกเรือ</p>`
+        ? `<p style="color:#f5c451;margin-top:8px">ยังไม่ได้ตรวจประกาศเตือนภัยทางการ ไม่ใช่คำแนะนำให้ออกเรือ</p>`
         : `<p style="color:#f5c451;margin-top:8px">${isFallbackMarker(marker) ? DEMO_FALLBACK_LABEL + ' · ' : ''}จุดสาธิต ยังไม่ได้ตรวจสอบกฎหมายและประกาศเตือนภัยทางการ ไม่ใช่คำแนะนำให้ออกเรือ</p>`) +
       `<button class=btn onclick="show('route')">วางแผนเส้นทาง ↗</button>`;
     return;

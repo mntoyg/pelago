@@ -3,6 +3,7 @@
 // reach innerHTML.
 import { DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL } from '../config.js';
 import { areaSpots, isFallbackMarker } from '../services/area-spots.js';
+import { SEA_BANNER, LEGAL_BANNER_DETAIL, HOW_TO_READ, whySentence } from './strings-th.js';
 
 export const CONFIDENCE_DEMO = 'demo';
 
@@ -31,10 +32,24 @@ export function seaStateNotice() {
   };
 }
 
-// The same notice as a box for the sidebar or popup.
+// The area sea state as a banner for the sidebar or popup. Red is the loudest thing on screen: it says not to go, and
+// the line under it says the spots below are a ranking, not advice. The detail line keeps the contract's reason code.
 export function seaStateBox() {
   const n = seaStateNotice();
-  return n ? `<div class=note style="margin-top:0;color:${n.color};border-color:${n.color}">${n.text}</div>` : '';
+  if (!n) return '';
+  const [title, rule] = SEA_BANNER[n.level];
+  return `<div class="alert ${n.level}" role=alert><b>${title}</b><span>${n.text}</span><span>${rule}</span></div>`;
+}
+
+// The legal-incomplete banner for API spots (the label is the one constant in src/config.js, open question 3).
+export function legalBox(spot) {
+  if (!spot.api || spot.api.legalStatus !== 'incomplete') return '';
+  return `<div class="alert amber"><b>${LEGAL_INCOMPLETE_LABEL}</b><span>${LEGAL_BANNER_DETAIL}</span></div>`;
+}
+
+// "How to read this" panel (collapsed by default, keyboard accessible).
+export function howToReadBox() {
+  return `<details class=how><summary>${HOW_TO_READ.title}</summary><ul>${HOW_TO_READ.items.map(t => `<li>${t}</li>`).join('')}</ul></details>`;
 }
 const CONFIDENCE_TH = { high: 'สูง', medium: 'กลาง', low: 'ต่ำ' };
 
@@ -66,6 +81,13 @@ export function confidenceText(marker, legacy) {
 }
 
 export { DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL };
+
+// The one plain sentence for an API spot (see whySentence in strings-th.js).
+export const spotSentence = spot => whySentence({
+  sst: spot.signal.sst, depth: spot.signal.depth, moonIllumination: spot.signal.moon.ill,
+  sstAge: spot.api.ageDays.sst, chlAge: spot.api.ageDays.chl,
+  chlMissing: spot.signal.chl == null, depthMissing: spot.signal.depth == null,
+});
 
 // "n วัน" for a data age in whole days, or "ไม่มี" when the API gave none.
 export const ageText = days => Number.isInteger(days) ? days + ' วัน' : 'ไม่มี';
