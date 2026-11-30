@@ -6,6 +6,9 @@
 Thumbs.db
 node_modules
 
+# Frozen demo outputs stay local until source redistribution terms are reviewed.
+demo-data/
+
 # Python backend artifacts
 .venv/
 __pycache__/
