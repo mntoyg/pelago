@@ -86,7 +86,7 @@ export { DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL };
 export const spotSentence = spot => whySentence({
   sst: spot.signal.sst, depth: spot.signal.depth, moonIllumination: spot.signal.moon.ill,
   sstAge: spot.api.ageDays.sst, chlAge: spot.api.ageDays.chl,
-  chlMissing: spot.signal.chl == null, depthMissing: spot.signal.depth == null,
+  confidenceReasons: spot.api.confidenceReasons,
 });
 
 // "n วัน" for a data age in whole days, or "ไม่มี" when the API gave none.

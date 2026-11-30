@@ -1057,7 +1057,7 @@ D12 documentation commits, so a plain diff shows `SPEC.md` and `TASK.md` as dele
 Findings:
 
 - **F-47 [Medium, open] The new Thai wording has no native review.** It is AI-written (`src/ui/strings-th.js` says so). The sentences tell a fisher what a danger level means and what the system did not check, so a wrong word is a safety problem, not a style problem. Needs one reader who knows fishing; the owner finds the person.
-- **F-48 [Low] The reason sentence says "ไม่มีข้อมูลที่ขาด" ("no missing data")** for a spot; with a spot that has all three inputs it is true, but the confidence for that spot is still "กลาง" and the data are one to three days old; check that the sentence is generated from the API's `confidence_reasons`, not fixed text (READ the first spot only).
+- **F-48 [Fix verified on `fix/f48-confidence-reasons`; merge pending]** The Thai spot explanation now uses API `confidence_reasons`; empty or unknown reasons do not claim that no data are missing. MEASURED 2026-11-30: 14 no-network assertions, D9 check, JavaScript syntax checks, saved-copy mutation, and Chrome smoke with the local API mock passed. The branch is not merged.
 - **F-49 [Info] The test server of the project's own README (`python -m http.server`) has a backlog of 5**, so a page that loads about 25 modules at once can see refused connections on a slow laptop (SWE 01's and my harness both hit this). `serve-web.ps1` (Codex, CX-5) should use a threaded server with a larger backlog; the PM's `nostore_server.py` shows how.
 
 `QA: 3 findings (C/H/M/L = 0/0/1/1) + 1 info - 1 reproduced (F-49 by my own harness, F-47 by the file's own admission) - not tested: 320 px layout, contrast, a real phone, the native reading of the Thai, the deployed page`

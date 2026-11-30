@@ -40,6 +40,8 @@ const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 function adaptSpot(raw) {
   if (!isObj(raw) || !isObj(raw.position) || !isObj(raw.observations)) return null;
   const { lat, lon } = raw.position, o = raw.observations;
+  const confidenceReasons = raw.confidence_reasons === undefined ? [] : raw.confidence_reasons;
+  if (!Array.isArray(confidenceReasons) || !confidenceReasons.every(reason => typeof reason === 'string')) return null;
   if (!isNum(lat) || !isNum(lon) || lat < -90 || lat >= 90 || lon < -180 || lon >= 180) return null;
   if (!Number.isInteger(raw.rank) || !isNum(raw.fsi) || raw.fsi < 0 || raw.fsi > 100) return null;   // null FSI = not a spot
   if (!CONFIDENCES.includes(raw.confidence) || !['complete', 'incomplete'].includes(raw.legal_status)) return null;
@@ -62,6 +64,7 @@ function adaptSpot(raw) {
     api: {
       rank: raw.rank,
       confidence: raw.confidence,
+      confidenceReasons,
       legalStatus: raw.legal_status,
       ageDays: { sst: o.sst.age_days, chl: o.chl.age_days },
     },
