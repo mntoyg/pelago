@@ -17,6 +17,10 @@ export const SEA_BANNER = {
 // Banner under the legal label (the label itself is LEGAL_INCOMPLETE_LABEL in src/config.js).
 export const LEGAL_BANNER_DETAIL = 'ระบบยังไม่ได้ตรวจเขตห้ามจับ ฤดูปิดอ่าว และเขตอนุรักษ์ จุดเหล่านี้ไม่ใช่สัญญาณให้ออกเรือ';
 
+// Credit line on the satellite-data screen for the backend's boundary data (Marine Regions, CC BY 4.0) and the
+// coastline (Natural Earth). English on purpose: it is a licence credit and must read exactly like this.
+export const DATA_ATTRIBUTION = 'Marine boundaries: Flanders Marine Institute (VLIZ), Maritime Boundaries Geodatabase (Marine Regions), CC BY 4.0. Coastline: Natural Earth. Not a legal boundary.';
+
 // "How to read this" panel.
 export const HOW_TO_READ = {
   title: 'วิธีอ่านค่าเหล่านี้',
