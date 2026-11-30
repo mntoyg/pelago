@@ -114,6 +114,11 @@ the page behaves exactly as the browser-only demo**. With it set, the Chonburi p
 - One confidence value (the API's) in the popup and the sidebar; the fallback shows "demo". Without an API URL the two
   old in-browser rules are unchanged.
 - Spots with `legal_status: incomplete` carry `LEGAL_INCOMPLETE_LABEL` (open question 3, one line in `src/config.js`).
+- Point the page at a local API without editing any file: open `http://localhost:8000/?api=http://127.0.0.1:8010`
+  (any port). Only `http` on a loopback host is accepted from the address bar, so a link cannot send the page to
+  someone else's server; with no `api` parameter nothing changes. A launcher script can build this URL.
+- The Thai wording added for the local UI (banners, "how to read this", the one-sentence reason) is all in
+  `src/ui/strings-th.js`; it has NOT yet been read by a native speaker who knows fishing.
 - Try it locally: `python tools/api-mock/server.py --scenario ok`, then set `API_BASE_URL = 'http://127.0.0.1:8010'`
   (do not commit that edit). The mock's data is ILLUSTRATIVE; never present it as real.
 - Check decision D9 without a browser: `node tools/api-mock/check-d9.mjs` (stubbed `fetch`, one line per case, exits 1 on
