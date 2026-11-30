@@ -300,16 +300,16 @@ resolve that conflict by keeping both sections).
 **On `feature/backend-api`**
 
 - [ ] F-32: tests for `area_sea_state` (`green`, `yellow`, `red` with the right `reason_code` for wave only, wind only and both) and for status `withheld_sea_red` and `no_eligible_cells`, on a real PostGIS with seeded rows; red when `if red_wave or red_wind:` or the `withheld_sea_red` branch is removed
-- [x] F-33: a test that `GET /v1/areas/{unknown}/freshness` is `404` with the problem body (541e7f8, 2026-11-30)
-- [x] F-34: say in `backend/README.md` how to run behind a host's proxy (`--proxy-headers --forwarded-allow-ips=<the proxy's address>`, never `*`), and add a test that the limiter key is the address the server reports, not a request header (541e7f8, 2026-11-30)
-- [x] F-39: write the minimum Python version (3.11, because `from datetime import UTC`) in `backend/README.md`; remove `.claude/skills/*` and the root `API.md` edits from this branch, or ask the owner (they are outside `backend/`) (541e7f8, 2026-11-30)
+- [ ] F-33: a test that `GET /v1/areas/{unknown}/freshness` is `404` with the problem body
+- [ ] F-34: say in `backend/README.md` how to run behind a host's proxy (`--proxy-headers --forwarded-allow-ips=<the proxy's address>`, never `*`), and add a test that the limiter key is the address the server reports, not a request header
+- [ ] F-39: write the minimum Python version (3.11, because `from datetime import UTC`) in `backend/README.md`; remove `.claude/skills/*` and the root `API.md` edits from this branch, or ask the owner (they are outside `backend/`)
 
 **On `feature/daily-job`**
 
-- [ ] F-36: tests for the CLI (`main()` returns non-zero when the result is `failed`, `2` for a bad area or date or a missing `DATABASE_URL_INGEST`, no DSN in the output), for a changed config hash forcing a rerun, for newer ingest data forcing a recompute, for a failed ingest row blocking "already complete", and for the FSI-failed path; each red when its guard is removed
+- [x] F-36: tests for the CLI (`main()` returns non-zero when the result is `failed`, `2` for a bad area or date or a missing `DATABASE_URL_INGEST`, no DSN in the output), for a changed config hash forcing a rerun, for newer ingest data forcing a recompute, for a failed ingest row blocking "already complete", and for the FSI-failed path; each red when its guard is removed (1dffdb9, 2026-11-30)
 - [ ] F-37: **waits for the owner (open question 15).** Do not change the failure rule until the PM writes the decision here
-- [ ] F-38: remove the FSI-only branch of `run_daily` (it cannot run now that `backend/compute/` is on `main`) or say in the README why it stays; rewrite the skill sentence about CLI output so it names a test that exists
-- [ ] F-39: remove `.claude/skills/*` from this branch, or ask the owner
+- [x] F-38: remove the FSI-only branch of `run_daily` (it cannot run now that `backend/compute/` is on `main`) or say in the README why it stays; rewrite the skill sentence about CLI output so it names a test that exists (1dffdb9, 2026-11-30)
+- [x] F-39: remove `.claude/skills/*` from this branch, or ask the owner (1dffdb9, 2026-11-30)
 
 ### 4.7 State check on 2026-11-30 and plan to 2026-12-03 (PM, PROPOSED until the owner answers)
 
