@@ -293,9 +293,9 @@ resolve that conflict by keeping both sections).
 
 **On `fix/backend-hygiene`**
 
-- [ ] F-29: remove the `REVIEW-009` block, every `PM-checked` / `PM-measured` wording and the other `TASK.md` edits except your own checkbox ticks (rebase the file onto `main`)
-- [ ] F-30: a test that builds a fetcher through `registry.build(source_id, area)` with no `http` argument and shows the request reaches the allowed host and a request to another host is refused; red when the `setdefault` line in `backend/ingest/fetchers/registry.py` goes back to bare `http_get`
-- [ ] F-31: a test that `backtest/run.py` passes the area allowlist to `PoliteHttp` (red when `allowed_hosts=` is dropped), and a test that the chlorophyll fetchers build their URL on `coastwatch.noaa.gov` (red when `DATASET_BASES` is removed for them)
+- [x] F-29: remove the `REVIEW-009` block, every `PM-checked` / `PM-measured` wording and the other `TASK.md` edits except your own checkbox ticks (rebase the file onto `main`) (f188729, 2026-11-30)
+- [x] F-30: a test that builds a fetcher through `registry.build(source_id, area)` with no `http` argument and shows the request reaches the allowed host and a request to another host is refused; red when the `setdefault` line in `backend/ingest/fetchers/registry.py` goes back to bare `http_get` (f188729, 2026-11-30)
+- [x] F-31: a test that `backtest/run.py` passes the area allowlist to `PoliteHttp` (red when `allowed_hosts=` is dropped), and a test that the chlorophyll fetchers build their URL on `coastwatch.noaa.gov` (red when `DATASET_BASES` is removed for them) (f188729, 2026-11-30)
 
 **On `feature/backend-api`**
 

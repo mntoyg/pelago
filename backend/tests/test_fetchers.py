@@ -1,12 +1,13 @@
 """Fetchers against synthetic upstream responses (no network). Real shapes were measured on 2026-11-26."""
 import json
 from datetime import date, datetime, timedelta, timezone
+from urllib.parse import urlsplit
 
 import numpy as np
 import pytest
 import requests
 
-from ingest.fetchers import erddap, erddap_etopo_depth, erddap_mur_sst, erddap_viirs_chl, open_meteo_marine, registry
+from ingest.fetchers import erddap, erddap_etopo_depth, erddap_mur_sst, erddap_viirs_chl, erddap_viirs_n20_chl, open_meteo_marine, registry
 from ingest.fetchers.base import FetchError, http_get
 from ingest.grid import cell_id
 from tests.helpers import erddap_csv
@@ -227,14 +228,14 @@ def test_http_errors_become_short_codes_without_url_or_text(monkeypatch):
         raise requests.ConnectionError(f"HTTPSConnectionPool: {secret_url} failed")
     monkeypatch.setattr(requests, "get", boom)
     with pytest.raises(FetchError) as e:
-        http_get("https://example.test/x", 1)
+        http_get("https://example.test/x", 1, allowed_hosts=("example.test",))
     assert e.value.code == "network_error" and "SECRET123" not in str(e.value) and "pa55w0rd" not in repr(e.value)
     monkeypatch.setattr(requests, "get", lambda *a, **k: (_ for _ in ()).throw(requests.Timeout("slow " + secret_url)))
     with pytest.raises(FetchError) as e2:
-        http_get("https://example.test/x", 1)
+        http_get("https://example.test/x", 1, allowed_hosts=("example.test",))
     assert e2.value.code == "timeout"
     with pytest.raises(FetchError) as e3:
-        http_get("http://example.test/x", 1)                            # plain http is refused
+        http_get("http://example.test/x", 1, allowed_hosts=("example.test",))  # plain http is refused
     assert e3.value.code == "bad_url"
 
 
@@ -242,6 +243,85 @@ def test_fetch_error_code_is_sanitised():
     assert FetchError("https://host/?token=abc").code == "error"
     assert FetchError("http_503").code == "http_503" and FetchError("http_503").retryable
     assert not FetchError("empty_grid").retryable
+
+
+def test_http_redirect_to_unlisted_host_is_refused_before_following(monkeypatch):
+    calls = []
+    class Response:
+        status_code = 302
+        headers = {"Location": "https://attacker.invalid/collect"}
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    def fake_get(url, **kwargs):
+        calls.append((url, kwargs))
+        return Response()
+    monkeypatch.setattr(requests, "get", fake_get)
+    with pytest.raises(FetchError) as e:
+        http_get("https://example.test/start", 1, allowed_hosts=("example.test",))
+    assert e.value.code == "host_not_allowed"
+    assert [url for url, _ in calls] == ["https://example.test/start"]
+    assert calls[0][1]["allow_redirects"] is False
+
+
+def test_http_empty_allowlist_is_refused_before_request(monkeypatch):
+    calls = []
+    monkeypatch.setattr(requests, "get", lambda *a, **k: calls.append(a) or None)
+    with pytest.raises(FetchError) as e:
+        http_get("https://example.test/x", 1, allowed_hosts=())
+    assert e.value.code == "bad_config"
+    assert calls == []
+
+
+@pytest.mark.parametrize("url", ["https://user:dummy@allowed.test/x", "https://allowed.test:8443/x"])
+def test_http_userinfo_and_nonstandard_port_are_refused(monkeypatch, url):
+    calls = []
+
+    class Response:
+        status_code = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def iter_content(self, chunk_size): return iter((b"unexpected",))
+
+    monkeypatch.setattr(requests, "get", lambda *a, **k: calls.append(a) or Response())
+    with pytest.raises(FetchError) as e:
+        http_get(url, 1, allowed_hosts=("allowed.test",))
+    assert e.value.code == "bad_url"
+    assert calls == []
+
+
+def test_http_redirect_without_location_is_refused(monkeypatch):
+    class Response:
+        status_code = 302
+        headers = {}
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    calls = []
+    monkeypatch.setattr(requests, "get", lambda url, **kwargs: calls.append(url) or Response())
+    with pytest.raises(FetchError) as e:
+        http_get("https://example.test/start", 1, allowed_hosts=("example.test",))
+    assert e.value.code == "bad_redirect"
+    assert calls == ["https://example.test/start"]
+
+
+def test_http_redirect_limit_allows_two_hops_only(monkeypatch):
+    calls = []
+
+    class Response:
+        status_code = 302
+        def __init__(self, location): self.headers = {"Location": location}
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        return Response(f"/hop-{len(calls)}")
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    with pytest.raises(FetchError) as e:
+        http_get("https://example.test/start", 1, allowed_hosts=("example.test",))
+    assert e.value.code == "redirect_limit"
+    assert calls == ["https://example.test/start", "https://example.test/hop-1", "https://example.test/hop-2"]
 
 
 def test_oversized_response_is_cut_off(monkeypatch):
@@ -254,5 +334,44 @@ def test_oversized_response_is_cut_off(monkeypatch):
                 yield b"x" * 1_000_000
     monkeypatch.setattr(requests, "get", lambda *a, **k: Resp())
     with pytest.raises(FetchError) as e:
-        http_get("https://example.test/x", 1)
+        http_get("https://example.test/x", 1, allowed_hosts=("example.test",))
     assert e.value.code == "too_large"
+
+
+def test_registry_default_http_uses_area_host_allowlist(monkeypatch, small_area):
+    calls = []
+
+    class Response:
+        status_code = 200
+        headers = {}
+
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def iter_content(self, chunk_size): return iter((b"allowed",))
+
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        return Response()
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    fetcher = registry.build("erddap_mur_sst", small_area)
+    assert fetcher._http("https://coastwatch.pfeg.noaa.gov/test", 1) == b"allowed"
+    with pytest.raises(FetchError) as exc:
+        fetcher._http("https://example.test/test", 1)
+    assert exc.value.code == "host_not_allowed"
+    assert calls == ["https://coastwatch.pfeg.noaa.gov/test"]
+
+
+@pytest.mark.parametrize("fetcher_type", [erddap_viirs_chl.ErddapViirsChl, erddap_viirs_n20_chl.ErddapViirsN20Chl])
+def test_chlorophyll_fetcher_uses_coastwatch_noaa_host(monkeypatch, small_area, fetcher_type):
+    requested_urls = []
+
+    def fake_http(url, timeout):
+        requested_urls.append(url)
+        raise FetchError("host_not_allowed")
+
+    monkeypatch.setattr(erddap, "pick_times", lambda *args: [datetime(2026, 11, 20, tzinfo=UTC)])
+    fetcher = fetcher_type(http=fake_http, sleep=lambda _: None)
+    with pytest.raises(FetchError, match="host_not_allowed"):
+        fetcher.fetch(small_area, date(2026, 11, 25))
+    assert urlsplit(requested_urls[0]).hostname == "coastwatch.noaa.gov"
