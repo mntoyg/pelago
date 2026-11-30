@@ -116,6 +116,8 @@ the page behaves exactly as the browser-only demo**. With it set, the Chonburi p
 - Spots with `legal_status: incomplete` carry `LEGAL_INCOMPLETE_LABEL` (open question 3, one line in `src/config.js`).
 - Try it locally: `python tools/api-mock/server.py --scenario ok`, then set `API_BASE_URL = 'http://127.0.0.1:8010'`
   (do not commit that edit). The mock's data is ILLUSTRATIVE; never present it as real.
+- Check decision D9 without a browser: `node tools/api-mock/check-d9.mjs` (stubbed `fetch`, one line per case, exits 1 on
+  the first violation).
 
 ### Conventions
 

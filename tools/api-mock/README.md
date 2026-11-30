@@ -12,7 +12,18 @@ python tools/api-mock/server.py --list
 python tools/api-mock/server.py --scenario ok --port 8010
 ```
 
-To try it, set `API_BASE_URL = 'http://127.0.0.1:8010'` in `src/config.js` (local edit, do not commit it) and serve the
+## D9 check (no network, no framework)
+
+```
+node tools/api-mock/check-d9.mjs
+```
+
+Runs the real `src/services/api.js` and `src/services/area-spots.js` against a stubbed `fetch` and prints one line per
+case: a network error, a timeout and a 5xx give the labelled demo fallback; 429, 404, 3xx, a 200 with a non-ok status,
+an empty answer or a body that breaks the contract never do. It exits 1 on the first violation. It works on a temporary
+copy of `src/` in the OS temp folder (needs Node 22 or newer; no `package.json`, no flags).
+
+To try the mock in a browser, set `API_BASE_URL = 'http://127.0.0.1:8010'` in `src/config.js` (local edit, do not commit it) and serve the
 site with `python -m http.server 8000`. Scenarios cover: 200 ok, 200 empty for each `status`, 304, 4xx, 500/503,
 malformed bodies, a dropped connection and a slow answer. `GET /__requests` returns the last requests the mock saw
 (path, query, header names), which tests use to check what the client sends.
