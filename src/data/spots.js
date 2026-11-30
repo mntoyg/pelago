@@ -250,5 +250,22 @@ for (const countryKey of Object.keys(COUNTRIES)) {
   });
 }
 
+// Every province keeps its demo spots in `demoSpots`. `spots` starts as the same array; a backend result replaces
+// `spots` (see setProvinceSpots) while `demoSpots` stays available for screens that are demo mock-ups by design.
+for (const country of Object.values(COUNTRIES)) {
+  for (const province of country.provinces) province.demoSpots = province.spots;
+}
+
+// Replaces one province's spots (an empty array means "nothing to show") and rebuilds its ALL_SPOTS entries in place.
+export function setProvinceSpots(countryKey, provinceIndex, spots) {
+  const province = COUNTRIES[countryKey].provinces[provinceIndex];
+  const first = ALL_SPOTS.findIndex(o => o.countryKey === countryKey && o.provinceIndex === provinceIndex);
+  const kept = ALL_SPOTS.filter(o => !(o.countryKey === countryKey && o.provinceIndex === provinceIndex));
+  const insertAt = first < 0 ? kept.length : first;
+  province.spots = spots;
+  const entries = spots.map((spot, spotIndex) => ({ countryKey, provinceIndex, spotIndex, spot }));
+  ALL_SPOTS.splice(0, ALL_SPOTS.length, ...kept.slice(0, insertAt), ...entries, ...kept.slice(insertAt));
+}
+
 // Entry with the highest FSI from a list of ALL_SPOTS-style entries (ties keep the first).
 export const bestSpot = entries => entries.slice().sort((a, b) => b.spot.fsi - a.spot.fsi)[0];

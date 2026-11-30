@@ -10,8 +10,10 @@ export function goalForSelection() {
   if (!selection.country) return { lo: 102, la: 12, R: s * 0.7 };
   const country = COUNTRIES[selection.country];
   if (selection.province == null) return { lo: country.center[0], la: country.center[1], R: w / (country.span * DEG) };
-  const province = country.provinces[selection.province], n = province.spots.length;
-  const mid = province.spots.reduce((a, q) => [a[0] + q.coord[0] / n, a[1] + q.coord[1] / n], [0, 0]);
+  const province = country.provinces[selection.province];
+  // With no spots to centre on (backend returned none) fall back to the demo spots' centre so the camera stays valid.
+  const centreSpots = province.spots.length ? province.spots : province.demoSpots, n = centreSpots.length;
+  const mid = centreSpots.reduce((a, q) => [a[0] + q.coord[0] / n, a[1] + q.coord[1] / n], [0, 0]);
   if (selection.spot == null) return { lo: mid[0], la: mid[1], R: w / (4.5 * DEG) };
   const spot = province.spots[selection.spot];
   return { lo: spot.coord[0], la: spot.coord[1], R: w / (2.6 * DEG) };

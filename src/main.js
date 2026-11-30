@@ -11,6 +11,7 @@ import { frame } from './map/globe.js';
 import { initGlobeInput } from './map/input.js';
 import { go, pickCountry, pickProvince } from './navigation.js';
 import { loadWeekForecast } from './services/weather.js';
+import { loadAreaSpots } from './services/area-spots.js';
 import { speak } from './services/device.js';
 import { renderOverview } from './ui/overview.js';
 import { renderSelection, toggleLayer } from './ui/sidebar.js';
@@ -44,10 +45,11 @@ setInterval(refreshImagery, REFRESH_INTERVAL_MS);
 loadWeekForecast();
 mountBottomBar();
 
-// Re-fetch live sea data for every spot every 30 minutes.
+// Re-fetch live sea data for every spot (and the backend's spots, if configured) every 30 minutes.
 setInterval(() => {
   ALL_SPOTS.forEach(entry => { entry.spot.signalPromise = null; });
   prefetchSignals();
+  loadAreaSpots(renderSelection);
 }, REFRESH_INTERVAL_MS);
 
 initGlobeInput();
@@ -61,4 +63,5 @@ Object.assign(view, { ...target, R: target.R * 0.32, lo: target.lo - 80, la: tar
 runtime.anim = reducedMotion ? null : { t0: performance.now(), d: 3200, h: 0, a: { ...view }, b: target };
 if (reducedMotion) Object.assign(view, target);
 renderSelection();
+loadAreaSpots(renderSelection);   // no-op unless API_BASE_URL is set in src/config.js
 requestAnimationFrame(frame);

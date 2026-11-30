@@ -24,9 +24,10 @@ export const runtime = {
 // Markers shown at the current drill level: best spot per country, best per province, or every spot in the province.
 export function markersInScope() {
   const { country, province } = selection;
-  if (!country) return Object.keys(COUNTRIES).map(k => bestSpot(ALL_SPOTS.filter(o => o.countryKey === k)));
+  // A level can have no spots (a province the backend returned nothing for), hence the filter(Boolean).
+  if (!country) return Object.keys(COUNTRIES).map(k => bestSpot(ALL_SPOTS.filter(o => o.countryKey === k))).filter(Boolean);
   if (province == null) {
-    return COUNTRIES[country].provinces.map((p, pi) => bestSpot(ALL_SPOTS.filter(o => o.countryKey === country && o.provinceIndex === pi)));
+    return COUNTRIES[country].provinces.map((p, pi) => bestSpot(ALL_SPOTS.filter(o => o.countryKey === country && o.provinceIndex === pi))).filter(Boolean);
   }
   return ALL_SPOTS.filter(o => o.countryKey === country && o.provinceIndex === province);
 }
