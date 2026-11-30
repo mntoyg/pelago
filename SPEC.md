@@ -227,3 +227,70 @@ Evidence: `TASK.md` reviews 005 to 013 and the repository on `origin/main` `0fda
   That is still **not** for real fishing decisions, because of S1 to S4.
 - **For real fishers:** needs S1 to S8 (legal data, a real catch log and tuning, warnings, licences) and O1 to O10. That is weeks, not days, and
   S1 and S2 need data and partners outside the repository.
+
+## 10. Demo on 2026-12-06: what must work, in order (PM, 2026-11-30)
+
+The demo date is **Sunday 2026-12-06** (the owner, 2026-11-30; it replaces "about 12-03"). "Works for all users, and for local people in particular" is read here as: a
+Thai-speaking fisher on a mid-range phone with a weak mobile connection can open one URL, see where the system recommends, see how old the data is and how sure
+it is, understand it without help, and is never told anything the system cannot support. Main at `d8b2c5c` (2026-11-30) has the code for that path; **nothing of it has
+been run live yet**, so the first tasks are the ones that turn built code into a running system.
+
+### 10.1 Do these first (each unblocks the rest; in this order)
+
+| # | Task | Why first | Who | Done when |
+| --- | --- | --- | --- | --- |
+| 1 | **Pick the demo mode and fix the format.** Deployed (Supabase + API host + Vercel) or local (PostGIS container + `uvicorn` on 127.0.0.1 + the static page), and the format of 12-06 (live, video, pitch) | every later step depends on it; the local mode needs no accounts | owner | written answer to `TASK.md` questions 1 and 2 |
+| 2 | **Owner accounts** (deployed mode only): Supabase project with a read-only role and a write role; the API host; the scheduler; the environment variables `DATABASE_URL`, `DATABASE_URL_INGEST`, `CORS_ALLOW_ORIGINS` (the Vercel origin), the proxy flags of the README | no accounts, no deployment; the fallback is the local mode | owner | the API answers `/v1/health` from the host |
+| 3 | **One real end-to-end run** (SPEC CL-4 / AI-3): ingest, mask, FSI, pick for `th-chonburi-coast` on live data into a database, then look at the real picks on a map | nobody has seen real Chonburi picks; the demo is only as good as what this shows (a pick on a pier, a naval area, a port channel, or an empty result must be found now) | AIE 01 + owner's yes for the downloads (Marine Regions EEZ, NOAA, Open-Meteo) | a short report with counts per step, the 3 to 5 picks, their data ages and what looks wrong |
+| 4 | **Check the picks against places a fisher knows are off limits.** Chonburi has restricted waters the code does not know (naval base waters near Sattahip, port approaches and anchorages, aquaculture and fish farms, artificial reefs); the legal layers for these are not loaded, so the area stays "trial" | a pick in a restricted place is the worst thing the demo could show | PM + a local person (owner contact) | a list of known restricted areas written down, each checked against the picks; the demo wording says "trial, legal layers incomplete" |
+| 5 | **Put it on a real phone and give it to 2 or 3 local Thai people** (a fisher, a boat owner, a relative), with no explanation | the team cannot judge Thai wording, trust and usability for fishers | owner (people), SWE 01 (fixes) | a short note per person: what they understood, what they ignored, what worried them |
+| 6 | **Red-team pass by a seat that did not write the code** (SPEC CL-7), after 3 and 4 | the author-written fixes (F-43, decision 15) have not been reviewed by anyone else | a fresh Claude reviewer seat | findings with reproduction; no open Critical or High |
+
+### 10.2 What local people need that the product does not yet give them (found by reading the code and the real API response)
+
+| # | Gap | Evidence | Task | Priority |
+| --- | --- | --- | --- | --- |
+| L1 | Spots are shown as coordinates (`12.325° N, 100.925° E`); a fisher thinks in landmarks, ports, reefs and distance | the front end names an API spot from its lat/lon; the popup shows "ระยะจากท่าเรือ — นม." (a dash) because the area config has **no ports** (search of `th-chonburi-coast.json`) | add ports and a short list of local place names to the area config, compute the nearest port and distance in the API, show "ห่างท่า X ประมาณ N ไมล์ทะเล"; until then say plainly that the spot is a grid cell | P0 for a convincing local demo, P1 if time is short (then show the distance as unavailable, not as a dash) |
+| L2 | "FSI 77" and "ความเชื่อมั่นกลาง" mean nothing to a fisher | the text is a number and a word | one plain Thai sentence per spot: why it is suggested (temperature, depth, moon), how old the data is, what is missing; a "how to read this" panel | P0 |
+| L3 | Safety wording: the sea state and the "trial" label must be impossible to miss and impossible to misread as permission | the area sea state box exists above the list; the trial label is one line of small text | make red sea state and the trial label visually dominant; no spot is shown as a go-ahead; the SOS button stays honest (it only shows and copies coordinates) | P0 |
+| L4 | Weak connection and cheap phones | the page loads about 25 ES modules, a canvas globe and map tiles from NASA GIBS and Esri; the API client waits 10 s then falls back | measure first load and CPU on a mid-range Android phone over throttled mobile data; add a plain "ไม่มีสัญญาณ" state; do not auto-refresh on a bad connection | P1 (measure P0) |
+| L5 | Small screens, big thumbs, sunlight | 320 px layout, tap targets, contrast, keyboard focus not tested (REVIEW-014) | test at 320 px and in bright light; fix the worst findings | P1 |
+| L6 | Thai quality | machine-written Thai in the new strings (`src/ui/area-text.js`, `src/config.js`) | read by a native speaker who is a fisher or knows fishing; fix wording | P0 (item 5 above) |
+| L7 | Units and habits | nautical miles and degrees Celsius are used; local fishers may think in other units, in "วัน" of data age and in local sea names | check with the same local people; no change without their answer | P2 |
+| L8 | Trust and privacy | pins, price reports stay in the browser; the API stores nothing about callers; no privacy text on screen | one short Thai privacy sentence on the data screen; keep the "demo / not real" labels on fish ID, journal and prices | P1 |
+
+### 10.3 Must be true for any user (not only local)
+
+| # | Check | State on 2026-11-30 |
+| --- | --- | --- |
+| A1 | A 200 never shows demo data as real; only a network error or a 5xx shows the labelled demo path (D9) | tested by `tools/api-mock/check-d9.mjs` (24 cases) and in the browser; MEASURED |
+| A2 | No spot in a land, outside-EEZ, unknown-legal, red-sea or no-forecast cell | tested on a real PostGIS (REVIEW-007, REVIEW-013); not yet tested on the real Chonburi layers |
+| A3 | Data date and confidence on every spot; the area labelled "trial: legal layers incomplete" | in the API and the UI; MEASURED with the mock and a real API body |
+| A4 | The system says honestly what it cannot do: no accuracy claim, no catch log, fish ID is a mock-up | labels exist; the demo script must repeat them |
+| A5 | One daily run, idempotent, a failed chlorophyll or depth does not stop the day (decision 15 b); SST or wave/wind failure stops it and the API says so | built and tested; never run live |
+| A6 | If a source is down on demo day (NOAA answered 502 on 2026-11-28 for hours) the demo still works | **not solved**: freeze one good date (a database snapshot or the stored rows) and label it with its date; rehearse with the network cut |
+| A7 | Attribution: Marine Regions (CC BY 4.0) and Natural Earth are not named anywhere in `src/`; Open-Meteo is route A (non-commercial) | add the attribution text to the data screen; keep the licence route A statement |
+| A8 | The rate limit behind a host's proxy (F-34) and the Supabase pooler (F-35) | read, never tried on a real host |
+| A9 | Only one area; a second area was never tried | SPEC CL-3; cut first if time runs out |
+
+### 10.4 Schedule to 2026-12-06 (the Claude meter is shared; ceilings are cumulative per day counted from the Saturday 10:00 reset)
+
+The current week ends **Sat 2026-12-05 10:00**; after it the meter restarts with day 1 (ceiling 14%). So all heavy Claude work belongs **before Fri 2026-12-04 evening**; the
+demo days 5 and 6 are for rehearsal and small fixes only. Codex has its own meter.
+
+| Day | Work | Gate |
+| --- | --- | --- |
+| Mon 30 Nov | owner: decisions (10.1 item 1), accounts or "local", approve the downloads, find 2 or 3 local testers, name restricted areas he knows. PM: this plan, merges. AIE 01: prepares item 3 | owner answers |
+| Tue 1 Dec | item 2 deployed or local; **item 3 the real run**; L1 ports in the config and the API (Codex or a Claude backend seat); FE-2 against the real API | real picks exist and were looked at |
+| Wed 2 Dec | item 4 restricted-place check; item 5 first local test on a phone; L2, L3, L6 fixes (SWE 01); red-team seat starts (item 6) | first local tester's note |
+| Thu 3 Dec | red-team findings fixed; second local test; L4 measurement and fixes; A6 frozen demo data; A7 attribution; start the demo script | no open Critical or High |
+| Fri 4 Dec | release candidate frozen by the evening; rehearsal 1 with a timer and a network cut; backup recording | frozen build, written known-limits list |
+| Sat 5 Dec | light: rehearsal 2, fix only Critical or High, no new feature (new weekly meter, day 1, 14%) | owner's go |
+| Sun 6 Dec | demo; the freeze holds | |
+
+### 10.5 What the PM cannot promise
+
+- That the picks will look right on real data: nobody has looked yet (item 3 is the first look).
+- That local people will find it useful or trust it: only item 5 can tell; one or two testers are an impression, not a measurement.
+- Anything about fish: there is no catch log and the FSI is untuned (S2). The demo must present it as "where conditions look favourable", never "where fish are".
+- A deployed demo without the owner's accounts; the local mode is the honest fallback and must be called a local run.
