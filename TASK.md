@@ -310,6 +310,38 @@ resolve that conflict by keeping both sections).
 - [ ] F-38: remove the FSI-only branch of `run_daily` (it cannot run now that `backend/compute/` is on `main`) or say in the README why it stays; rewrite the skill sentence about CLI output so it names a test that exists
 - [ ] F-39: remove `.claude/skills/*` from this branch, or ask the owner
 
+### 4.7 State check on 2026-11-30 and plan to 2026-12-03 (PM, PROPOSED until the owner answers)
+
+State, MEASURED 2026-11-30 13:30 Thai at `origin/main` `81a53e2`:
+
+| Seat | Item | State |
+| --- | --- | --- |
+| Codex | the fix brief of 4.6 on `fix/backend-hygiene` `af26f4b`, `feature/backend-api` `a5e84fa`, `feature/daily-job` `ed85c34` | **no new push since 2026-11-27**; none of the 4.6 boxes is ticked |
+| Claude SWE 01 | FE-1 | **no branch on `origin`**; its worktree still holds 16 uncommitted files and no new commit since 2026-11-27 |
+| Claude AIE 01 | AI-1, AI-2 | merged; idle |
+| Claude PM | reviews, doc set, plan | REVIEW-012 below reconciles two PM reviews |
+| Reviewer seat | red-team pass | not started |
+| Owner | Supabase project and roles, FastAPI host, scheduler account, decisions 1 to 3, 12, 13, 15 | **open**; these are on the critical path |
+
+Meter: Claude weekly 26% used on day 3 (ceiling 42%); the ceilings are 56, 70 and 84 on days 4 to 6. Day 6 ends 2026-12-04 10:00, so the
+submission on 2026-12-03 is inside it.
+
+Critical path and risk: the demo needs (1) the API merged, (2) a database the API can read, (3) the front end reading the API. Items
+(2) and (3) have no owner action or branch yet, and there are 3 days left. **Fallback if there is no Supabase project and no API host by
+Tuesday 2026-12-01 evening:** run the demo locally (PostGIS container, `uvicorn` on `127.0.0.1`, the static front end on `http://localhost`),
+say so on the demo screen, and keep the deployment as "designed, not deployed". The PM will not present a local run as a deployment.
+
+| When | Who | What |
+| --- | --- | --- |
+| Mon 30 | owner | tell Codex to start the 4.6 fixes; tell SWE 01 to commit and push FE-1; answer questions 1 to 3, 13 and 15; create the Supabase project (or say "local demo") |
+| Mon 30 | Codex | the 4.6 fixes, hygiene first, then API, then daily-job; also F-41 and F-42 below |
+| Mon 30 | SWE 01 | commit and push FE-1 |
+| Tue 1 Dec | PM | re-review the fixes, merge in the order hygiene, API, daily-job, then FE-1 |
+| Tue 1 Dec | AIE 01 | AI-3: one real end-to-end run (ingest, mask, FSI, pick) for `th-chonburi-coast` into a throwaway PostGIS; **needs the owner's yes for the Marine Regions and NOAA requests**; the result seeds the demo |
+| Tue 1 Dec | Reviewer seat (fresh Claude chat) | red-team pass of mask, pick, ingest, FSI, API and the front end, reproducing everything |
+| Wed 2 Dec | SWE 01 + PM | FE-2: front end against the real or local API, a smoke test of the 12 screens, the demo script and rehearsal |
+| Thu 3 Dec | all | buffer, freeze, submission |
+
 ### 4.2 Other next steps
 
 | ID | Task | Owner | Notes |
@@ -794,4 +826,31 @@ Findings
 - **F-39 [Low]** Adds `.claude/skills/build-idempotent-daily-job/SKILL.md` (outside `backend/`, benign) and rewrites the CX-3 items in `TASK.md` with a "Status: done" paragraph, beyond ticking its own boxes.
 
 `QA: 0/0/2/2 findings (C/H/M/L) - 10 mutations run, 5 red, 5 gaps - not tested: live NOAA ingest, a host scheduler, a database with no history (F-37), browser or front end`
+
+### REVIEW-012 — reconciliation of two PM reviews of the three Codex branches, 2026-11-30 by the PM
+
+Two PM chats reviewed the same three Codex branches (`fix/backend-hygiene` `af26f4b`, `feature/backend-api` `a5e84fa`, `feature/daily-job`
+`ed85c34`). The review on `main` (REVIEW-009 to REVIEW-011, 2026-11-29, with a real PostGIS and the API run as a process) is the fuller one and
+**stands as the PM record**. This chat reviewed on 2026-11-28 without a database or the API packages (the owner's rules for this chat forbid
+unasked network, Docker and installs) and did **not** push its draft, which used the same review numbers. The owner approved a throwaway
+package install on 2026-11-30; it was **not used**, because REVIEW-010 had already run the API tests on a real PostGIS (416 passed), and a
+second download would only repeat that. The owner's approval is therefore unused, not expired.
+
+Agreement between the two, MEASURED 2026-11-28 by this chat on `fix/backend-hygiene`: 338 passed, 47 skipped (equals REVIEW-009); the
+mutations on the back-test client allowlist (F-20), the host check, the empty allowlist, the config `hosts` validation and the userinfo and
+port check go red, and the redirect-hop check is an equivalent mutant (REVIEW-009 H4). `feature/daily-job` 333 passed, 50 skipped and
+`feature/backend-api` 368 passed without a database where the API tests can run, both equal REVIEW-010 and REVIEW-011.
+Overlapping findings: this chat's proxy-keyed rate limit equals F-34, its per-query connection note equals F-35. Two points are **new**:
+
+- **F-41 [Low] CORS defaults to localhost only.** `backend/api/main.py:413`: a deployed front end is refused until `CORS_ALLOW_ORIGINS` names
+  its origin. The front end then sees a network error and, by decision D9, falls back to the labelled demo path, so the failure is silent. Fix: add
+  `CORS_ALLOW_ORIGINS` to the deployment checklist and to `API.md`; READ, not run.
+- **F-42 [Low, UNVERIFIED] The daily job has no lock.** `backend/jobs/run_daily.py` has no advisory lock, so two scheduler runs for one area and date
+  can overlap. The single compute transaction and the idempotence test make a wrong result unlikely. A test that starts two runs at once would
+  settle it. Add it to 4.6 under `feature/daily-job`.
+
+Process finding (Info): two PM chats edited the same review log. Until the owner names one authoritative PM chat, the one that pushed first
+(2026-11-29) is the record, and a chat that finds a newer `origin/main` rebases its notes onto it before writing any review number.
+
+`QA: 2 findings (C/H/M/L = 0/0/0/2) + 1 info - 0 reproduced at run time (F-41 and F-42 are read from the code) - not tested: everything that needs the network, Docker or the API packages in this chat; the first PM chat's database and API runs are RECORDED, not repeated`
 
