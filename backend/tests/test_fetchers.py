@@ -1,12 +1,13 @@
 """Fetchers against synthetic upstream responses (no network). Real shapes were measured on 2026-11-26."""
 import json
 from datetime import date, datetime, timedelta, timezone
+from urllib.parse import urlsplit
 
 import numpy as np
 import pytest
 import requests
 
-from ingest.fetchers import erddap, erddap_etopo_depth, erddap_mur_sst, erddap_viirs_chl, open_meteo_marine, registry
+from ingest.fetchers import erddap, erddap_etopo_depth, erddap_mur_sst, erddap_viirs_chl, erddap_viirs_n20_chl, open_meteo_marine, registry
 from ingest.fetchers.base import FetchError, http_get
 from ingest.grid import cell_id
 from tests.helpers import erddap_csv
@@ -335,3 +336,42 @@ def test_oversized_response_is_cut_off(monkeypatch):
     with pytest.raises(FetchError) as e:
         http_get("https://example.test/x", 1, allowed_hosts=("example.test",))
     assert e.value.code == "too_large"
+
+
+def test_registry_default_http_uses_area_host_allowlist(monkeypatch, small_area):
+    calls = []
+
+    class Response:
+        status_code = 200
+        headers = {}
+
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def iter_content(self, chunk_size): return iter((b"allowed",))
+
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        return Response()
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    fetcher = registry.build("erddap_mur_sst", small_area)
+    assert fetcher._http("https://coastwatch.pfeg.noaa.gov/test", 1) == b"allowed"
+    with pytest.raises(FetchError) as exc:
+        fetcher._http("https://example.test/test", 1)
+    assert exc.value.code == "host_not_allowed"
+    assert calls == ["https://coastwatch.pfeg.noaa.gov/test"]
+
+
+@pytest.mark.parametrize("fetcher_type", [erddap_viirs_chl.ErddapViirsChl, erddap_viirs_n20_chl.ErddapViirsN20Chl])
+def test_chlorophyll_fetcher_uses_coastwatch_noaa_host(monkeypatch, small_area, fetcher_type):
+    requested_urls = []
+
+    def fake_http(url, timeout):
+        requested_urls.append(url)
+        raise FetchError("host_not_allowed")
+
+    monkeypatch.setattr(erddap, "pick_times", lambda *args: [datetime(2026, 11, 20, tzinfo=UTC)])
+    fetcher = fetcher_type(http=fake_http, sleep=lambda _: None)
+    with pytest.raises(FetchError, match="host_not_allowed"):
+        fetcher.fetch(small_area, date(2026, 11, 25))
+    assert urlsplit(requested_urls[0]).hostname == "coastwatch.noaa.gov"

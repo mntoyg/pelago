@@ -37,6 +37,23 @@ def test_backtest_client_uses_area_http_allowlist(monkeypatch, small_area):
     assert client.count == 1
 
 
+def test_backtest_runner_passes_area_http_allowlist(monkeypatch, tmp_path):
+    captured = {}
+
+    def fake_http(**kwargs):
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(inputs, "PoliteHttp", fake_http)
+    monkeypatch.setattr(inputs, "load_history", lambda *args: ({}, {}))
+    result = run_main(["--area", "th-chonburi-coast", "--end", "2026-11-25", "--count", "1",
+                       "--cache-dir", str(tmp_path)])
+
+    from ingest.config import load_area
+    assert result == 1
+    assert captured["allowed_hosts"] == load_area("th-chonburi-coast").all_allowed_hosts
+
+
 def synthetic_history(n_dates=4, n_cells=30, chl_every=2):
     h = {}
     for k in range(n_dates):
