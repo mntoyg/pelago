@@ -362,7 +362,7 @@ Rules of 4.3 apply (own branch, push with the remote named, quote output, mutati
 
 **FE-3 Local switch and wording for local users (Claude SWE 01, branch `feature/local-ui`)**
 
-- [ ] A way to point the page at `http://127.0.0.1:<port>` **without editing a committed file** (for example an optional local config file that `serve-web.ps1` writes and git ignores); with nothing set, parity with `main` is unchanged
+- [ ] A way to point the page at `http://127.0.0.1:<port>` **without editing a committed file** (for example an optional local config file that `serve-web.ps1` writes and git ignores); with nothing set, parity with `main` is unchanged (SWE 01 `4134567`; PM-checked 2026-11-30, REVIEW-016)
 - [ ] L1: show the nearest port and distance when the API gives it (the field is the API's, see AI-4), otherwise say plainly "จุดนี้คือตารางขนาดประมาณ 5 กม. ไม่มีชื่อสถานที่" instead of a dash
 - [ ] L2, L3: one plain Thai sentence per spot (why it is suggested, how old the data is, what is missing) and a "how to read this" panel; the red sea state and the trial label visually dominant, never readable as a go-ahead; SOS wording stays honest
 - [ ] L6: the Thai strings in `src/ui/area-text.js` and `src/config.js` read by a native speaker who knows fishing (the owner finds the person); changes recorded
@@ -1038,3 +1038,27 @@ This is the author's own change and test, not an independent review (the red-tea
 | `tests/test_jobs.py` and `tests/test_jobs_db.py` on a real PostGIS | 24 passed before the database test was added, the new one passes alone | MEASURED 2026-11-30 |
 
 `QA: 0 findings (C/H/M/L) - 0 reproduced as defects, 6 mutations red - not tested: a real ingest where chlorophyll or depth fails through the live fetchers, the mask and pick steps with a depth column that is entirely empty (the mask uses the land layer, not depth, but I did not run that combination), the full suite after this change`
+
+### REVIEW-016 — `feature/local-ui` (FE-3, Claude SWE 01) `9ca6409`, 4 commits on `d8b2c5c`, reviewed 2026-11-30 by the PM
+
+Verdict: **approve for merge; the Thai wording is not approved** (nobody who knows fishing has read it, SWE 01 says so itself). Scope: `src/config.js`, `src/ui/{area-text,popup,sidebar,views}.js`, new
+`src/ui/strings-th.js` (every new Thai string in one file), `styles.css` (+77 lines, 320 px), `tools/api-mock/check-d9.mjs`, `README.md`; nothing under `backend/`. The branch was cut before the
+D12 documentation commits, so a plain diff shows `SPEC.md` and `TASK.md` as deleted; they are not touched by it.
+
+| Check | Result | Label |
+| --- | --- | --- |
+| `node --check` on every file; `node tools/api-mock/check-d9.mjs` on an export | all parse; "D9 check passed", now including the address-bar override cases | MEASURED 2026-11-30 |
+| The override `?api=`: `apiFromAddressBar()` accepts **only `http:` on `localhost`, `127.0.0.1`, `[::1]`**; anything else is ignored; the default (an https URL) can be set only in the file | a link cannot point the page at someone else's server (my concern from the start); read, and covered by the script's override cases | READ + MEASURED |
+| No API set, 20 states (12 screens, survey toggles, `pickC`, `pickP`, `go` twice, `tg`) against the FE-1 tip on `main`, fresh loads, same minute | **19 of 20 identical**; the only difference is the data screen (the new credit line) | MEASURED 2026-11-30 |
+| API on the red-sea mock (`?api=http://127.0.0.1:<port>`) | the popup and the go/no-go screen start with "ทะเลอยู่ระดับอันตราย ไม่ควรออกเรือ", then "จุดด้านล่างเป็นเพียงการจัดอันดับสภาพทะเล ไม่ใช่คำแนะนำให้ออกเรือ", the trial label, and "ระบบยังไม่ได้ตรวจเขตห้ามจับ ฤดูปิดอ่าว และเขตอนุรักษ์"; the spot has a reason sentence ("เหตุผล: ..."), the data ages, and "จุดนี้เป็นช่องตารางกว้างราว 5 กม. ไม่มีชื่อสถานที่ และยังไม่มีข้อมูลระยะจากท่าเรือ" instead of a dash | MEASURED 2026-11-30 |
+| An unreachable API (a port nothing listened on) | the labelled demo path ("ตัวอย่าง ไม่ได้กรอง ไม่ใช่คำแนะนำ", confidence "demo") | MEASURED 2026-11-30 |
+| SWE 01's own report: a safety fix found in passing (with the API area red, the go/no-go screen said "ทะเลปกติ" from sample data; it now shows the same banner); 320 px popup and banners fixed | I saw the go/no-go banner; the 320 px work is not checked by me | MEASURED (banner) / REPORTED (320 px) |
+
+Findings:
+
+- **F-47 [Medium, open] The new Thai wording has no native review.** It is AI-written (`src/ui/strings-th.js` says so). The sentences tell a fisher what a danger level means and what the system did not check, so a wrong word is a safety problem, not a style problem. Needs one reader who knows fishing; the owner finds the person.
+- **F-48 [Low] The reason sentence says "ไม่มีข้อมูลที่ขาด" ("no missing data")** for a spot; with a spot that has all three inputs it is true, but the confidence for that spot is still "กลาง" and the data are one to three days old; check that the sentence is generated from the API's `confidence_reasons`, not fixed text (READ the first spot only).
+- **F-49 [Info] The test server of the project's own README (`python -m http.server`) has a backlog of 5**, so a page that loads about 25 modules at once can see refused connections on a slow laptop (SWE 01's and my harness both hit this). `serve-web.ps1` (Codex, CX-5) should use a threaded server with a larger backlog; the PM's `nostore_server.py` shows how.
+
+`QA: 3 findings (C/H/M/L = 0/0/1/1) + 1 info - 1 reproduced (F-49 by my own harness, F-47 by the file's own admission) - not tested: 320 px layout, contrast, a real phone, the native reading of the Thai, the deployed page`
+
