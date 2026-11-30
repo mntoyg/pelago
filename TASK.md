@@ -884,3 +884,31 @@ to start the container, or the owner starts it); (2) mutation checks of the F-32
 
 `QA: 0 findings (C/H/M/L) - 0 reproduced as defects, 9 new-test mutations red - not tested: every database test added by the fixes (F-32, F-36 database half), a live NOAA request through the allowlist, FE-1`
 
+#### REVIEW-013, database half and the first integration check — 2026-11-30 by the PM
+
+The owner started a throwaway PostGIS container (`postgis/postgis:16-3.7`, `127.0.0.1:55433`, random password in the scratchpad, the PM's `docker run` was
+refused by the tool policy, so the owner ran the start script) and the PM ran the rest against it through `localhost`.
+
+| Check | Result | Label |
+| --- | --- | --- |
+| Full suite on the merged tree `merge-prep`, `PELAGO_REQUIRE_DB=1` | **457 passed, 1 failed**, 69 s; the failure is `tests/test_db_roundtrip.py::test_api_reads_real_postgis_without_write_privileges` (F-43) | MEASURED 2026-11-30 |
+| F-36 database half, mutations on copies: changed config hash no longer forces a rerun; newer ingest no longer forces a recompute; a failed ingest row no longer blocks "complete"; a missing ingest variable no longer blocks "complete" | 4 of 4 **red**, each in a test that names the cause | MEASURED 2026-11-30 |
+| F-32 area sea state, mutations on copies: the red branch removed; `withheld_sea_red` renamed | 2 of 2 **red**, in the parametrized `test_spots_expose_area_sea_state_and_withhold_red` (a fake repository, no database) | MEASURED 2026-11-30 |
+| The real API on the seeded PostGIS returns `status: ok` with one spot, area sea state `green`, `legal_status: incomplete`, `confidence: medium` | the response body was captured and kept in the scratchpad | MEASURED 2026-11-30 |
+| FE-1's client (`src/services/api.js`, scratch copy with a localhost base URL, node 22) fed that real body | accepted: 1 spot, name from lat/lon, FSI 69, rank, confidence, legal status, data ages. Same client: `no_run` and `withheld_sea_red` give "empty" with their status; HTTP 503 and a network error give "unavailable" (the only fallback cases); HTTP 429 gives "error" (no fallback); `ok` with no spots gives "error: malformed" | MEASURED 2026-11-30 |
+
+**F-43 [Medium] The new F-32 database test cannot pass.** `backend/tests/test_db_roundtrip.py` (Codex, commit `541e7f8`, lines about 255 to 296 in the merged
+tree): (1) for the green and yellow cases it expects `status == "green"` or `"yellow"`, but the API correctly answers `"ok"` (the PM's copy with `"ok"`
+gets past this); (2) the loop then sets `eligible = false` on a mask row that a recommendation still points to, which the foreign key rightly refuses
+(`ForeignKeyViolation`, which is the guard working); (3) deleting the recommendation first (the PM's second patch) changes the answer to
+`no_eligible_cells`, so the test's structure cannot work: each case needs its own seeding (a pick row only when the cell is eligible). The branch's box
+for F-32 is **not ticked**, which matches a test that never passed, and the branch's summary line "Record API fix completion" does not say that one
+test of its database suite is red. Actor: nobody in production; it breaks the suite on `main` for everyone. Fix: rewrite that part of the test per
+case (re-seed the mask row, the weather row and, only for an eligible cell, the pick); the red cases need no pick. Mutation check it with the two
+F-32 mutations above; the fake-repository test already covers them, so the database test adds the real-database path only.
+
+Open before `main` moves: (1) Codex fixes F-43 on `feature/backend-api` and the PM repeats the database suite; or the owner decides to merge with that one
+test red (the PM does not recommend it); (2) FE-1: the full report of SWE 01 and the PM's own parity and mutation runs; (3) question 15.
+
+`QA: 1 finding (C/H/M/L = 0/0/1/0) - 1 reproduced (F-43) - not tested: the live NOAA request through the allowlist, the browser rendering of the real response, FE-1 parity and its mutation check`
+
