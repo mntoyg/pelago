@@ -248,7 +248,8 @@ pass; then the demo script.
 
 - [ ] F-20: `PoliteHttp` (and any other caller of `http_get`) works against the real allowlist: a test drives the back-test client against a faked `requests.get` and shows the request reaches the allowed host; the same test goes red when the fix is removed
 - [ ] F-21: tests for the empty-allowlist refusal, the config `hosts` validation (empty, duplicate, uppercase, bad DNS name), userinfo and non-443 port, `bad_redirect` (no `Location`) and `redirect_limit` (three hops); mutation checks M4, M7, M8 go red
-- [ ] F-22: confirm the two chlorophyll dataset ids and the host live (`.das` plus one small data request, within the request limits), quote the output, fix the fetcher if the layout differs, and record the new `config_sha256`; if `coastwatch.noaa.gov` still answers 5xx, say so and leave this box open
+- [x] F-22: confirm the two chlorophyll dataset ids and the host live (`.das` plus one small data request, within the request limits), quote the output, fix the fetcher if the layout differs, and record the new `config_sha256`; if `coastwatch.noaa.gov` still answers 5xx, say so and leave this box open
+  - MEASURED 2026-12-01: On `coastwatch.noaa.gov`, `.das` returned HTTP 200 for `noaacwNPPVIIRSchlaDaily` (5,656 bytes) and `noaacwN20VIIRSchlaDaily` (5,653 bytes). One-cell CSV requests returned HTTP 200 (140 bytes each); both headers were `time, altitude, latitude, longitude, chlor_a`, matching the fetcher parser's required fields. Both first-index sample values were `NaN` (S-NPP timestamp `2025-11-11T12:00:00Z`; NOAA-20 `2021-08-26T12:00:00Z`), so this proves endpoint/schema availability, not fresh usable chlorophyll data. No fetcher change was needed. Current area config SHA256: `669dfcd1b867d6b3b4173ba01c6e3a599afa1ad6e0e25bf016118ebfe5413607`.
 
 
 ### 4.5 Claude seats: AIE 01 and SWE 01 (assigned by the PM on the owner's request, 2026-11-27)
