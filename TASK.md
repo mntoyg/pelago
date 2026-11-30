@@ -307,7 +307,7 @@ resolve that conflict by keeping both sections).
 **On `feature/daily-job`**
 
 - [x] F-36: tests for the CLI (`main()` returns non-zero when the result is `failed`, `2` for a bad area or date or a missing `DATABASE_URL_INGEST`, no DSN in the output), for a changed config hash forcing a rerun, for newer ingest data forcing a recompute, for a failed ingest row blocking "already complete", and for the FSI-failed path; each red when its guard is removed (1dffdb9, 2026-11-30)
-- [ ] F-37: **waits for the owner (open question 15).** Do not change the failure rule until the PM writes the decision here
+- [x] F-37: decided by the owner 2026-11-30 (option b) and done by the PM: a failed chlorophyll or depth ingest no longer stops the day; SST and wave/wind still do (REVIEW-015)
 - [x] F-38: remove the FSI-only branch of `run_daily` (it cannot run now that `backend/compute/` is on `main`) or say in the README why it stays; rewrite the skill sentence about CLI output so it names a test that exists (1dffdb9, 2026-11-30) PM-checked 2026-11-30 (REVIEW-013)
 - [x] F-39: remove `.claude/skills/*` from this branch, or ask the owner (1dffdb9, 2026-11-30) PM-checked 2026-11-30 (REVIEW-013)
 
@@ -436,7 +436,7 @@ Front end and quality:
     **Result (REVIEW-006, 2026-11-27):** week-to-week Spearman 0.190 now; 0.305 with the front weight 0.10; 0.420 with 0.05; 0.468 with no front. Smoothing the front over 3 days changes almost nothing. Calmer does not mean more accurate. **Owner decision needed:** keep 0.20 and say so in the demo (PM default), or lower the front weight to 0.10.
 14. **More back-test requests?** The 250-request cap left 11 of 52 dates unfetched and no daily sample. Another budget is optional;
     it adds load on the public NOAA server and meter use. Default: no.
-15. **One failed ingest variable stops the whole day (F-37, REVIEW-011).** `run_daily` returns `failed` and computes nothing when any of
+15. **DECIDED 2026-11-30, option (b), done (REVIEW-015).** One failed ingest variable stops the whole day (F-37, REVIEW-011).** `run_daily` returns `failed` and computes nothing when any of
     sst, chl, depth or wave_wind ends `failed`, and `ingest` marks a variable `failed` when every source fails **and** there is no earlier
     value inside its maximum age to carry forward (`backend/ingest/pipeline.py` `_carry_forward`; wave_wind is never carried, so one
     Open-Meteo outage ends the day the same way). On a new database, or after a long chlorophyll gap (open question 12), the demo would
@@ -986,3 +986,18 @@ the deployed Vercel page. F-44 is closed by `check-d9.mjs`; F-45 is closed.
 
 `QA: 0 findings (C/H/M/L = 0/0/0/0) - 6 mutations red - not tested: pixel comparison, the six browser scenarios above, 320 px layout, keyboard and contrast, the deployed page`
 
+### REVIEW-015 — F-37 / question 15, option (b), written by the PM at the owner's request, 2026-11-30
+
+The owner chose option (b): a failed chlorophyll or depth ingest no longer stops the day. `backend/jobs/run_daily.py`: `_OPTIONAL_INGEST = ("chl", "depth")`; only a
+failed variable outside that set (or a result that does not name its variable) returns `failed` before compute; if an optional variable failed, compute runs and the day
+ends `partial` with a warning in the log. `_already_completed` is unchanged, so a day with a failed optional ingest is not "complete" and a rerun tries again.
+This is the author's own change and test, not an independent review (the red-team seat should read it).
+
+| Check | Result | Label |
+| --- | --- | --- |
+| New unit tests first (chl, depth, both failed: compute runs, `partial`, no error code; sst or wave/wind failed: `failed`, compute not called; a failed optional variable does not hide a failed required one) | the three optional cases were red before the change, green after | MEASURED 2026-11-30 |
+| Five mutations on a copy of `run_daily.py`: the optional exemption removed; sst made optional; wave/wind made optional; a degraded day reported as `success`; the required failure no longer wins | 5 of 5 **red**, each by a named test; hash `33e7409c228f` restored | MEASURED 2026-11-30 |
+| New database test: with chlorophyll and depth emptied, FSI still scores every cell that has SST (more than 100 cells) and none above `low` confidence | passes; with the emptying step removed it fails (17 cells above `low`) | MEASURED 2026-11-30 |
+| `tests/test_jobs.py` and `tests/test_jobs_db.py` on a real PostGIS | 24 passed before the database test was added, the new one passes alone | MEASURED 2026-11-30 |
+
+`QA: 0 findings (C/H/M/L) - 0 reproduced as defects, 6 mutations red - not tested: a real ingest where chlorophyll or depth fails through the live fetchers, the mask and pick steps with a depth column that is entirely empty (the mask uses the land layer, not depth, but I did not run that combination), the full suite after this change`

@@ -129,3 +129,22 @@ def test_daily_runner_uses_fsi_and_skip_hook_when_compute_is_not_built(db, make_
     ).fetchall()
     assert repeated.already_complete is True
     assert before == after
+
+
+def test_fsi_still_scores_every_sst_cell_when_chlorophyll_and_depth_are_both_empty(db, make_area):
+    """Decision 15 (b) lets the day go on without chlorophyll and depth, so FSI must really cope: an honest low-confidence score, never an error."""
+    from tests.test_fsi_db import RUN as FSI_RUN, run as run_fsi, seed as seed_fsi
+
+    area = make_area()
+    seed_fsi(db, area)
+    db.execute("UPDATE pelago.grid_daily SET chl_mg_m3 = NULL, chl_observed_at = NULL, chl_source = NULL, chl_product = NULL, "
+               "depth_m = NULL, depth_source = NULL WHERE region_id = %s AND run_date = %s", (area.area_id, FSI_RUN))
+    assert run_fsi(db, area).status in ("success", "partial")
+    scored = db.execute("SELECT count(*) FROM pelago.fsi_daily WHERE region_id = %s AND run_date = %s AND fsi IS NOT NULL",
+                        (area.area_id, FSI_RUN)).fetchone()[0]
+    with_sst = db.execute("SELECT count(*) FROM pelago.grid_daily WHERE region_id = %s AND run_date = %s AND sst_c IS NOT NULL",
+                          (area.area_id, FSI_RUN)).fetchone()[0]
+    assert scored == with_sst > 100                      # every cell that has SST still gets a score
+    assert db.execute("SELECT count(*) FROM pelago.fsi_daily WHERE region_id = %s AND run_date = %s AND fsi IS NOT NULL "
+                      "AND confidence <> 'low'", (area.area_id, FSI_RUN)).fetchone()[0] == 0     # and none claims more than low
+

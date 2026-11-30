@@ -1,4 +1,5 @@
 from datetime import date, datetime, timezone
+import pytest
 import sys
 from types import ModuleType, SimpleNamespace
 
@@ -29,6 +30,56 @@ def test_daily_runner_stops_before_compute_after_ingest_failure(monkeypatch):
     assert daily.status == "failed"
     assert daily.error_code == "timeout"
     assert calls == []
+
+
+def _ingest_results(**statuses):
+    """One result per ingest variable; a variable not named is a success."""
+    out = []
+    for variable in ("sst", "chl", "depth", "wave_wind"):
+        status = statuses.get(variable, "success")
+        out.append(SimpleNamespace(variable=variable, status=status, error_code="no_recent_data" if status == "failed" else None))
+    return out
+
+
+def _run_with_ingest(monkeypatch, ingest_results):
+    import jobs.run_daily as runner
+
+    monkeypatch.setattr(runner, "_already_completed", lambda *args, **kwargs: False)
+    calls = []
+
+    def compute(*args, **kwargs):
+        calls.append("compute")
+        return SimpleNamespace(status="success", mask=result("success"), fsi=result("success"), pick=result("success"))
+
+    daily = run_daily(load_area("th-chonburi-coast"), date(2026, 11, 27), object(),
+                      ingest_runner=lambda *args: ingest_results, compute_pipeline=compute)
+    return daily, calls
+
+
+@pytest.mark.parametrize("failed", [("chl",), ("depth",), ("chl", "depth")])
+def test_failed_chlorophyll_or_depth_does_not_stop_the_day(monkeypatch, failed):
+    """F-37 / owner decision 15 (b): FSI runs with those inputs empty and low confidence; the day is partial, not failed."""
+    daily, calls = _run_with_ingest(monkeypatch, _ingest_results(**{name: "failed" for name in failed}))
+    assert calls == ["compute"]
+    assert daily.status == "partial"
+    assert daily.error_code is None
+    assert [item.status for item in daily.ingest if item.variable in failed] == ["failed"] * len(failed)
+
+
+@pytest.mark.parametrize("variable", ["sst", "wave_wind"])
+def test_failed_sst_or_wave_wind_still_stops_the_day(monkeypatch, variable):
+    """No SST means no recommendation and no forecast means no recommendation, so these two still stop the day."""
+    daily, calls = _run_with_ingest(monkeypatch, _ingest_results(**{variable: "failed"}))
+    assert calls == []
+    assert daily.status == "failed"
+    assert daily.error_code == "no_recent_data"
+
+
+def test_a_failed_optional_variable_does_not_hide_a_failed_required_one(monkeypatch):
+    daily, calls = _run_with_ingest(monkeypatch, _ingest_results(chl="failed", sst="failed"))
+    assert calls == []
+    assert daily.status == "failed"
+    assert daily.error_code == "no_recent_data"
 
 
 def test_daily_runner_skips_all_steps_when_date_is_already_complete(monkeypatch):

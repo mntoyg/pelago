@@ -27,6 +27,10 @@ log = logging.getLogger("jobs.daily")
 _AUTO = object()
 _ERROR_CODE = re.compile(r"^[a-z0-9_]{1,64}$")
 _INGEST_VARIABLES = ("sst", "chl", "depth", "wave_wind")
+# Owner decision 15 (b), TASK.md: a day without chlorophyll or depth still gets an honest low-confidence FSI, so a failure of
+# these two is recorded (the day is "partial") but does not stop it. No SST means no recommendation and no usable forecast means no
+# recommendation, so those two (and any result that does not name its variable) still stop the day.
+_OPTIONAL_INGEST = ("chl", "depth")
 _COMPUTE_KINDS = ("mask", "fsi", "pick")
 
 
@@ -168,9 +172,14 @@ def run_daily(area: AreaConfig, run_date: date, conn, *, ingest_runner: Callable
     except Exception as exc:
         log.error("ingest stage failed: %s", type(exc).__name__)
         return _failed_result("ingest_failed")
-    failed_ingest = next((item for item in ingest_results if item.status == "failed"), None)
+    failed_ingest = next((item for item in ingest_results
+                          if item.status == "failed" and getattr(item, "variable", None) not in _OPTIONAL_INGEST), None)
     if failed_ingest:
         return _failed_result(failed_ingest.error_code, ingest=ingest_results)
+    degraded = any(item.status == "failed" for item in ingest_results)    # only chl or depth can be failed here
+    if degraded:
+        log.warning("ingest degraded: %s failed, the day continues with low confidence",
+                    ",".join(sorted(str(getattr(item, "variable", "?")) for item in ingest_results if item.status == "failed")))
 
     if compute_pipeline is not None:
         try:
@@ -187,7 +196,7 @@ def run_daily(area: AreaConfig, run_date: date, conn, *, ingest_runner: Callable
             return _failed_result(getattr(failed_step, "error_code", None) or "compute_failed",
                                   ingest=ingest_results, compute=computed, hook_status="ran")
         statuses = [getattr(computed, kind).status for kind in _COMPUTE_KINDS if getattr(computed, kind, None) is not None]
-        status = "partial" if any(item.status == "partial" for item in ingest_results) or "partial" in statuses else "success"
+        status = "partial" if degraded or any(item.status == "partial" for item in ingest_results) or "partial" in statuses else "success"
         return DailyResult(status, ingest_results, compute=computed, hook_status="ran")
 
     try:
@@ -202,7 +211,7 @@ def run_daily(area: AreaConfig, run_date: date, conn, *, ingest_runner: Callable
         return _failed_result(fsi_result.error_code or "fsi_failed", ingest=ingest_results,
                               fsi=fsi_result, hook_status="skipped")
     run_mask_pick_hook(area, run_date, conn, None)
-    status = "partial" if fsi_result.status == "partial" or any(item.status == "partial" for item in ingest_results) else "success"
+    status = "partial" if degraded or fsi_result.status == "partial" or any(item.status == "partial" for item in ingest_results) else "success"
     return DailyResult(status, ingest_results, fsi=fsi_result, hook_status="skipped_not_built")
 
 

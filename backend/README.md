@@ -380,7 +380,8 @@ python -m backend.jobs.run_daily --area th-chonburi-coast --date 2026-11-27
 Omit `--date` to use the area's current local date. The runner records ingest results first, then invokes the merged
 mask → FSI → pick compute pipeline. The FSI-only fallback is retained for partial source trees without
 `backend/compute`; this repository includes that module, so normal runs use the full pipeline. Its fallback is tested
-explicitly by passing `compute_pipeline=None`. A failed stage exits non-zero and later stages do not run. A fully
+explicitly by passing `compute_pipeline=None`. A failed stage exits non-zero and later stages do not run. One exception (owner decision 15, option b): a failed chlorophyll or depth ingest is recorded, the day goes on with
+those inputs empty (FSI is then low confidence) and ends `partial`; a failed SST or wave/wind ingest still stops the day. A fully
 completed area/date with the same area configuration is skipped on rerun. The command does not print the database
 URL or raw exception text.
 
