@@ -343,6 +343,42 @@ say so on the demo screen, and keep the deployment as "designed, not deployed". 
 | Wed 2 Dec | SWE 01 + PM | FE-2: front end against the real or local API, a smoke test of the 12 screens, the demo script and rehearsal |
 | Thu 3 Dec | all | buffer, freeze, submission |
 
+### 4.8 Local demo kit and the zip (owner decision D12, written by the PM, 2026-11-30)
+
+Goal: on 2026-12-06 the demo runs on one machine from a clean copy of the project (a clone or an unzipped archive), with no account and no internet except the map tiles,
+showing real, filtered, dated recommendations for `th-chonburi-coast` from a **frozen** run of one good date. Deployment is a later step, done when the project is zipped and sent.
+Acceptance for the whole section, run by the PM on a clean folder: follow `LOCAL_DEMO.md` from the top, and the page shows API spots with the data date and the trial label in 15 minutes.
+Rules of 4.3 apply (own branch, push with the remote named, quote output, mutation-check new guards, tick only your own boxes, never write `PM-checked`).
+
+**CX-5 Local demo kit (Codex, branch `feature/local-demo`; new folder `tools/local-demo/`, new `LOCAL_DEMO.md`; Windows PowerShell, the owner's machine)**
+
+- [ ] `start-db.ps1`: starts `postgis/postgis:16-3.7` bound to `127.0.0.1` only, a random password written to a git-ignored local file, never printed; the owner runs it (agents may not run `docker run`)
+- [ ] `init-db.ps1`: applies `backend/db/schema.sql`, creates the area row, and creates a **read-only role** for the API (SELECT only) and a write role for the job; a test shows the read-only role cannot write
+- [ ] `run-day.ps1 [-Date]`: `python -m jobs.run_daily` for the area (ingest, mask, FSI, pick); needs the network and the EEZ layer from `masks/fetch_eez.py` (owner's yes for that download); exits non-zero on failure and says which step
+- [ ] `freeze.ps1` / `load-frozen.ps1`: a data-only dump of one run date (grid, mask, FSI, picks, job rows) to `demo-data/th-chonburi-coast-<date>.sql`, small enough to commit or zip (no secrets, no raw upstream dump, attribution text beside it) and the loader that restores it into an empty database; the API must answer from it with the network off
+- [ ] `start-api.ps1` and `serve-web.ps1`: `uvicorn` on 127.0.0.1 with `DATABASE_URL` read from the local file, `CORS_ALLOW_ORIGINS` for the local page, and a static server with no-cache headers for the page; both print the URL to open
+- [ ] `package.ps1`: builds the zip from `git archive` (tracked files only) plus the frozen data; the zip contains no `.env`, no key, no password file, no virtual environment, no scratch folder; a check lists the zip's contents and fails on a forbidden name
+- [ ] `LOCAL_DEMO.md`: Python 3.11 or newer, Docker, the exact commands in order, what to expect, what to do when NOAA is down, what is not included; a section "later: deploy" that only points to the README (no deployment is done here)
+
+**FE-3 Local switch and wording for local users (Claude SWE 01, branch `feature/local-ui`)**
+
+- [ ] A way to point the page at `http://127.0.0.1:<port>` **without editing a committed file** (for example an optional local config file that `serve-web.ps1` writes and git ignores); with nothing set, parity with `main` is unchanged
+- [ ] L1: show the nearest port and distance when the API gives it (the field is the API's, see AI-4), otherwise say plainly "จุดนี้คือตารางขนาดประมาณ 5 กม. ไม่มีชื่อสถานที่" instead of a dash
+- [ ] L2, L3: one plain Thai sentence per spot (why it is suggested, how old the data is, what is missing) and a "how to read this" panel; the red sea state and the trial label visually dominant, never readable as a go-ahead; SOS wording stays honest
+- [ ] L6: the Thai strings in `src/ui/area-text.js` and `src/config.js` read by a native speaker who knows fishing (the owner finds the person); changes recorded
+- [ ] Attribution text for Marine Regions (CC BY 4.0) and Natural Earth on the data screen; `check-d9.mjs` still passes; 320 px and contrast looked at on a real phone
+
+**AI-3 One real end-to-end run and the frozen date (Claude AIE 01, branch `feature/e2e-run`; needs the owner's yes for the downloads)**
+
+- [ ] The run of SPEC CL-4 into the local database (ingest, mask, FSI, pick), with the counts per step and the 3 to 5 picks with data ages
+- [ ] The picks looked at on a map against places the owner names as off limits (naval base waters near Sattahip, port approaches, farms, artificial reefs); each pick marked fine, doubtful or wrong, with the reason
+- [ ] The chosen date frozen with `freeze.ps1` (after CX-5) and a note of why that date
+
+**AI-4 Ports and place names in the area config (Claude AIE 01 for the data, Codex for the API field; after AI-3)**
+
+- [ ] A short list of ports and piers for the area with coordinates, **each with a named source the owner approved; no coordinate is invented**
+- [ ] The API returns the nearest port and the distance in nautical miles per spot (contract change: additive, documented in `backend/API_CONTRACT.md` and `API.md`), with a test and a mutation check
+
 ### 4.2 Other next steps
 
 | ID | Task | Owner | Notes |
@@ -402,6 +438,7 @@ Front end and quality:
 | D9 | If the API is unreachable (network error or 5xx, never after a 200) the front end shows today's in-browser demo path, labelled "demo, not filtered, not a recommendation" | front end task must implement the label and the 200-never rule |
 | D10 | Boat classes this week: `small` only in the UI; `medium` stays in the area config | UI uses `small` |
 | D11 | Keep the NOAA-20 chlorophyll fallback (`erddap_viirs_n20_chl`) that the ingest seat added | stays in `th-chonburi-coast.json`; two wording lines saying "owner may remove it" still to fix |
+| D12 | **Demo on 2026-12-06 runs locally first** (PostGIS container, `uvicorn` on 127.0.0.1, the static page on localhost); deploy to Supabase, an API host and Vercel only later, when the project is zipped and sent (owner, 2026-11-30) | the demo needs no accounts; a frozen data set of one good date makes it independent of NOAA being up; the project must also run from a zip on another machine (section 4.8) |
 
 ### Still open
 
