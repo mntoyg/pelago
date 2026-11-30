@@ -10,7 +10,21 @@ export const OPEN_METEO_FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 // Pelago backend API (contract: backend/API_CONTRACT.md). Leave API_BASE_URL empty to run the browser-only demo
 // exactly as before. Set it to the deployed service's origin, https only (plain http is accepted for localhost, so
 // the mock in tools/api-mock can be used). No keys or tokens belong here: the API is public and read-only.
-export const API_BASE_URL = '';
+export const API_BASE_URL_DEFAULT = '';
+
+// Local override without editing this file: open the page as http://localhost:8000/?api=http://127.0.0.1:8010
+// Only an http URL on a loopback host is accepted from the address bar (a link must never be able to point the page at
+// someone else's server); anything else in `api` is ignored. The default above stays the only way to set an https URL.
+const apiFromAddressBar = () => {
+  try {
+    const value = new URLSearchParams(location.search).get('api');
+    if (!value) return '';
+    const u = new URL(value);
+    const loopback = u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === '[::1]';
+    return u.protocol === 'http:' && loopback ? u.origin : '';
+  } catch (e) { return ''; }   // no `location` (Node) or not a URL: no override
+};
+export const API_BASE_URL = apiFromAddressBar() || API_BASE_URL_DEFAULT;
 export const API_AREA_ID = 'th-chonburi-coast';   // the one area the API serves this week
 export const API_AREA_NODE = { country: 'th', province: 0 };   // the province in COUNTRIES that this area replaces
 export const API_BOAT_CLASS = 'small';            // decision D10: small boats only in the UI
