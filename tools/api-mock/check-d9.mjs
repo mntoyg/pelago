@@ -17,7 +17,7 @@ fs.cpSync(srcDir, path.join(tmp, 'src'), { recursive: true });
 const cfgPath = path.join(tmp, 'src', 'config.js');
 let cfg = fs.readFileSync(cfgPath, 'utf8');
 const patched = cfg
-  .replace("export const API_BASE_URL = '';", "export const API_BASE_URL = 'http://127.0.0.1:9';")
+  .replace("export const API_BASE_URL_DEFAULT = '';", "export const API_BASE_URL_DEFAULT = 'http://127.0.0.1:9';")
   .replace(/export const API_TIMEOUT_MS = \d+;/, 'export const API_TIMEOUT_MS = 50;');
 if (patched === cfg || !patched.includes("'http://127.0.0.1:9'") || !patched.includes('API_TIMEOUT_MS = 50')) {
   console.error('FAIL setup: could not patch src/config.js in the temp copy (did its API constants change?)');
@@ -105,6 +105,23 @@ fetchCalls = 0;
 await real.loadAreaSpots(() => {});
 if (real.areaSpots.state !== 'demo' || fetchCalls !== 0) fail(`no base URL: state "${real.areaSpots.state}", fetch calls ${fetchCalls}; expected "demo" and 0`);
 pass('no base URL -> state demo, no request');
+
+// the address-bar override (?api=...) accepts ONLY http on a loopback host
+const configUrl = pathToFileURL(path.join(srcDir, 'config.js')).href;
+let probe = 0;
+const apiFor = async search => { globalThis.location = { search }; return (await import(configUrl + '?probe=' + probe++)).API_BASE_URL; };
+const OVERRIDE_CASES = [
+  ['?api=http://127.0.0.1:8010', 'http://127.0.0.1:8010'],
+  ['?api=http://localhost:8010/', 'http://localhost:8010'],
+  ['?api=https://evil.example', ''], ['?api=http://evil.example', ''], ['?api=http://127.0.0.1.evil.example', ''],
+  ['?api=//127.0.0.1:8010', ''], ['?api=javascript:alert(1)', ''], ['?api=', ''], ['?api=not a url', ''], ['', ''], ['?other=1', ''],
+];
+for (const [search, want] of OVERRIDE_CASES) {
+  const got = await apiFor(search);
+  if (got !== want) fail(`address-bar override ${JSON.stringify(search)} gave ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+  pass(`address-bar override ${JSON.stringify(search)} -> ${JSON.stringify(got)}`);
+}
+delete globalThis.location;
 
 console.log('D9 check passed');
 fs.rmSync(tmp, { recursive: true, force: true });   // our own mkdtemp folder
