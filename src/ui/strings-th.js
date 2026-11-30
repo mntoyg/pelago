@@ -32,16 +32,32 @@ export const HOW_TO_READ = {
   ],
 };
 
-// One plain sentence per spot: what the score was built from, how old the data is, what is missing.
-// Inputs are numbers from the API (never free text): sst, depth, moon illumination 0..1, ages in days (or null).
-export function whySentence({ sst, depth, moonIllumination, sstAge, chlAge, chlMissing, depthMissing }) {
+// Confidence reasons from the API are translated here; unknown codes are ignored instead of shown as API text.
+const CONFIDENCE_REASON_TH = {
+  sst_missing: 'ไม่มีข้อมูลอุณหภูมิผิวน้ำ',
+  sst_stale: 'ข้อมูลอุณหภูมิผิวน้ำเก่าเกินไป',
+  sst_invalid: 'ข้อมูลอุณหภูมิผิวน้ำไม่ผ่านการตรวจสอบ',
+  front_missing: 'ไม่มีข้อมูลแนวอุณหภูมิผิวน้ำ',
+  front_invalid: 'ข้อมูลแนวอุณหภูมิผิวน้ำไม่ผ่านการตรวจสอบ',
+  chl_missing: 'ไม่มีข้อมูลคลอโรฟิลล์',
+  chl_stale: 'ข้อมูลคลอโรฟิลล์เก่าเกินไป',
+  chl_invalid: 'ข้อมูลคลอโรฟิลล์ไม่ผ่านการตรวจสอบ',
+  depth_missing: 'ไม่มีข้อมูลความลึก',
+  depth_invalid: 'ข้อมูลความลึกไม่ผ่านการตรวจสอบ',
+  no_verified_catch_logs: 'ยังไม่มีบันทึกผลจับที่ยืนยันแล้ว จึงจำกัดความเชื่อมั่น',
+};
+
+// One plain sentence per spot: what the score used, data ages, and API-reported confidence reasons.
+// Inputs are numbers/codes from the API, never free-form API text.
+export function whySentence({ sst, depth, moonIllumination, sstAge, chlAge, confidenceReasons = [] }) {
   const used = [`อุณหภูมิผิวน้ำ ${sst.toFixed(1)} °C`];
-  if (!depthMissing) used.push(`ความลึก ${Math.round(depth)} ม.`);
+  if (depth != null) used.push(`ความลึก ${Math.round(depth)} ม.`);
   used.push(`ดวงจันทร์สว่าง ${Math.round(moonIllumination * 100)}%`);
   const age = d => (Number.isInteger(d) ? `${d} วัน` : 'ไม่ทราบอายุ');
-  const ages = chlMissing ? `ข้อมูลอุณหภูมิอายุ ${age(sstAge)}` : `ข้อมูลอุณหภูมิอายุ ${age(sstAge)} คลอโรฟิลล์อายุ ${age(chlAge)}`;
-  const missing = [];
-  if (chlMissing) missing.push('คลอโรฟิลล์ (เมฆบังหรือยังไม่มีข้อมูล)');
-  if (depthMissing) missing.push('ความลึก');
-  return `เหตุผล: คะแนนคิดจาก${used.join(' · ')} · ${ages}` + (missing.length ? ` · ข้อมูลที่ยังไม่มี: ${missing.join(' · ')}` : ' · ไม่มีข้อมูลที่ขาด');
+  const ages = `ข้อมูลอุณหภูมิอายุ ${age(sstAge)} คลอโรฟิลล์อายุ ${age(chlAge)}`;
+  const reasons = Array.isArray(confidenceReasons)
+    ? [...new Set(confidenceReasons.filter(code => Object.hasOwn(CONFIDENCE_REASON_TH, code)))].map(code => CONFIDENCE_REASON_TH[code])
+    : [];
+  return `เหตุผล: คะแนนคิดจาก${used.join(' · ')} · ${ages}`
+    + (reasons.length ? ` · ข้อจำกัดความเชื่อมั่น: ${reasons.join(' · ')}` : '');
 }
