@@ -253,16 +253,32 @@ def test_api_reads_real_postgis_without_write_privileges(db, make_area):
         assert body["spots"][0]["observations"]["sst"]["age_days"] == 1
         assert len(str(body["spots"][0]["position"]["lat"]).partition(".")[2]) <= 4
 
+        # Area sea state on the real database (F-32). A pick may only exist for an ELIGIBLE mask row (foreign key) and a red
+        # cell can never be eligible (CHECK), so each case re-seeds the mask row and the weather, and puts the pick back only
+        # when the cell is eligible. Green and yellow cells still give "ok" with the spot; red cells give "withheld_sea_red".
+        def put_pick():
+            db.execute(
+                """INSERT INTO pelago.recommendations (region_id, run_date, boat_class, model_version, pick_rank,
+                          cell_id, fsi, confidence, legal_status, run_id)
+                   SELECT region_id, run_date, 'small', model_version, 1, cell_id, fsi, 'low', 'incomplete', %s
+                   FROM pelago.fsi_daily WHERE region_id = %s AND run_date = %s AND cell_id = %s""",
+                (pick_run, area.area_id, RUN, target),
+            )
+
+        def drop_picks():
+            db.execute("DELETE FROM pelago.recommendations WHERE region_id = %s AND run_date = %s", (area.area_id, RUN))
+
         sea_state_cases = (
-            (0.4, 15, "green", "calm", "green"),
-            (1.0, 15, "yellow", "wave_caution", "yellow"),
-            (0.4, 20, "yellow", "wind_caution", "yellow"),
-            (1.0, 20, "yellow", "wave_wind_caution", "yellow"),
+            (0.4, 15, "green", "calm", "ok"),
+            (1.0, 15, "yellow", "wave_caution", "ok"),
+            (0.4, 20, "yellow", "wind_caution", "ok"),
+            (1.0, 20, "yellow", "wave_wind_caution", "ok"),
             (1.5, 15, "red", "wave_danger", "withheld_sea_red"),
             (0.4, 30, "red", "wind_danger", "withheld_sea_red"),
             (1.5, 30, "red", "wave_wind_danger", "withheld_sea_red"),
         )
         for wave, wind, mask_level, reason_code, status in sea_state_cases:
+            drop_picks()
             db.execute(
                 "UPDATE pelago.grid_daily SET wave_window_max_m = %s, wind_window_max_kmh = %s "
                 "WHERE region_id = %s AND run_date = %s AND cell_id = %s",
@@ -273,13 +289,17 @@ def test_api_reads_real_postgis_without_write_privileges(db, make_area):
                 "WHERE region_id = %s AND run_date = %s AND boat_class = 'small' AND cell_id = %s",
                 (mask_level, reason_code, mask_level, area.area_id, RUN, target),
             )
+            if mask_level != "red":
+                put_pick()
             state_response = await get(f"/v1/areas/{area.area_id}/spots?date={RUN.isoformat()}")
             state_body = state_response.json()
             assert state_response.status_code == 200
             assert state_body["status"] == status
             assert state_body["area_sea_state"]["level"] == mask_level
             assert state_body["area_sea_state"]["reason_code"] == reason_code
+            assert len(state_body["spots"]) == (0 if mask_level == "red" else 1)
 
+        drop_picks()
         db.execute(
             "UPDATE pelago.cell_mask_daily SET sea_state_level = 'green', sea_reason_code = 'calm', eligible = false "
             "WHERE region_id = %s AND run_date = %s AND boat_class = 'small' AND cell_id = %s",
