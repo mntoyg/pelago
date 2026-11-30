@@ -67,7 +67,8 @@ index.html            Page skeleton (header, sidebar, map overlays, #view contai
 styles.css            All styles, in sections (tokens, header, sidebar, map overlays, workspace views, phone layout).
 src/
   main.js             Entry point: exposes the functions used by inline onclick/oninput, then starts the app.
-  config.js           External endpoints (NASA GIBS, Esri, NOAA ERDDAP, Open-Meteo), tile layers, FSI weights.
+  config.js           External endpoints (NASA GIBS, Esri, NOAA ERDDAP, Open-Meteo), the backend API base URL (empty by
+                      default), tile layers, FSI weights, and the Thai labels tied to open decisions.
   state.js            Shared mutable state: selection (country/province/spot), camera, layers, per-frame state.
   navigation.js       go() / drill-down: selection -> camera target -> re-render.
   utils.js            Small helpers ($, number formatting, DEG).
@@ -76,6 +77,8 @@ src/
     spots.js          DEMO countries -> provinces -> spots with FSI, plus the flat ALL_SPOTS list.
   services/           Data access. Replace these to plug in a backend or AI service.
     marine-data.js    Per-spot NOAA data + moon phase -> FSI v1 (fetchSpotSignal, computeFsi).
+    api.js            Backend API client: GET /v1/areas/{area_id}/spots, response validation, adapter to the spot shape.
+    area-spots.js     State of the Chonburi area (demo / loading / ok / empty / error / fallback) and applying it to the tree.
     weather.js        7-day wave/wind forecast from Open-Meteo.
     source-status.js  Connection status of each live source (shown on the data screen).
     device.js         localStorage lists, GPS, speech.
@@ -89,11 +92,30 @@ src/
   ui/                 DOM rendering.
     sidebar.js        Sidebar, headline, breadcrumb, layer toggles (renderSelection).
     popup.js          Floating info card and live-data prefetch.
+    area-text.js      Thai wording for the backend-driven area: no-spots reasons, the single confidence value, data age.
     overview.js       Date chip and time-of-day strip.
     layout.js         Workspace shell, page header, static tile map.
     views.js          The workspace screens (route, sea, fuel, log, fish, data, go, price, bloom, pins, sos).
     workspace.js      show() screen switching, nav bars, and the actions behind view buttons.
+tools/api-mock/       Stand-in for the backend API (Python stdlib, ILLUSTRATIVE data only, loopback only). Not deployed.
 ```
+
+### Backend API (optional)
+
+Set `API_BASE_URL` in `src/config.js` to the service origin (https; plain http only for localhost). With it **empty,
+the page behaves exactly as the browser-only demo**. With it set, the Chonburi province (`th-chonburi-coast`, boat class
+`small`) shows the API's spots instead of the demo spots (`src/services/api.js`, `src/services/area-spots.js`):
+
+- A `200` is never a reason to use the demo. `status` other than `ok` shows the Thai reason and no spots; a body that
+  does not match the contract shows "cannot read" and no spots.
+- Only a network error, a timeout or a 5xx falls back to the in-browser demo, labelled "demo, not filtered, not a
+  recommendation" (`DEMO_FALLBACK_LABEL`), because that path has no legal, land or sea-state filter. Other 4xx/3xx show
+  "cannot read" and no spots.
+- One confidence value (the API's) in the popup and the sidebar; the fallback shows "demo". Without an API URL the two
+  old in-browser rules are unchanged.
+- Spots with `legal_status: incomplete` carry `LEGAL_INCOMPLETE_LABEL` (open question 3, one line in `src/config.js`).
+- Try it locally: `python tools/api-mock/server.py --scenario ok`, then set `API_BASE_URL = 'http://127.0.0.1:8010'`
+  (do not commit that edit). The mock's data is ILLUSTRATIVE; never present it as real.
 
 ### Conventions
 
