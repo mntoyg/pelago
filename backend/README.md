@@ -340,6 +340,8 @@ cd backend
 
 ## 12. Local FastAPI read API (CX-2, branch `feature/backend-api`)
 
+The backend requires Python 3.11 or newer.
+
 Create the virtual environment and install pinned dependencies from this folder:
 
 ```powershell
@@ -354,6 +356,10 @@ $env:CORS_ALLOW_ORIGINS = 'http://localhost:8000,http://127.0.0.1:8000'
 read-only. Uvicorn access logging is disabled; do not enable it for this prototype. API docs and OpenAPI routes are
 disabled. Run the unit and PostGIS integration tests with `.venv/Scripts/python.exe -m pytest -q`; integration tests
 require `PELAGO_TEST_ADMIN_URL` for a disposable PostGIS server and `PELAGO_REQUIRE_DB=1` to fail instead of skip.
+
+When running behind a reverse proxy, enable proxy headers and trust only the proxy's address, for example
+`--proxy-headers --forwarded-allow-ips=<proxy-address>`. Never use `--forwarded-allow-ips=*`: clients could spoof
+their `X-Forwarded-For` rate-limit key. Configure the proxy to set the forwarded address header itself.
 
 The API has no authentication, deployment, production proxy-aware rate limiting, or public uptime guarantee. Its
 in-memory rate limit is per process and holds at most 10,000 client buckets; while full, new client keys are rejected

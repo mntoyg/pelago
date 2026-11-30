@@ -1,6 +1,7 @@
 import asyncio
 
 import httpx
+import pytest
 
 from api.main import RateLimiter, create_app
 from api.repository import DatabaseUnavailable
@@ -27,6 +28,15 @@ class FakeRepository:
         return {"status": "no_run", "job": None, "scored": 0, "eligible": 0, "water": 0, "red": 0,
                 "yellow": 0, "no_forecast": 0, "max_wave_m": None, "max_wind_kmh": None,
                 "config_sha256": None, "sources": [], "spots": []}
+
+
+class SpotsRepository(FakeRepository):
+    def __init__(self, bundle):
+        super().__init__()
+        self.bundle = bundle
+
+    def spots_bundle(self, area_id, run_date, boat_class, model_version, verification_level, licence_route, limit):
+        return self.bundle
 
 
 class APITestClient:
@@ -135,6 +145,45 @@ def test_freshness_response_has_all_source_slots_and_compute_jobs():
     assert set(body["compute"]) == {"mask", "fsi", "pick"}
 
 
+def test_unknown_area_freshness_returns_problem_details():
+    response = client().get("/v1/areas/th-not-configured/freshness")
+    assert response.status_code == 404
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert response.json()["code"] == "area_not_found"
+    assert response.json()["status"] == 404
+
+
+@pytest.mark.parametrize("wave,wind,level,reason,status", [
+    (0.4, 15, "green", "calm", "no_eligible_cells"),
+    (1.0, 15, "yellow", "wave_caution", "no_eligible_cells"),
+    (0.4, 20, "yellow", "wind_caution", "no_eligible_cells"),
+    (1.0, 20, "yellow", "wave_wind_caution", "no_eligible_cells"),
+    (1.5, 15, "red", "wave_danger", "withheld_sea_red"),
+    (0.4, 30, "red", "wind_danger", "withheld_sea_red"),
+    (1.5, 30, "red", "wave_wind_danger", "withheld_sea_red"),
+])
+def test_spots_expose_area_sea_state_and_withhold_red(wave, wind, level, reason, status):
+    red = int(level == "red")
+    bundle = {"status": "success", "job": None, "scored": 1, "eligible": 1, "water": 1, "red": red,
+              "yellow": int(level == "yellow"), "no_forecast": 0, "max_wave_m": wave,
+              "max_wind_kmh": wind, "config_sha256": None, "sources": [], "spots": []}
+    response = client(repository=SpotsRepository(bundle)).get("/v1/areas/th-chonburi-coast/spots")
+    body = response.json()
+    assert response.status_code == 200
+    assert body["status"] == status
+    assert body["area_sea_state"]["level"] == level
+    assert body["area_sea_state"]["reason_code"] == reason
+
+
+def test_spots_report_no_eligible_cells_when_mask_has_no_eligible_rows():
+    bundle = {"status": "success", "job": None, "scored": 1, "eligible": 0, "water": 1, "red": 0,
+              "yellow": 0, "no_forecast": 0, "max_wave_m": 0.4, "max_wind_kmh": 15,
+              "config_sha256": None, "sources": [], "spots": []}
+    response = client(repository=SpotsRepository(bundle)).get("/v1/areas/th-chonburi-coast/spots")
+    assert response.status_code == 200
+    assert response.json()["status"] == "no_eligible_cells"
+
+
 def test_etag_is_deterministic_and_conditional_get_returns_304():
     test_client = client()
     first = test_client.get("/v1/areas/th-chonburi-coast")
@@ -193,10 +242,11 @@ def test_non_read_method_is_rejected_with_problem_details():
 def test_rate_limit_is_bounded_and_returns_retry_after():
     test_client = client(rate_limit=1)
     assert test_client.get("/v1/health").status_code == 200
-    limited = test_client.get("/v1/health")
+    limited = test_client.get("/v1/health", headers={"X-Forwarded-For": "198.51.100.25"})
     assert limited.status_code == 429
     assert limited.json()["code"] == "rate_limited"
     assert int(limited.headers["retry-after"]) >= 1
+    assert set(test_client.app.state.limiter._buckets) == {"127.0.0.1"}
 
 
 def test_rate_limiter_bounds_distinct_client_keys_and_reclaims_expired_windows():

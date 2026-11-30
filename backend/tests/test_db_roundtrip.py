@@ -253,4 +253,41 @@ def test_api_reads_real_postgis_without_write_privileges(db, make_area):
         assert body["spots"][0]["observations"]["sst"]["age_days"] == 1
         assert len(str(body["spots"][0]["position"]["lat"]).partition(".")[2]) <= 4
 
+        sea_state_cases = (
+            (0.4, 15, "green", "calm", "green"),
+            (1.0, 15, "yellow", "wave_caution", "yellow"),
+            (0.4, 20, "yellow", "wind_caution", "yellow"),
+            (1.0, 20, "yellow", "wave_wind_caution", "yellow"),
+            (1.5, 15, "red", "wave_danger", "withheld_sea_red"),
+            (0.4, 30, "red", "wind_danger", "withheld_sea_red"),
+            (1.5, 30, "red", "wave_wind_danger", "withheld_sea_red"),
+        )
+        for wave, wind, mask_level, reason_code, status in sea_state_cases:
+            db.execute(
+                "UPDATE pelago.grid_daily SET wave_window_max_m = %s, wind_window_max_kmh = %s "
+                "WHERE region_id = %s AND run_date = %s AND cell_id = %s",
+                (wave, wind, area.area_id, RUN, target),
+            )
+            db.execute(
+                "UPDATE pelago.cell_mask_daily SET sea_state_level = %s, sea_reason_code = %s, eligible = (%s <> 'red') "
+                "WHERE region_id = %s AND run_date = %s AND boat_class = 'small' AND cell_id = %s",
+                (mask_level, reason_code, mask_level, area.area_id, RUN, target),
+            )
+            state_response = await get(f"/v1/areas/{area.area_id}/spots?date={RUN.isoformat()}")
+            state_body = state_response.json()
+            assert state_response.status_code == 200
+            assert state_body["status"] == status
+            assert state_body["area_sea_state"]["level"] == mask_level
+            assert state_body["area_sea_state"]["reason_code"] == reason_code
+
+        db.execute(
+            "UPDATE pelago.cell_mask_daily SET sea_state_level = 'green', sea_reason_code = 'calm', eligible = false "
+            "WHERE region_id = %s AND run_date = %s AND boat_class = 'small' AND cell_id = %s",
+            (area.area_id, RUN, target),
+        )
+        no_eligible_response = await get(f"/v1/areas/{area.area_id}/spots?date={RUN.isoformat()}")
+        assert no_eligible_response.status_code == 200
+        assert no_eligible_response.json()["status"] == "no_eligible_cells"
+        assert no_eligible_response.json()["spots"] == []
+
     asyncio.run(exercise())
