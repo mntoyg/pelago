@@ -58,7 +58,7 @@ export function renderPopup() {
     el.innerHTML = (spot.api ? seaStateBox() + '<div style="height:8px"></div>' : '') +
       `<span class=tag>จุด ${String(marker.spotIndex + 1).padStart(2, '0')} · ${COUNTRIES[marker.countryKey].name}</span>` +
       `<h3>${spot.name}</h3>` +
-      `<p>${spot.coord[1].toFixed(3)}° N, ${spot.coord[0].toFixed(3)}° E</p>` +
+      (spot.api ? '' : `<p>${spot.coord[1].toFixed(3)}° N, ${spot.coord[0].toFixed(3)}° E</p>`) +   // an API spot's name already is its coordinates
       `<div style="margin:10px 0 4px"><span class=fsi>${spot.fsi}</span><small>/100 ดัชนี FSI</small></div>` +
       `<p style="margin-bottom:8px">ความเชื่อมั่น: ${confidenceText(marker, allLive ? 'กลาง' : 'ต่ำ')} · ${spot.api ? 'ข้อมูลจากระบบ Pelago · ทดลอง ยังไม่ได้วัดความแม่นยำ' : spot.signal ? 'ข้อมูลจริง NOAA · ทดลอง ยังไม่ได้วัดความแม่นยำ' : 'ค่าตัวอย่าง กำลังโหลดข้อมูล'}` +
       `${spot.signal ? `<br>SST ${(signal.sstT || 'ไม่มี').slice(0, 10)} · คลอโรฟิลล์ ${signal.chlT ? signal.chlT.slice(0, 10) : 'ไม่มี (เมฆบัง)'}` : ''}` +
