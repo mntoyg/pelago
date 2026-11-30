@@ -7,6 +7,21 @@ export const ERDDAP_BASE = 'https://coastwatch.pfeg.noaa.gov/erddap/griddap/';
 export const OPEN_METEO_MARINE_URL = 'https://marine-api.open-meteo.com/v1/marine';
 export const OPEN_METEO_FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 
+// Pelago backend API (contract: backend/API_CONTRACT.md). Leave API_BASE_URL empty to run the browser-only demo
+// exactly as before. Set it to the deployed service's origin, https only (plain http is accepted for localhost, so
+// the mock in tools/api-mock can be used). No keys or tokens belong here: the API is public and read-only.
+export const API_BASE_URL = '';
+export const API_AREA_ID = 'th-chonburi-coast';   // the one area the API serves this week
+export const API_AREA_NODE = { country: 'th', province: 0 };   // the province in COUNTRIES that this area replaces
+export const API_BOAT_CLASS = 'small';            // decision D10: small boats only in the UI
+export const API_TIMEOUT_MS = 10000;              // a request slower than this counts as a network failure
+
+// Thai labels tied to open decisions. Each is ONE line so the owner can change it without touching logic.
+// Open question 3 (TASK.md): while legal layers are incomplete, spots are shown with this label (or withheld by the API).
+export const LEGAL_INCOMPLETE_LABEL = 'ทดลอง: ข้อมูลกฎหมายยังไม่ครบ ไม่ใช่สำหรับใช้จริง';
+// Decision D9: shown on the in-browser fallback after a network error or 5xx (that path has no safety filter).
+export const DEMO_FALLBACK_LABEL = 'ตัวอย่าง ไม่ได้กรอง ไม่ใช่คำแนะนำ';
+
 // Point used for the 7-day wave/wind forecast (off Sattahip, demo location).
 export const FORECAST_POINT = { lat: 12.31, lon: 100.92 };
 

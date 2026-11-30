@@ -299,7 +299,7 @@ resolve that conflict by keeping both sections).
 
 **On `feature/backend-api`**
 
-- [ ] F-32: tests for `area_sea_state` (`green`, `yellow`, `red` with the right `reason_code` for wave only, wind only and both) and for status `withheld_sea_red` and `no_eligible_cells`, on a real PostGIS with seeded rows; red when `if red_wave or red_wind:` or the `withheld_sea_red` branch is removed
+- [ ] F-32: tests for `area_sea_state` (`green`, `yellow`, `red` with the right `reason_code` for wave only, wind only and both) and for status `withheld_sea_red` and `no_eligible_cells`, on a real PostGIS with seeded rows; red when `if red_wave or red_wind:` or the `withheld_sea_red` branch is removed (PM-fixed 2026-11-30: the PM rewrote the test, REVIEW-013 part 3; Codex did not)
 - [x] F-33: a test that `GET /v1/areas/{unknown}/freshness` is `404` with the problem body (541e7f8, 2026-11-30) PM-checked 2026-11-30 (REVIEW-013)
 - [x] F-34: say in `backend/README.md` how to run behind a host's proxy (`--proxy-headers --forwarded-allow-ips=<the proxy's address>`, never `*`), and add a test that the limiter key is the address the server reports, not a request header (541e7f8, 2026-11-30) PM-checked 2026-11-30 (REVIEW-013)
 - [x] F-39: write the minimum Python version (3.11, because `from datetime import UTC`) in `backend/README.md`; remove `.claude/skills/*` and the root `API.md` edits from this branch, or ask the owner (they are outside `backend/`) (541e7f8, 2026-11-30) PM-checked 2026-11-30 (REVIEW-013)
@@ -912,6 +912,20 @@ test red (the PM does not recommend it); (2) FE-1: the full report of SWE 01 and
 
 `QA: 1 finding (C/H/M/L = 0/0/1/0) - 1 reproduced (F-43) - not tested: the live NOAA request through the allowlist, the browser rendering of the real response, FE-1 parity and its mutation check`
 
+#### REVIEW-013, part 3 — F-43 closed by the PM, 2026-11-30
+
+At the owner's request the PM rewrote the F-32 database test (`backend/tests/test_db_roundtrip.py`, commit "Rewrite the F-32 database test so it can pass (F-43)"): the green
+and yellow cases expect `ok`; every case drops the picks, sets the weather and the mask row, and puts the pick back only when the cell is eligible (a pick may only
+reference an eligible mask row, a red cell cannot be eligible); it also asserts the number of spots per case. **This is the author's own fix, not an independent
+review: the red-team seat should look at it again.**
+
+| Check | Result | Label |
+| --- | --- | --- |
+| Full suite on `merge-prep` (the three Codex branches plus this fix), `PELAGO_REQUIRE_DB=1`, a new throwaway PostGIS | **458 passed, 0 failed** (302 s) | MEASURED 2026-11-30 |
+| Mutations of `api/main.py` on copies, only this test run: the red branch removed; `withheld_sea_red` renamed; the red wave threshold shifted | 3 of 3 **red** by a named assertion (`'yellow' == 'red'`, `'no_eligible_cells' == 'withheld_sea_red'`); hash `2aa216410284` restored | MEASURED 2026-11-30 |
+
+`merge-prep` then merged `origin/main` (`ab90cfc`, which holds FE-1 and REVIEW-014); the only conflict was `TASK.md`, resolved by keeping both sides.
+
 ### REVIEW-014 — `feature/frontend-api-adapter` (FE-1, Claude SWE 01) `40c6963`, 4 commits on `main` `0fda07b`, reviewed 2026-11-30 by the PM
 
 Verdict: **approve for merge, with one required follow-up (F-44).** I did not rely on SWE 01's report (its full report had not arrived when this was
@@ -951,4 +965,24 @@ Findings:
 Scratch servers started by the PM on 127.0.0.1 (ports 8101 to 8104 and 8010 to 8015) are still running and should be stopped (see the owner's note).
 
 `QA: 2 findings (C/H/M/L = 0/0/1/1) + 1 info - 2 reproduced (F-44 by absence of a test, mutation red by the browser check; F-45 seen on screen) - not tested: pixel diffs, 320 px layout, keyboard and contrast, ok-red, etag, slow and drop scenarios in the browser, the deployed page`
+
+#### REVIEW-014, second part — the two commits added for F-44 and F-45 (`b795dc1`, `1ee90df`), 2026-11-30 by the PM
+
+Verdict: **FE-1 is approved for merge into `main` now.** It touches only the front end, the mock folder and two README lines, so it does not wait for the
+Codex branches or for F-43. SWE 01 cherry-picked the two new commits onto the pushed tip instead of rebasing (a rebase would have needed a force-push); the
+branch is based on `0fda07b`, and a merge with `main` (`a684896`, which only added docs) is clean.
+
+| Check | Result | Label |
+| --- | --- | --- |
+| `node tools/api-mock/check-d9.mjs` on an export of the tip | 24 cases pass, exit 0: network error and timeout are `unavailable`; 500 and 503 `unavailable`; 429, 404, 422, 400, 302, 304 are `error`; 200 ok `ok`; 200 with each known empty status and an unknown status `empty`; 200 not JSON, wrong shape, `fsi: null`, `ok` with no spots, `ok` without `area_sea_state` are `error`; only `unavailable` gives the state `fallback`; no base URL gives `demo` with no request | MEASURED 2026-11-30 |
+| The script runs the real `api.js` and `area-spots.js` from a temp copy of `src/` with a patched `config.js` and a stubbed `fetch`; no network, no `package.json` | read | READ |
+| Six mutations of `api.js` on copies (the PM's own, not SWE 01's): broken JSON counts as unavailable; `>= 500` widened to `>= 400`; any non-200 unavailable; a known empty status unavailable; `ok` with no spots unavailable; the abort timer disabled | all six make the script exit non-zero (five with a named FAIL line; the timeout one by a hung top-level await, exit 13); `api.js` hash `bce78821a94d` before, restored unchanged | MEASURED 2026-11-30 |
+| F-45: the popup prints an API spot's coordinates once | the diff is one line, `spot.api ? '' : <the coordinates line>`; demo spots unchanged | READ |
+| Parity with no API URL, fresh page load, 20 states (12 screens, survey toggles, `pickC`, `pickP`, `go` twice, `tg`) of the new tip against `main` | **20 of 20 identical.** My first comparison today (19 states) matched; the second time the five states `go`, `pickP`, `go00`, `go01`, `tg` differed from that first run, and the **baseline itself differed from its own first run in exactly those five states** (it now produced the same hashes as the new tip). So that is live data (the `go` screen and the spot popup use live sea data), not the branch | MEASURED 2026-11-30 |
+
+Remaining, not verified by me: SWE 01 reports 3 map-image states differing in pixels with identical DOM (REPORTED, I compared text); six mock scenarios in a real
+browser (`slow`, 404, 429, `badshape`, `fsinull`; the check script covers their logic, not the rendering); `ok-red`, `etag`; 320 px, keyboard focus and contrast;
+the deployed Vercel page. F-44 is closed by `check-d9.mjs`; F-45 is closed.
+
+`QA: 0 findings (C/H/M/L = 0/0/0/0) - 6 mutations red - not tested: pixel comparison, the six browser scenarios above, 320 px layout, keyboard and contrast, the deployed page`
 

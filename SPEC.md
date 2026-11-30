@@ -166,3 +166,64 @@ a second area may expose more hand work than a file (that is a finding, not a fa
 > • ถ้าเพิ่มพื้นที่ใหม่แล้วต้องแก้โค้ด แปลว่าโครงสร้างยังไม่ดีพอ เป้าคือเพิ่มได้ด้วยไฟล์ค่าตั้งอย่างเดียว
 >
 > 4 ข้อนี้คือสิ่งที่จะทำให้ ฟีลเจอร์ที่มีอยู่ดีขึ้นครับ
+
+## 9. Gap list: what must still happen before people can use it (PM, 2026-11-30)
+
+Evidence: `TASK.md` reviews 005 to 013 and the repository on `origin/main` `0fda07b`. Labels: MEASURED (the PM ran it), READ (code or document), REPORTED
+(another seat's claim). "People" means three different things, so the list is split by who the user is.
+
+### 9.1 What exists today (so the list below is not read as "nothing works")
+
+- A static Thai front end on Vercel with demo data, labelled as demo (READ). Anyone can open it; it needs no backend. It shows no real recommendation.
+- A backend that, in tests, ingests four public sources, filters land and the EEZ, scores cells, picks 3 to 5 spots 10 km apart and serves them through a read-only
+  API; the front-end adapter accepts a real API response (MEASURED 2026-11-30, node, response captured from the API on a seeded PostGIS). None of that is
+  deployed, and none of the Codex or FE-1 work is on `main` yet.
+
+### 9.2 Blockers for the submission demo (by 2026-12-03)
+
+| # | Problem | Evidence | Who |
+| --- | --- | --- | --- |
+| B1 | Codex test F-43 is red, so the database suite fails with the three branches merged (457 passed, 1 failed) | MEASURED 2026-11-30 | Codex, then PM |
+| B2 | Nothing of the three Codex branches or FE-1 is merged to `main` | `git ls-remote` | PM, on the owner's word |
+| B3 | FE-1 parity (12 screens unchanged with no API URL), its mock scenarios and the D9 mutation check are not yet reproduced by the PM; SWE 01 reported 5 of 55 states with pixel differences still being checked | REPORTED | SWE 01, PM |
+| B4 | No database and no API host: the API has never run anywhere but a test container; `API_BASE_URL` is empty; no `CORS_ALLOW_ORIGINS` for the Vercel origin (F-41) | READ | owner (accounts), Codex or a Claude seat |
+| B5 | The pipeline has never been run once end to end on live data into a persistent database, so nobody has looked at real Chonburi picks (CL-4) | SPEC CL-4 | AIE 01 + owner's approval for downloads |
+| B6 | No demo script, no rehearsal, no red-team pass by a seat that did not write the code (CL-7, CL-8) | SPEC | PM, reviewer seat |
+| B7 | Open decisions: front weight (13), one failed ingest variable stops the whole day (15), legal label (3), submission date and format (1), where FastAPI runs (2) | `TASK.md` section 6 | owner |
+| B8 | Fallback if no host by Tue 2026-12-01: a labelled local demo (PostGIS container, `uvicorn` on 127.0.0.1, front end on localhost). It is not a deployment and must be said so | `TASK.md` 4.7 | PM |
+
+### 9.3 Blockers before any real fisher relies on it (safety and honesty), none of which can be finished this week
+
+| # | Problem | Evidence |
+| --- | --- | --- |
+| S1 | **Legal layers are incomplete**: protected areas, closed seasons, disputed areas and boat-class zones are not loaded; every spot is labelled "trial: legal layers incomplete, not for real use". Removing that label needs real data and a legal source the owner trusts | READ (`PROVENANCE.md`, area config) |
+| S2 | **FSI is untuned and has never been checked against catches.** No catch log exists. The back-test is coverage and sanity only. Nothing may say "likely to catch fish" as a fact | REVIEW-004, REVIEW-006 |
+| S3 | **The spots change a lot week to week** (Spearman 0.19 with today's weights); the temperature front has a weak real signal (median 0.022 degC/km) but gets weight 0.20 | REVIEW-006 (REPORTED numbers) |
+| S4 | Chlorophyll is mostly empty most days (12 of 200 cells on 2026-11-26), so confidence is low; "medium" needs fresh chlorophyll | REVIEW-003, `TASK.md` question 12 |
+| S5 | The sea-state rule uses the retrieval time as "forecast issue time", and one Open-Meteo run per day; the wave and wind thresholds for `small` boats (1.0 / 1.5 m, 20 / 30 km/h) are values in the area config that no local authority has confirmed (UNVERIFIED where they come from) | REVIEW-005 F-10, area config (READ) |
+| S6 | No official-warning feed (storm, monsoon, naval or fisheries notices); the SOS button only shows and copies coordinates and messages nobody | `AGENTS.md` section 6, `src/ui/workspace.js` |
+| S7 | Fish ID, catch journal, prices and pins are mock-ups or browser-only; the UI says so, and it must keep saying so | READ |
+| S8 | Licences: Open-Meteo is non-commercial (route A only); Marine Regions (CC BY 4.0) needs attribution on screens that show results derived from it; ETOPO/GEBCO use is "not for navigation". The data screen names NOAA and Open-Meteo, but no text in `src/` names Marine Regions or Natural Earth (READ, search of `src/` and `index.html`) | contract section 10, PROVENANCE |
+
+### 9.4 Blockers before it can run as a service for anyone (operations)
+
+| # | Problem | Evidence |
+| --- | --- | --- |
+| O1 | Hosting: Supabase project with a read-only role and a write role, an API host, a scheduler account, secrets in the host's store; `DATABASE_URL` read-only, `DATABASE_URL_INGEST` write | owner actions, `TASK.md` 4.0 |
+| O2 | The rate limit keys on the connecting address; behind a proxy everyone shares one bucket of 60 per minute unless the proxy is named (`--forwarded-allow-ips=<proxy>`, never `*`); the README now says so (F-34) | REVIEW-010, READ |
+| O3 | One new database connection per query and about five per `/spots` request; a pooled Supabase endpoint may refuse the start-up option for read-only transactions (F-35) | REVIEW-010, UNVERIFIED on Supabase |
+| O4 | The daily job has no lock (F-42, UNVERIFIED), no schedule, no alert: staleness is visible only on the freshness endpoint; SST, depth and wave/wind have one source each | READ |
+| O5 | No monitoring, no backups, no cost limit, no incident contact; no continuous integration (the tests run only when someone runs them) | READ |
+| O6 | No privacy policy or terms; today the browser keeps pins and price reports locally and the API stores nothing about callers, but that promise is only in comments and UI text | `AGENTS.md` section 6 |
+| O7 | Python 3.11 or newer is required (`from datetime import UTC`); the development default is 3.10 | REVIEW-010 F-39 |
+| O8 | The teammate who owns `upstream` has not been told about the path fix and the restructure (TASK-005); a merge there will conflict | `TASK.md` 4.2 |
+| O9 | Only one area exists; adding another has not been tried (CL-3), and two layers are built by hand per area (land clip, EEZ fetch) | SPEC section 1 |
+| O10 | The front end, when it falls back after a network error or a 5xx, shows demo data labelled "not filtered"; a long outage therefore shows labelled demo data to real users | decision D9, READ |
+
+### 9.5 Honest answer to "can people use it?"
+
+- **Today:** a person can open the demo site. It shows labelled demo data; it must not be used to decide where to fish or whether to go out.
+- **After the submission steps (9.2) are done:** a judge or the team can see real, filtered, dated recommendations for the Chonburi coast, labelled as a trial.
+  That is still **not** for real fishing decisions, because of S1 to S4.
+- **For real fishers:** needs S1 to S8 (legal data, a real catch log and tuning, warnings, licences) and O1 to O10. That is weeks, not days, and
+  S1 and S2 need data and partners outside the repository.

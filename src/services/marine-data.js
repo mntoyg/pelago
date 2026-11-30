@@ -58,6 +58,7 @@ function computeFsi(o) {
 // Starts (once per spot) the three NOAA requests for the spot's position and resolves the observation object.
 // On success it overwrites spot.fsi and sets spot.signal. Each source reports its status in sourceStatus.
 export function fetchSpotSignal(spot) {
+  if (spot.api) return Promise.resolve(spot.signal);   // backend spots carry their own observations and FSI
   if (spot.signalPromise) return spot.signalPromise;
   const lat = spot.coord[1], lon = spot.coord[0], o = { moon: moonPhase() };
   spot.signalPromise = (async () => {

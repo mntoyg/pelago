@@ -53,7 +53,7 @@ See the "Project structure" section of [`README.md`](README.md) for the full fil
 index.html        page skeleton; element ids are used by the JS
 styles.css        all styles
 src/main.js       entry point; exposes inline-handler functions on window
-src/config.js     external endpoints, tile layers, FSI weights/targets
+src/config.js     external endpoints, backend API base URL (empty = demo only), tile layers, FSI weights/targets, decision labels
 src/data/         static DEMO data (countries, provinces, spots, coastlines)
 src/services/     data access  <- the seam where a backend or AI service plugs in
 src/map/          canvas globe (projection, tiles, camera, input, render loop)
@@ -65,6 +65,8 @@ Backend/AI plug-in points (replace the body, keep the contract):
 - `src/data/spots.js` — the spot list and demo FSI.
 - `src/services/marine-data.js` — `fetchSpotSignal(spot)` resolves `{ sst, sstT, chl, chlT, depth, moon }` and sets
   `spot.fsi` / `spot.signal`. FSI v1 is computed in the browser by `computeFsi`.
+- `src/services/api.js` + `area-spots.js` — the backend API client and the Chonburi area's state (decision D9: the demo
+  is used only after a network error or 5xx, never after a 200). `tools/api-mock/` is a stand-in with ILLUSTRATIVE data.
 - `src/services/weather.js` — `loadWeekForecast()` (7-day wave/wind from Open-Meteo).
 - `src/services/device.js` — `localStorage` lists, GPS, speech. Price reports (`pr`) and pins (`pins`) live in the
   browser only; the catch-journal screen shows static sample rows and saves nothing.
