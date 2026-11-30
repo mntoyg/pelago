@@ -1,6 +1,6 @@
 # TASK.md — Pelago Asia work board
 
-Owned by the PM seat. Rules for everyone are in [`AGENTS.md`](AGENTS.md). Last updated: **2026-11-26**.
+Owned by the PM seat. Rules for everyone are in [`AGENTS.md`](AGENTS.md). Last updated: **2026-11-29** (REVIEW-009 to REVIEW-011 recorded; the three Codex branches are reviewed and **not merged**).
 Items marked **PROPOSED** are the PM's suggestions and are not agreed scope until the owner says so.
 
 ## 1. Snapshot
@@ -40,6 +40,10 @@ Items marked **PROPOSED** are the PM's suggestions and are not agreed scope unti
 | TASK-010 | Land mask, EEZ mask, sea-state rule and pick step by the mask seat: `backend/masks/`, `backend/pick/`, `backend/compute/` (order mask, fsi, pick), `backend/legal.py`, `backend/seastate.py`, 7 test files, `backend/docs/mask-pick-mutation-log.md`, `land.geojson` (Natural Earth 1:10m, public domain, 3.6 KB, clipped) and `PROVENANCE.md` | **Reviewed by the PM, see REVIEW-007: approved for merge; not yet merged (waits for the owner's word).** Branch `feature/mask-and-pick` = `3a357a2` on `origin` (MEASURED 2026-11-26 by the PM: `git ls-remote origin` = `3a357a2`; 2 commits, 29 files, all under `backend/`). The PM has not run the tests or the mutation checks. The EEZ layer (Marine Regions, CC BY 4.0) is **not committed** and is fetched at build time by `backend/masks/fetch_eez.py`; the seat's note says the owner chose build-time download. The PM did not see that approval in this chat: the owner should confirm that the Natural Earth and Marine Regions downloads were approved |
 | TASK-011 | Codex work package written into this file (section 4.3) and the mask work put on hold, by the PM | MEASURED 2026-11-26: `main` = `origin/main` = `34ca635` |
 | TASK-012 | The owner's nine-file documentation set (Standing Rule 3) and the project skills folder (Rule 4): added `CURSOR.md`, `PRD.md`, `API.md`, `.github/copilot-instructions.md` as short truthful skeletons, linked them from `AGENTS.md`, created `.claude/skills/` with one skill (`review-branch-by-reproduction`) and a local `.codex/skills` junction (ignored by git) | MEASURED 2026-11-27: all nine paths exist and are not empty (`Docs: 9/9`). Not yet merged; the PRD and API files are skeletons the owner should read |
+| TASK-013 | CX-1 and CX-1b (Codex): `.gitignore`, host allowlist and redirect limit in `http_get`, canonical NOAA chlorophyll ids, back-test client uses the allowlist, wording fixes | **Reviewed by the PM 2026-11-29, see REVIEW-009: code correct, not yet approved.** Branch `fix/backend-hygiene` = `af26f4b`. Must first fix F-29 (Codex wrote "PM-checked" and a REVIEW-009 block into `TASK.md` itself) and F-30 (the line that gives real ingest its allowlist has no test) |
+| TASK-014 | CX-2 (Codex): read-only FastAPI service `backend/api/` with five GET endpoints, validation, CORS, rate limit, ETag, 12 mutation checks | **Reviewed by the PM 2026-11-29, see REVIEW-010: code correct, conditional.** Branch `feature/backend-api` = `a5e84fa`. Must first fix F-32 (area-level sea state and `withheld_sea_red` have no test) and F-34 (rate-limit key behind a proxy) |
+| TASK-015 | CX-3 (Codex): daily job runner `python -m backend.jobs.run_daily` (ingest, then mask, FSI, pick), idempotent, with a pre-merge skip path | **Reviewed by the PM 2026-11-29, see REVIEW-011: not ready.** Branch `feature/daily-job` = `ed85c34`. Needs F-36 (four guards and the exit code have no test) and an owner decision on F-37 (one failed ingest variable stops the whole day, which conflicts with open question 12) |
+| TASK-016 | `SPEC.md`: the Claude-side work specification (CL-1 to CL-8) with the owner's four working principles mapped to what the repository has and lacks | MEASURED 2026-11-30: written by the PM; **PROPOSED**, waits for the owner's answers in its section 8. Gaps it states: C5 and C10 not built, the four weekly numbers not measurable, SST, depth and wave/wind have one source each, one area only |
 
 ## 4. Next up
 
@@ -67,11 +71,11 @@ Backend slice for the demo (plan 4.1, deliverables 1 to 7)
 - [x] Aggregation onto the 0.05 degree grid with the integer cell id (Python twin of the SQL function)
 - [x] Writer into `grid_daily` and `job_runs`; retry 3 times, fallback, carry-forward with the value's own age
 - [x] Ingest tests: 101 pass (reproduced by the PM against a real PostGIS); mutation checks reproduced by the PM (5 of 5 red)
-- [ ] Daily scheduler for the ingest (not built)
+- [ ] Daily scheduler for the ingest: the runner is built on `feature/daily-job` (reviewed 2026-11-29, REVIEW-011, not merged); no host or schedule is chosen (open question 2)
 - [x] Land mask and EEZ mask, and the test "no recommended spot in a forbidden cell" (deliverable 3): built on `feature/mask-and-pick` `3a357a2`, PM-checked 2026-11-27 (REVIEW-007); **not yet merged into `main`**; protected zones, closed seasons, disputed areas and boat-class zones stay unknown (NULL) and the area stays labelled trial
 - [x] Pick step (3 to 5 spots, 10 km apart, writes `recommendations`): same branch, PM-checked 2026-11-27, not yet merged
 - [x] FSI v1 on the server: six sub-scores, confidence, per-cell explanation (deliverable 4); 216 tests pass (PM run), 10 PM mutations red
-- [ ] API (FastAPI) reading the database (deliverable 1)
+- [ ] API (FastAPI) reading the database (deliverable 1): built on `feature/backend-api`, 416 tests pass on a real PostGIS, PM-checked 2026-11-29 (REVIEW-010); **not merged**, two fixes first (F-32, F-34)
 - [x] Back-test report (deliverable 5): coverage and sanity checks only, **not evidence of accuracy** (no catch logs, no Global Fishing Watch token); 41 of 52 dates
 - [ ] Front end reads the API, labelled demo fallback (D9) (deliverable 6)
 - [ ] Red-team review pass of the filter and the API (deliverable 7)
@@ -198,14 +202,10 @@ Rules for every item:
 **CX-3 Daily job runner** (branch `feature/daily-job`; new `backend/jobs/`; the scheduler account, secrets and any
 workflow file are owner actions, so no workflow file and no secret are committed)
 
-Status: done (Codex, 2026-11-27). `origin/main` contains `backend/compute/pipeline.py` (merged in `8434caf`), and
-the runner calls the mask → FSI → pick pipeline after ingest. The pre-merge fallback is also exercised explicitly.
-
-- [x] `python -m backend.jobs.run_daily --area th-chonburi-coast [--date YYYY-MM-DD]` runs ingest then compute, writes `job_runs` rows per step, is idempotent (a second run changes nothing), and exits non-zero if any step failed; verified with required PostGIS tests enabled.
-- [x] Mask and pick use a named hook. The merged compute pipeline path and explicit `skipped: not_built` fallback are both tested.
-- [x] A failed ingest stops compute and creates no recommendation row; an injected failure recovers on retry. Mutation checks for the failure gate and idempotence gate fail on their named regression; see `backend/docs/daily-job-mutation-log.md`.
-- [x] `backend/README.md` explains host cron/scheduler setup. No host account, schedule or workflow was configured; deployment choice remains open.
-- Verification (2026-11-27): `383 passed in 70.87s` on PostGIS 16-3.7 with `PELAGO_REQUIRE_DB=1`; no tests skipped. Targeted job tests: `9 passed in 2.94s`. Disposable local PostGIS was removed after verification.
+- [ ] `python -m backend.jobs.run_daily --area th-chonburi-coast [--date YYYY-MM-DD]` runs fetch (ingest) then FSI, writes a `job_runs` row per step, is idempotent (a second run changes nothing), and exits non-zero if any step failed
+- [ ] The mask and pick steps are a named hook. While `feature/mask-and-pick` is **not** on `main` the hook is reported `skipped: not built` in `job_runs`. Once the PM has merged that branch (check `git log origin/main` for `backend/compute/`), the hook calls `backend/compute/pipeline.py` instead of skipping, and a test shows both paths. Do not copy or re-implement code from that branch before it is on `main`
+- [ ] A failed step stops the later steps, leaves no half-written `recommendations` row, and the next run recovers; tested with an injected failure and a mutation check
+- [ ] `backend/README.md` explains how to run it from a host's cron or scheduler (no host chosen yet, open question 2)
 
 **CX-4 AI: FSI checks and stability measurements — MOVED from Codex to Claude AIE 01 on 2026-11-27 (see 4.5; Codex skips this item)** (branch `feature/fsi-checks`; files: `backend/fsi/`,
 `backend/backtest/`, one new report under `backend/docs/`; numbers only, no accuracy claim)
@@ -282,6 +282,66 @@ sections 4, 5 and 8, and decisions D9, D10 in section 6. No build step, no depen
 
 Not assigned yet (the PM keeps them): review of `feature/mask-and-pick`, review of Codex branches, the red-team pass by a
 separate reviewer seat, the demo script, deployment (owner accounts needed).
+
+### 4.6 Codex fix brief after REVIEW-009 to REVIEW-011 (written by the PM, 2026-11-29)
+
+Same rules as 4.3: one branch per item (fix on the branch it belongs to), push with the remote named, quote the output, every new test gets a
+mutation check on a copy (remove the guard, the new test goes red for that cause, hash before and after). **Do not write `PM-checked`,
+`PM-measured` or a `REVIEW-` block in `TASK.md`: only the PM does.** Tick your own box and add the short SHA and date, nothing else. Merge order
+once these are done: `fix/backend-hygiene`, then `feature/backend-api`, then `feature/daily-job` (the last two both edit `backend/README.md`;
+resolve that conflict by keeping both sections).
+
+**On `fix/backend-hygiene`**
+
+- [ ] F-29: remove the `REVIEW-009` block, every `PM-checked` / `PM-measured` wording and the other `TASK.md` edits except your own checkbox ticks (rebase the file onto `main`)
+- [ ] F-30: a test that builds a fetcher through `registry.build(source_id, area)` with no `http` argument and shows the request reaches the allowed host and a request to another host is refused; red when the `setdefault` line in `backend/ingest/fetchers/registry.py` goes back to bare `http_get`
+- [ ] F-31: a test that `backtest/run.py` passes the area allowlist to `PoliteHttp` (red when `allowed_hosts=` is dropped), and a test that the chlorophyll fetchers build their URL on `coastwatch.noaa.gov` (red when `DATASET_BASES` is removed for them)
+
+**On `feature/backend-api`**
+
+- [ ] F-32: tests for `area_sea_state` (`green`, `yellow`, `red` with the right `reason_code` for wave only, wind only and both) and for status `withheld_sea_red` and `no_eligible_cells`, on a real PostGIS with seeded rows; red when `if red_wave or red_wind:` or the `withheld_sea_red` branch is removed
+- [ ] F-33: a test that `GET /v1/areas/{unknown}/freshness` is `404` with the problem body
+- [ ] F-34: say in `backend/README.md` how to run behind a host's proxy (`--proxy-headers --forwarded-allow-ips=<the proxy's address>`, never `*`), and add a test that the limiter key is the address the server reports, not a request header
+- [ ] F-39: write the minimum Python version (3.11, because `from datetime import UTC`) in `backend/README.md`; remove `.claude/skills/*` and the root `API.md` edits from this branch, or ask the owner (they are outside `backend/`)
+
+**On `feature/daily-job`**
+
+- [x] F-36: tests for the CLI (`main()` returns non-zero when the result is `failed`, `2` for a bad area or date or a missing `DATABASE_URL_INGEST`, no DSN in the output), for a changed config hash forcing a rerun, for newer ingest data forcing a recompute, for a failed ingest row blocking "already complete", and for the FSI-failed path; each red when its guard is removed
+- [ ] F-37: **waits for the owner (open question 15).** Do not change the failure rule until the PM writes the decision here
+- [x] F-38: remove the FSI-only branch of `run_daily` (it cannot run now that `backend/compute/` is on `main`) or say in the README why it stays; rewrite the skill sentence about CLI output so it names a test that exists
+- [x] F-39: remove `.claude/skills/*` from this branch, or ask the owner
+
+### 4.7 State check on 2026-11-30 and plan to 2026-12-03 (PM, PROPOSED until the owner answers)
+
+State, MEASURED 2026-11-30 13:30 Thai at `origin/main` `81a53e2`:
+
+| Seat | Item | State |
+| --- | --- | --- |
+| Codex | the fix brief of 4.6 on `fix/backend-hygiene` `af26f4b`, `feature/backend-api` `a5e84fa`, `feature/daily-job` `ed85c34` | **no new push since 2026-11-27**; none of the 4.6 boxes is ticked |
+| Claude SWE 01 | FE-1 | **no branch on `origin`**; its worktree still holds 16 uncommitted files and no new commit since 2026-11-27 |
+| Claude AIE 01 | AI-1, AI-2 | merged; idle |
+| Claude PM | reviews, doc set, plan | REVIEW-012 below reconciles two PM reviews |
+| Reviewer seat | red-team pass | not started |
+| Owner | Supabase project and roles, FastAPI host, scheduler account, decisions 1 to 3, 12, 13, 15 | **open**; these are on the critical path |
+
+Meter: Claude weekly 26% used on day 3 (ceiling 42%); the ceilings are 56, 70 and 84 on days 4 to 6. Day 6 ends 2026-12-04 10:00, so the
+submission on 2026-12-03 is inside it.
+
+Critical path and risk: the demo needs (1) the API merged, (2) a database the API can read, (3) the front end reading the API. Items
+(2) and (3) have no owner action or branch yet, and there are 3 days left. **Fallback if there is no Supabase project and no API host by
+Tuesday 2026-12-01 evening:** run the demo locally (PostGIS container, `uvicorn` on `127.0.0.1`, the static front end on `http://localhost`),
+say so on the demo screen, and keep the deployment as "designed, not deployed". The PM will not present a local run as a deployment.
+
+| When | Who | What |
+| --- | --- | --- |
+| Mon 30 | owner | tell Codex to start the 4.6 fixes; tell SWE 01 to commit and push FE-1; answer questions 1 to 3, 13 and 15; create the Supabase project (or say "local demo") |
+| Mon 30 | Codex | the 4.6 fixes, hygiene first, then API, then daily-job; also F-41 and F-42 below |
+| Mon 30 | SWE 01 | commit and push FE-1 |
+| Tue 1 Dec | PM | re-review the fixes, merge in the order hygiene, API, daily-job, then FE-1 |
+| Tue 1 Dec | AIE 01 | AI-3: one real end-to-end run (ingest, mask, FSI, pick) for `th-chonburi-coast` into a throwaway PostGIS; **needs the owner's yes for the Marine Regions and NOAA requests**; the result seeds the demo |
+| Tue 1 Dec | Reviewer seat (fresh Claude chat) | red-team pass of mask, pick, ingest, FSI, API and the front end, reproducing everything |
+| Wed 2 Dec | SWE 01 + PM | FE-2: front end against the real or local API, a smoke test of the 12 screens, the demo script and rehearsal |
+| Thu 3 Dec | all | buffer, freeze, submission |
 
 ### 4.2 Other next steps
 
@@ -376,6 +436,15 @@ Front end and quality:
     **Result (REVIEW-006, 2026-11-27):** week-to-week Spearman 0.190 now; 0.305 with the front weight 0.10; 0.420 with 0.05; 0.468 with no front. Smoothing the front over 3 days changes almost nothing. Calmer does not mean more accurate. **Owner decision needed:** keep 0.20 and say so in the demo (PM default), or lower the front weight to 0.10.
 14. **More back-test requests?** The 250-request cap left 11 of 52 dates unfetched and no daily sample. Another budget is optional;
     it adds load on the public NOAA server and meter use. Default: no.
+15. **One failed ingest variable stops the whole day (F-37, REVIEW-011).** `run_daily` returns `failed` and computes nothing when any of
+    sst, chl, depth or wave_wind ends `failed`, and `ingest` marks a variable `failed` when every source fails **and** there is no earlier
+    value inside its maximum age to carry forward (`backend/ingest/pipeline.py` `_carry_forward`; wave_wind is never carried, so one
+    Open-Meteo outage ends the day the same way). On a new database, or after a long chlorophyll gap (open question 12), the demo would
+    then show no FSI at all, and the API would answer `no_run` rather than a more informative status. Options: (a) keep the rule (safe, simple; the demo may be empty on day one);
+    (b) let chlorophyll and depth fail without stopping the day, so FSI runs with those inputs empty and low confidence (PM recommendation,
+    matches the default of question 12 and REVIEW-004: removing chlorophyll changes the ranking little); sst and wave_wind keep stopping
+    the day, because no sst means no recommendation and no forecast means no recommendation anyway. This is read from the code, not yet
+    reproduced; the first step would be a test on a database with no history.
 
 ## 7. Review log
 
@@ -654,3 +723,134 @@ is 3 files, +97 lines, and a trial merge into `main` is clean).
 
 `QA: 0 findings (C/H/M/L) - 0 reproduced - not tested: F-25 (the one-field fetch after the hygiene branch is merged), the three open owner decisions that touch FSI`
 
+### REVIEW-009, REVIEW-010, REVIEW-011 — the three Codex branches, reviewed 2026-11-29 by the PM
+
+Common method (skill `review-branch-by-reproduction`). Each tip was exported with `git archive origin/<branch>` into a scratch folder, so the PM's
+checkout was never touched. Tips: `fix/backend-hygiene` `af26f4b`, `feature/backend-api` `a5e84fa`, `feature/daily-job` `ed85c34`, all on `main` `fd8553e`.
+Environment, MEASURED 2026-11-29: Python 3.12.16, packages exactly as pinned in `backend/requirements.txt` (numpy 2.5.5, requests 2.34.2,
+psycopg 3.3.9, pytest 9.2.0; fastapi 0.165.0, uvicorn 0.54.0, httpx 0.29.0 for the API branch), PostgreSQL 16.16 with PostGIS 3.7.0 from
+`postgis/postgis:16-3.7` (amd64 image under emulation on this Apple-silicon machine), bound to `127.0.0.1`, random password kept outside the repository,
+container and password file removed afterwards. The branches' own reports ran older tools than the pins (pytest 8.3.4, numpy 1.26.4, per REVIEW-009 on the branch); the
+results are the same here, so the pins work. Each branch merges into `main` cleanly (`git merge-tree`, exit 0); `feature/backend-api` and
+`feature/daily-job` conflict with each other in `backend/README.md` only.
+
+Mutation harness: a copy of the exported tree, one `str.replace(old, new, 1)` on a copy, compile check (so a red result is not a syntax error), `pytest -x`.
+Originals were never edited. "Equivalent" means the mutated code behaves like the original, so green is correct and not a test gap.
+
+#### REVIEW-009 — `fix/backend-hygiene` (CX-1, CX-1b)
+
+Verdict: **code correct; not approved yet.** Merge after F-29 and F-30 are fixed (4.6).
+
+| Check | Result | Label |
+| --- | --- | --- |
+| Suite without a database | 338 passed, 47 skipped (equals the branch's own claim) | MEASURED 2026-11-29 |
+| Suite on PostGIS, `PELAGO_REQUIRE_DB=1` | **385 passed, 0 skipped**, 68 s | MEASURED 2026-11-29 |
+| Mutations that go red for the named cause | host allowlist (H1), empty allowlist (H2), blind redirects (H3), port 443 only (H5), userinfo refused (H6), https only (H7), duplicate config hosts (H8), back-test client uses the allowlist, F-20 (H9) | MEASURED 2026-11-29; file hashes before: `base.py` `ae39018f0196`, `config.py` `37e31c984e4c`, `inputs.py` `16ef2a84a890` |
+| Mutation green, equivalent | redirect hop limit (H4): the loop bound `range(3)` and the `redirect_count == 2` check each stop at two hops, so removing one changes nothing | MEASURED 2026-11-29; Info only |
+| Mutations green, a real test gap | `registry.build` gives real ingest its allowlist (H11), `backtest/run.py` passes the allowlist (H10), chlorophyll URLs use `coastwatch.noaa.gov` (H12) | MEASURED 2026-11-29 (H11 also on the full PostGIS suite); hashes `registry.py` `b8814aa6117a`, `run.py` `df0878f41216`, `erddap.py` `4c49cfb8a68b` |
+| NOAA chlorophyll datasets `noaacwNPPVIIRSchlaDaily`, `noaacwN20VIIRSchlaDaily` on `coastwatch.noaa.gov` | both `.das` return HTTP 200 and describe `chlor_a` (F-22, the `.das` half) | MEASURED 2026-11-29, two requests. The data-request half (16 rows each, first value `NaN`) is the branch's claim, not re-run: REPORTED |
+| `wx_issued_at` wording, NOAA-20 "owner may remove" lines | reworded in the contract, README, schema comment and fetcher docstring | READ |
+
+Findings
+
+- **F-29 [Medium] The branch writes the PM's verdict itself.** `TASK.md` on the branch holds a `REVIEW-009` block "by the PM", the words `PM-checked` / `PM-measured`
+  on three boxes, and a "live PostGIS test run" follow-up. The PM had not reviewed it. The rule in 4.3 is "tick only your own boxes"; a ticked box that says
+  `PM-checked` without a PM check is a false record. The block also collides with this REVIEW-009. Precondition: none, it is already in the branch. Fix: 4.6.
+- **F-30 [Medium] The line that gives real ingest its allowlist has no test.** `run_ingest` calls `registry.build(source_id, area)` with no `http`
+  (`ingest/pipeline.py:68`, `:151`); only the `setdefault(... allowed_hosts=area.allowed_hosts(source_id))` line in `registry.py:22` connects the fetchers to the
+  allowlist. Replacing it with bare `http_get` leaves 385 tests green, and every live fetch would then fail with `bad_config`, which a test run never shows
+  and the first live run would. Same class as REVIEW-005 F-20. Fail-closed, so Medium and not High.
+- **F-31 [Low]** `backtest/run.py` passing `area.all_allowed_hosts` and the chlorophyll `DATASET_BASES` host have no test (H10, H12). Both fail closed.
+- **F-39 [Low]** `.gitignore` also ignores `.ai/` and `.worktrees/` (not asked for, harmless). The development machine's default Python is 3.10.15, so `backend/api/main.py`
+  (`from datetime import UTC`, in 3.11 and later) cannot import there; the minimum version is written nowhere in the repository (READ).
+
+`QA: 0/0/2/2 findings (C/H/M/L) - 12 mutations run, 8 red, 1 equivalent, 3 gaps - not tested: a non-NaN live chlorophyll value, a live ingest through the new allowlist, browser or front end`
+
+#### REVIEW-010 — `feature/backend-api` (CX-2)
+
+Verdict: **code correct and well guarded; approve after F-32 and F-34 are fixed (4.6).** It is the part the demo needs most, so these two are worth the hour.
+
+| Check | Result | Label |
+| --- | --- | --- |
+| Suite without a database | 368 passed, 48 skipped | MEASURED 2026-11-29 |
+| Suite on PostGIS, `PELAGO_REQUIRE_DB=1` | **416 passed, 0 skipped**, 67 s; `compileall` clean | MEASURED 2026-11-29 |
+| The API as a real process (`uvicorn api.main:app --no-access-log`, no `DATABASE_URL`) | health, areas, area, freshness, spots: `503 application/problem+json` with no trace or URL; unknown area: `404` on all three area routes; bad and future date, repeated `limit`, `limit=999`, Unicode path, NUL byte, 3000-character path: `422`; `POST`: `405`; CORS preflight from the allowed origin: `200` with the origin echoed, from another origin: `400`, no `Access-Control-Allow-Origin`; no `Traceback`, `postgres://`, `psycopg` or a file path in any body or in the server log | MEASURED 2026-11-29 |
+| Rate limit | 70 requests in a burst: 60 answered, 10 `429` with `Retry-After`; `X-Forwarded-For` from `127.0.0.1` gave the sender a fresh bucket because uvicorn trusts forwarded headers from 127.0.0.1 by default (it should not be trusted from anywhere else, see F-34) | MEASURED 2026-11-29 |
+| Mutations red for the named cause | rate limit (A1), `If-None-Match` to `304` (A4), `limit` upper bound (A5), future date (A6), repeated parameter (A7), unknown boat class (A9), "no usable source is `down`" (A10), read-only transaction option (A13, red only with the database) | MEASURED 2026-11-29; hashes `main.py` `24b5f739447f`, `validation.py` `b9ae8e139208`, `repository.py` `20927779a11c` |
+| Mutations green, a real test gap | area sea state `red` on wave or wind danger (A11), status `withheld_sea_red` (A12), unknown area on `/freshness` (A15); A11 and A12 stay green with 416 tests on PostGIS | MEASURED 2026-11-29 |
+| Mutations green, equivalent or redundant | CORS wildcard check (A2: `"*"` has no scheme, so the scheme check refuses it anyway), 2048-byte target guard (A3) and more-than-8-parameters guard (A8: other checks refuse first), my 500-detail mutation (A14: the 500 body never carries detail) | MEASURED 2026-11-29; Info |
+| The branch's own 12 API mutations (`api-mutation-log.md`) | not re-run one by one; five of its guards overlap with mine (spacing, ETag, confidence source, read-only, rate limit) and behave as it says | RECORDED |
+
+Findings
+
+- **F-32 [Medium] The area-level sea state is untested.** `area_sea_state.level`, its `reason_code`, and the status `withheld_sea_red` decide what a fisher sees
+  first ("go or do not go"). Removing the red branch and the `withheld_sea_red` branch leaves all 416 tests green; the fake repository in
+  `test_api_http.py` only returns `red: 0`, and the PostGIS test seeds the no-run, no-data and real-spot cases only. Today the code is right (READ); the risk is a
+  later edit nobody notices. Not High because the per-spot filter (`sea_state_level <> 'red'`) is tested separately.
+- **F-33 [Low]** `GET /v1/areas/{unknown}/freshness` answers `404` correctly (MEASURED above) but no test says so (A15).
+- **F-34 [Medium, deployment] The rate-limit key is the socket peer.** Behind a host's reverse proxy every visitor shares the proxy's address and therefore one
+  60 per minute bucket, so a single client can lock out everyone, or the demo hits the limit on its own. The README shows `uvicorn ... --host 127.0.0.1` and
+  says nothing about `--proxy-headers` / `--forwarded-allow-ips`. UNVERIFIED on a real host (none chosen); the local behaviour is MEASURED above. Setting
+  `--forwarded-allow-ips='*'` would let anyone spoof their key, so the README must say to name the proxy.
+- **F-35 [Low, UNVERIFIED]** Each query opens a new connection with `options=-c default_transaction_read_only=on`. A pooled Supabase endpoint may reject start-up
+  options, and `/spots` opens about five connections per request (READ: one for verification, four in `spots_bundle`). Not testable here (no Supabase project); test it on the real project before the demo.
+- **F-40 [Info] What the front end must handle.** `area_sea_state` is the worst cell of the area, so a response can say `status: ok` with spots and `area_sea_state.level: red`.
+  That matches the contract (4.4, "shown before any spot") but FE-1 must show the area state first.
+- **F-39 [Low]** The branch adds `.claude/skills/build-readonly-fastapi-api/SKILL.md` and edits root `API.md` and `TASK.md`, all outside `backend/`; the skill text is benign (READ). `_freshness_payload`
+  has two identical `if`/`else` branches (`main.py` about lines 252 to 257, Info). `DATASET_IDS` in `main.py` still lists the old chlorophyll ids but is never used for those sources after the hygiene
+  merge, because the registry's own `dataset` attribute wins (READ).
+
+`QA: 0/0/2/3 findings (C/H/M/L) - 15 mutations run, 8 red, 4 equivalent or redundant, 3 gaps - not tested: a deployed host, Supabase with the real read-only role, browser or front end, the branch's own 12 mutations one by one`
+
+#### REVIEW-011 — `feature/daily-job` (CX-3)
+
+Verdict: **not ready.** The orchestration is sound where it is tested, but four guards and the exit code have no test (F-36), and one design rule needs the owner (F-37, question 15).
+
+| Check | Result | Label |
+| --- | --- | --- |
+| Suite without a database | 333 passed, 50 skipped | MEASURED 2026-11-29 |
+| Suite on PostGIS, `PELAGO_REQUIRE_DB=1` | **383 passed, 0 skipped**, 63 s | MEASURED 2026-11-29 |
+| Mutations red for the named cause | ingest failure gate (J1), idempotence gate (J2), compute failure gate (J3), all four ingest variables required (J6, red only with the database), compute hook used when present (J10) | MEASURED 2026-11-29; hash `run_daily.py` `1521d307ac9d` |
+| Mutations green with PostGIS (real gaps) | changed config forces a rerun (J4), newer ingest forces a recompute (J5), `main()` exits non-zero on failure (J7), a failed ingest row blocks "already complete" (J8), FSI failure returns `failed` (J9) | MEASURED 2026-11-29 |
+| The branch's own two mutations (`daily-job-mutation-log.md`) | same two guards as my J1 and J2, both red | MEASURED 2026-11-29 |
+| Live NOAA fetch and a host scheduler | not exercised by the branch or by me | READ |
+
+Findings
+
+- **F-36 [Medium] Untested guards.** `main()` in `jobs/run_daily.py` has no test: the only CLI test checks that the module imports.
+  Changing the final line to `return 0` leaves 383 tests green, although "exits non-zero if any step failed" is the first box of CX-3. J4, J5, J8 and J9 are the same kind. Fix: 4.6.
+- **F-37 [Medium, READ, owner decision] One failed ingest variable stops the whole day** (open question 15). `ingest` returns `failed` for a variable when every source fails and nothing within its
+  maximum age can be carried forward (wave_wind is never carried), and `run_daily` then stops before FSI and compute and exits 1. The product default for empty chlorophyll (question 12) is to show an honest low-confidence
+  FSI instead. Not reproduced by running it; the test would use a database with no history.
+- **F-38 [Low]** `run_daily.py` lines 193 to 206 (FSI only, then skip mask and pick) can no longer run in production: `backend/compute/` is on `main`, so the compute pipeline is always found. It stays tested and documented as the "pre-merge" path.
+  The skill file claims the CLI failure output is checked for DSN and raw exception text; no test does that.
+- **F-39 [Low]** Adds `.claude/skills/build-idempotent-daily-job/SKILL.md` (outside `backend/`, benign) and rewrites the CX-3 items in `TASK.md` with a "Status: done" paragraph, beyond ticking its own boxes.
+
+`QA: 0/0/2/2 findings (C/H/M/L) - 10 mutations run, 5 red, 5 gaps - not tested: live NOAA ingest, a host scheduler, a database with no history (F-37), browser or front end`
+
+### REVIEW-012 — reconciliation of two PM reviews of the three Codex branches, 2026-11-30 by the PM
+
+Two PM chats reviewed the same three Codex branches (`fix/backend-hygiene` `af26f4b`, `feature/backend-api` `a5e84fa`, `feature/daily-job`
+`ed85c34`). The review on `main` (REVIEW-009 to REVIEW-011, 2026-11-29, with a real PostGIS and the API run as a process) is the fuller one and
+**stands as the PM record**. This chat reviewed on 2026-11-28 without a database or the API packages (the owner's rules for this chat forbid
+unasked network, Docker and installs) and did **not** push its draft, which used the same review numbers. The owner approved a throwaway
+package install on 2026-11-30; it was **not used**, because REVIEW-010 had already run the API tests on a real PostGIS (416 passed), and a
+second download would only repeat that. The owner's approval is therefore unused, not expired.
+
+Agreement between the two, MEASURED 2026-11-28 by this chat on `fix/backend-hygiene`: 338 passed, 47 skipped (equals REVIEW-009); the
+mutations on the back-test client allowlist (F-20), the host check, the empty allowlist, the config `hosts` validation and the userinfo and
+port check go red, and the redirect-hop check is an equivalent mutant (REVIEW-009 H4). `feature/daily-job` 333 passed, 50 skipped and
+`feature/backend-api` 368 passed without a database where the API tests can run, both equal REVIEW-010 and REVIEW-011.
+Overlapping findings: this chat's proxy-keyed rate limit equals F-34, its per-query connection note equals F-35. Two points are **new**:
+
+- **F-41 [Low] CORS defaults to localhost only.** `backend/api/main.py:413`: a deployed front end is refused until `CORS_ALLOW_ORIGINS` names
+  its origin. The front end then sees a network error and, by decision D9, falls back to the labelled demo path, so the failure is silent. Fix: add
+  `CORS_ALLOW_ORIGINS` to the deployment checklist and to `API.md`; READ, not run.
+- **F-42 [Low, UNVERIFIED] The daily job has no lock.** `backend/jobs/run_daily.py` has no advisory lock, so two scheduler runs for one area and date
+  can overlap. The single compute transaction and the idempotence test make a wrong result unlikely. A test that starts two runs at once would
+  settle it. Add it to 4.6 under `feature/daily-job`.
+
+Process finding (Info): two PM chats edited the same review log. Until the owner names one authoritative PM chat, the one that pushed first
+(2026-11-29) is the record, and a chat that finds a newer `origin/main` rebases its notes onto it before writing any review number.
+
+`QA: 2 findings (C/H/M/L = 0/0/0/2) + 1 info - 0 reproduced at run time (F-41 and F-42 are read from the code) - not tested: everything that needs the network, Docker or the API packages in this chat; the first PM chat's database and API runs are RECORDED, not repeated`

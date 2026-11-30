@@ -1,5 +1,6 @@
-from datetime import date
-from types import SimpleNamespace
+from datetime import date, datetime, timezone
+import sys
+from types import ModuleType, SimpleNamespace
 
 from ingest.config import load_area
 
@@ -105,3 +106,162 @@ def test_cli_module_is_importable_from_repository_root():
     assert process.returncode == 2
     assert "DATABASE_URL_INGEST is not set" in process.stderr
     assert "Traceback" not in process.stderr
+
+
+def test_daily_cli_rejects_bad_area_and_date_without_database_access(monkeypatch, capsys):
+    import jobs.run_daily as runner
+
+    monkeypatch.setenv("DATABASE_URL_INGEST", "unused")
+    assert runner.main(["--area", "not-an-area", "--date", "2026-11-27"]) == 2
+    assert "invalid area or date" in capsys.readouterr().err
+    assert runner.main(["--area", "th-chonburi-coast", "--date", "not-a-date"]) == 2
+    assert "invalid area or date" in capsys.readouterr().err
+
+
+def test_daily_cli_missing_database_url_returns_two(monkeypatch, capsys):
+    import jobs.run_daily as runner
+
+    monkeypatch.delenv("DATABASE_URL_INGEST", raising=False)
+    assert runner.main(["--area", "th-chonburi-coast", "--date", "2026-11-27"]) == 2
+    assert "DATABASE_URL_INGEST is not set" in capsys.readouterr().err
+
+
+def test_daily_cli_returns_nonzero_for_failed_result_and_never_prints_dsn(monkeypatch, capsys):
+    import jobs.run_daily as runner
+
+    dsn = "postgresql://demo:never-print@localhost/pelago"
+
+    class Connection:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+
+    psycopg = ModuleType("psycopg")
+    psycopg.connect = lambda *args, **kwargs: Connection()
+    monkeypatch.setitem(sys.modules, "psycopg", psycopg)
+    monkeypatch.setenv("DATABASE_URL_INGEST", dsn)
+    monkeypatch.setattr(runner, "run_daily", lambda *args: SimpleNamespace(
+        status="failed", ingest=(), fsi=None, compute=None, already_complete=False, error_code="job_failed"))
+
+    assert runner.main(["--area", "th-chonburi-coast", "--date", "2026-11-27"]) == 1
+    captured = capsys.readouterr()
+    output = captured.out + captured.err
+    assert dsn not in output
+
+
+def test_daily_cli_hides_dsn_when_database_connection_fails(monkeypatch, capsys):
+    import jobs.run_daily as runner
+
+    dsn = "postgresql://demo:never-print@localhost/pelago"
+    psycopg = ModuleType("psycopg")
+    psycopg.connect = lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError(dsn))
+    monkeypatch.setitem(sys.modules, "psycopg", psycopg)
+    monkeypatch.setenv("DATABASE_URL_INGEST", dsn)
+
+    assert runner.main(["--area", "th-chonburi-coast", "--date", "2026-11-27"]) == 1
+    captured = capsys.readouterr()
+    output = captured.out + captured.err
+    assert "daily job failed (RuntimeError)" in output
+    assert dsn not in output
+
+
+def test_already_completed_requires_matching_area_config_hash():
+    area = load_area("th-chonburi-coast")
+    conn = _completion_connection(area.sha256 + "x", _complete_ingest_rows(), _complete_compute_rows())
+    _assert_daily_retries(area, conn)
+
+
+def test_already_completed_requires_compute_newer_than_latest_ingest():
+    area = load_area("th-chonburi-coast")
+    ingested = datetime(2026, 11, 27, 12, tzinfo=timezone.utc)
+    computed = datetime(2026, 11, 27, 11, tzinfo=timezone.utc)
+    conn = _completion_connection(area.sha256, _complete_ingest_rows(ingested), _complete_compute_rows(computed))
+    _assert_daily_retries(area, conn)
+
+
+def test_already_completed_refuses_a_failed_ingest_row():
+    area = load_area("th-chonburi-coast")
+    ingest_rows = list(_complete_ingest_rows())
+    ingest_rows[0] = (ingest_rows[0][0], "failed", ingest_rows[0][2])
+    conn = _completion_connection(area.sha256, ingest_rows, _complete_compute_rows())
+    _assert_daily_retries(area, conn)
+
+
+def test_fsi_failure_marks_mask_and_pick_skipped(monkeypatch):
+    import jobs.run_daily as runner
+
+    monkeypatch.setattr(runner, "_already_completed", lambda *args, **kwargs: None)
+    skipped = []
+    monkeypatch.setattr(runner, "_record_skipped", lambda conn, kind, area_id, run_date, reason:
+                        skipped.append((kind, reason)))
+    daily = run_daily(
+        load_area("th-chonburi-coast"), date(2026, 11, 27), object(),
+        ingest_runner=lambda *args: [result("success")], compute_pipeline=None,
+        fsi_runner=lambda *args: result("failed", "model_failed"),
+    )
+    assert daily.status == "failed"
+    assert daily.error_code == "model_failed"
+    assert skipped == [("mask", "fsi_failed"), ("pick", "fsi_failed")]
+
+
+def test_fsi_only_fallback_is_available_when_compute_is_absent(monkeypatch):
+    import jobs.run_daily as runner
+
+    monkeypatch.setattr(runner, "_already_completed", lambda *args, **kwargs: None)
+    skipped = []
+    monkeypatch.setattr(runner, "_record_skipped", lambda conn, kind, area_id, run_date, reason:
+                        skipped.append((kind, reason)))
+    daily = run_daily(
+        load_area("th-chonburi-coast"), date(2026, 11, 27), object(),
+        ingest_runner=lambda *args: [result("success")], compute_pipeline=None,
+        fsi_runner=lambda *args: result("success"),
+    )
+    assert daily.status == "success"
+    assert daily.hook_status == "skipped_not_built"
+    assert skipped == [("mask", "not_built"), ("pick", "not_built")]
+
+
+def _complete_ingest_rows(finished_at=None):
+    finished_at = finished_at or datetime(2026, 11, 27, 10, tzinfo=timezone.utc)
+    return [(variable, "success", finished_at) for variable in ("sst", "chl", "depth", "wave_wind")]
+
+
+def _complete_compute_rows(finished_at=None):
+    finished_at = finished_at or datetime(2026, 11, 27, 11, tzinfo=timezone.utc)
+    return [(kind, "success", finished_at, {}) for kind in ("mask", "fsi", "pick")]
+
+
+def _assert_daily_retries(area, conn):
+    calls = []
+
+    def ingest(*args):
+        calls.append("ingest")
+        return [result("success") for _ in ("sst", "chl", "depth", "wave_wind")]
+
+    def compute(*args):
+        calls.append("compute")
+        return SimpleNamespace(status="success", mask=result("success"), fsi=result("success"),
+                               pick=result("success"))
+
+    daily = run_daily(area, date(2026, 11, 27), conn, ingest_runner=ingest, compute_pipeline=compute)
+    assert daily.status == "success"
+    assert daily.already_complete is False
+    assert calls == ["ingest", "compute"]
+
+
+def _completion_connection(config_sha256, ingest_rows, compute_rows):
+    class QueryResult:
+        def __init__(self, one=None, many=()):
+            self.one, self.many = one, many
+
+        def fetchone(self): return self.one
+        def fetchall(self): return list(self.many)
+
+    class Connection:
+        def execute(self, query, params):
+            if "FROM pelago.regions" in query:
+                return QueryResult((config_sha256,))
+            if "job_kind = 'ingest'" in query:
+                return QueryResult(many=ingest_rows)
+            return QueryResult(many=compute_rows)
+
+    return Connection()
