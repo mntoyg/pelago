@@ -912,3 +912,43 @@ test red (the PM does not recommend it); (2) FE-1: the full report of SWE 01 and
 
 `QA: 1 finding (C/H/M/L = 0/0/1/0) - 1 reproduced (F-43) - not tested: the live NOAA request through the allowlist, the browser rendering of the real response, FE-1 parity and its mutation check`
 
+### REVIEW-014 — `feature/frontend-api-adapter` (FE-1, Claude SWE 01) `40c6963`, 4 commits on `main` `0fda07b`, reviewed 2026-11-30 by the PM
+
+Verdict: **approve for merge, with one required follow-up (F-44).** I did not rely on SWE 01's report (its full report had not arrived when this was
+written); everything below was run by the PM. Method: `git archive` of the branch and of `main` into scratch folders, served on localhost (a no-cache server,
+because the first attempts hit the browser's module cache and, once, a connection backlog of my own test server, both mine and not the branch's), the built-in
+browser with the render loop frozen, the mock server `tools/api-mock/server.py` for each scenario, node 22 for the client against a real API body.
+
+| Check | Result | Label |
+| --- | --- | --- |
+| Scope | 17 files: `src/` (config, data, main, map/camera, services/api, area-spots, marine-data, state, ui/area-text, popup, sidebar, views), `README.md`, `AGENTS.md`, `.vercelignore`, `tools/api-mock/`; nothing under `backend/` | MEASURED (diff) |
+| `node --check` on every file in `src/` | all parse | MEASURED 2026-11-30 |
+| Inline handlers (35 attributes) against `window` exports | identical to `main`; every handler function exists on `window` (the only extra match, `querySelectorAll`, appears in both versions) | MEASURED 2026-11-30 |
+| **No API URL set: parity with `main`** (fresh page load each, render loop frozen): the 12 screens, the survey toggle three times, `pickC`, `pickP`, `go` twice, `tg` | **19 of 19 states identical** (hash of `#view`, `#side`, `#pop` text) | MEASURED 2026-11-30 |
+| (a first attempt showed two states differing: the baseline page had a panel open at start that I could not reproduce on any later load; on fresh loads both versions have the panel closed and give the same text. I read it as my harness, not the branch, but I cannot explain the baseline's first state) | | MEASURED |
+| API configured, mock `ok` | the sidebar lists 3 API spots (coordinates as names), FSI and "ความเชื่อมั่น" from the API, the area sea state box above the list, the label "ทดลอง: ข้อมูลกฎหมายยังไม่ครบ ไม่ใช่สำหรับใช้จริง"; the popup shows data ages, "ข้อมูลจากระบบ Pelago · ทดลอง ยังไม่ได้วัดความแม่นยำ" | MEASURED 2026-11-30 |
+| mock `empty:no_run` (a 200 with no spots) | the status text "ยังไม่มีผลคำนวณของวันนี้ ระบบจึงไม่แนะนำจุด"; **no demo spots** | MEASURED 2026-11-30 |
+| mock `http:500` | the labelled demo path: "ความเชื่อมั่น demo" on every spot and "ตัวอย่าง ไม่ได้กรอง ไม่ใช่คำแนะนำ" in the list and in the popup | MEASURED 2026-11-30 |
+| mock `badjson` (a 200 whose body is not JSON) | state `error`, text "อ่านคำแนะนำจากระบบไม่ได้ ระบบจึงไม่แสดงจุดแนะนำ (รหัส malformed)"; **no demo, no spots** | MEASURED 2026-11-30 |
+| **Mutation of the D9 guard** (a copy of `api.js` where a 200 with a broken body returns `unavailable`) | the same page now shows state `fallback`, i.e. the demo after a 200: the browser check **goes red**; file hash before `bce78821a94d`, mutated `247887ce09e1`, restored `bce78821a94d` | MEASURED 2026-11-30 |
+| The client fed a real API body (captured from the API on a seeded PostGIS), node | ok, spots adapted; `no_run` and `withheld_sea_red` empty; 503 and network error unavailable; 429 error; `ok` with no spots malformed | MEASURED 2026-11-30 (see REVIEW-013) |
+| Static read: free-text fields of an API body are not echoed; texts come from tables; names are built from validated lat/lon numbers | no XSS path found | READ |
+
+Findings:
+
+- **F-44 [Medium] The branch ships no automated test for the most safety-relevant front-end rule (D9: a 200 never falls back to the demo).** The only protection is
+  manual checks and a harness that is not in the repository (`git ls-tree` shows no front-end test file). My browser mutation above shows the rule can be checked, but a
+  later edit can break it silently. Fix: a small script, no framework, that starts the mock server for `ok`, `empty:no_run`, `http:500` and `badjson`, loads the page, and
+  fails on a state that is not `ok`, `empty`, `fallback`, `error` respectively; that is the smoke test of SPEC CL-2.
+- **F-45 [Low]** In the popup the spot name and the coordinates line are the same text, so it appears twice (`12.325° N, 100.925° E`). Cosmetic.
+- **F-46 [Info] Not tested by me:** screenshots or pixel comparison (SWE 01 reported 5 of 55 states with pixel differences and identical DOM; I compared text only),
+  a 320 px viewport, keyboard focus and contrast, the `ok-red` scenario and the `etag`/304, `slow` and `drop` scenarios in the browser, and the deployed Vercel page.
+  The console shows CORS errors for the prototype's own direct NOAA requests from `http://127.0.0.1`; that code is not in this diff (only one line of `marine-data.js`
+  changed) and I did not compare the baseline's console.
+- Answers to my two questions: `AGENTS.md` changed to list the new seam files (justified); `camera.js` changed to avoid a division by zero when a province has no spots, which
+  would give NaN view values (justified, and it only matters when an API 200 is empty).
+
+Scratch servers started by the PM on 127.0.0.1 (ports 8101 to 8104 and 8010 to 8015) are still running and should be stopped (see the owner's note).
+
+`QA: 2 findings (C/H/M/L = 0/0/1/1) + 1 info - 2 reproduced (F-44 by absence of a test, mutation red by the browser check; F-45 seen on screen) - not tested: pixel diffs, 320 px layout, keyboard and contrast, ok-red, etag, slow and drop scenarios in the browser, the deployed page`
+
