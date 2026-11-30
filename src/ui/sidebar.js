@@ -3,6 +3,8 @@ import { $ } from '../utils.js';
 import { COUNTRIES } from '../data/spots.js';
 import { selection, layers } from '../state.js';
 import { renderPopup, prefetchSignals } from './popup.js';
+import { isFallbackMarker, isInAreaNode } from '../services/area-spots.js';
+import { noSpotsNotice, seaStateBox, confidenceText, CONFIDENCE_DEMO, DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL } from './area-text.js';
 
 const chevron = '<span style="color:var(--mu)">›</span>';
 
@@ -39,7 +41,17 @@ export function renderSelection() {
   } else if (!province) {
     h += country.provinces.map((q, i) => `<button class=it onclick="go('${selection.country}',${i})"><span><b>${q.name}</b><i>${q.area}</i></span>${chevron}</button>`).join('');
   } else {
-    h += province.spots.map((q, i) => `<button class="it ${i === selection.spot ? 'on' : ''}" onclick="go('${selection.country}',${selection.province},${i})"><span><b>${String(i + 1).padStart(2, '0')} ${q.name}</b><i>FSI ${q.fsi} · ความเชื่อมั่น${q.fsi >= 75 ? 'กลาง' : 'ต่ำ'}</i></span>${chevron}</button>`).join('');
+    const notice = noSpotsNotice();
+    if (notice && !province.spots.length) h += `<div class=note style="margin-top:0">${notice.text}</div>`;
+    if (province.spots.length && isInAreaNode()) h += seaStateBox();   // area sea state before any spot
+    h += province.spots.map((q, i) => {
+      const marker = { countryKey: selection.country, provinceIndex: selection.province, spot: q };
+      const confidence = confidenceText(marker, q.fsi >= 75 ? 'กลาง' : 'ต่ำ');
+      return `<button class="it ${i === selection.spot ? 'on' : ''}" onclick="go('${selection.country}',${selection.province},${i})"><span><b>${String(i + 1).padStart(2, '0')} ${q.name}</b><i>FSI ${q.fsi} · ความเชื่อมั่น${confidence === CONFIDENCE_DEMO ? ' ' : ''}${confidence}</i></span>${chevron}</button>`;
+    }).join('');
+    // One label for the whole list: demo fallback, or backend spots whose legal layers are incomplete.
+    if (province.spots.length && isFallbackMarker({ countryKey: selection.country, provinceIndex: selection.province })) h += `<div class=note style="margin-top:0">${DEMO_FALLBACK_LABEL}</div>`;
+    else if (province.spots.some(q => q.api && q.api.legalStatus === 'incomplete')) h += `<div class=note style="margin-top:0">${LEGAL_INCOMPLETE_LABEL}</div>`;
   }
   h += '<label class=dsk>ชั้นข้อมูลแผนที่</label>' + layerToggles() + '';
   h += '<div class=note>ทดลอง · ค่า FSI ในหน้านี้เป็นตัวอย่างเพื่อออกแบบ ยังไม่ใช่ผลจากโมเดลหรือข้อมูลดาวเทียมจริง</div>';
