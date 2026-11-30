@@ -294,22 +294,22 @@ resolve that conflict by keeping both sections).
 **On `fix/backend-hygiene`**
 
 - [x] F-29: remove the `REVIEW-009` block, every `PM-checked` / `PM-measured` wording and the other `TASK.md` edits except your own checkbox ticks (rebase the file onto `main`) (f188729, 2026-11-30)
-- [x] F-30: a test that builds a fetcher through `registry.build(source_id, area)` with no `http` argument and shows the request reaches the allowed host and a request to another host is refused; red when the `setdefault` line in `backend/ingest/fetchers/registry.py` goes back to bare `http_get` (f188729, 2026-11-30)
-- [x] F-31: a test that `backtest/run.py` passes the area allowlist to `PoliteHttp` (red when `allowed_hosts=` is dropped), and a test that the chlorophyll fetchers build their URL on `coastwatch.noaa.gov` (red when `DATASET_BASES` is removed for them) (f188729, 2026-11-30)
+- [x] F-30: a test that builds a fetcher through `registry.build(source_id, area)` with no `http` argument and shows the request reaches the allowed host and a request to another host is refused; red when the `setdefault` line in `backend/ingest/fetchers/registry.py` goes back to bare `http_get` (f188729, 2026-11-30) PM-checked 2026-11-30 (REVIEW-013)
+- [x] F-31: a test that `backtest/run.py` passes the area allowlist to `PoliteHttp` (red when `allowed_hosts=` is dropped), and a test that the chlorophyll fetchers build their URL on `coastwatch.noaa.gov` (red when `DATASET_BASES` is removed for them) (f188729, 2026-11-30) PM-checked 2026-11-30 (REVIEW-013)
 
 **On `feature/backend-api`**
 
 - [ ] F-32: tests for `area_sea_state` (`green`, `yellow`, `red` with the right `reason_code` for wave only, wind only and both) and for status `withheld_sea_red` and `no_eligible_cells`, on a real PostGIS with seeded rows; red when `if red_wave or red_wind:` or the `withheld_sea_red` branch is removed
-- [ ] F-33: a test that `GET /v1/areas/{unknown}/freshness` is `404` with the problem body
-- [ ] F-34: say in `backend/README.md` how to run behind a host's proxy (`--proxy-headers --forwarded-allow-ips=<the proxy's address>`, never `*`), and add a test that the limiter key is the address the server reports, not a request header
-- [ ] F-39: write the minimum Python version (3.11, because `from datetime import UTC`) in `backend/README.md`; remove `.claude/skills/*` and the root `API.md` edits from this branch, or ask the owner (they are outside `backend/`)
+- [x] F-33: a test that `GET /v1/areas/{unknown}/freshness` is `404` with the problem body (541e7f8, 2026-11-30) PM-checked 2026-11-30 (REVIEW-013)
+- [x] F-34: say in `backend/README.md` how to run behind a host's proxy (`--proxy-headers --forwarded-allow-ips=<the proxy's address>`, never `*`), and add a test that the limiter key is the address the server reports, not a request header (541e7f8, 2026-11-30) PM-checked 2026-11-30 (REVIEW-013)
+- [x] F-39: write the minimum Python version (3.11, because `from datetime import UTC`) in `backend/README.md`; remove `.claude/skills/*` and the root `API.md` edits from this branch, or ask the owner (they are outside `backend/`) (541e7f8, 2026-11-30) PM-checked 2026-11-30 (REVIEW-013)
 
 **On `feature/daily-job`**
 
 - [x] F-36: tests for the CLI (`main()` returns non-zero when the result is `failed`, `2` for a bad area or date or a missing `DATABASE_URL_INGEST`, no DSN in the output), for a changed config hash forcing a rerun, for newer ingest data forcing a recompute, for a failed ingest row blocking "already complete", and for the FSI-failed path; each red when its guard is removed (1dffdb9, 2026-11-30)
 - [ ] F-37: **waits for the owner (open question 15).** Do not change the failure rule until the PM writes the decision here
-- [x] F-38: remove the FSI-only branch of `run_daily` (it cannot run now that `backend/compute/` is on `main`) or say in the README why it stays; rewrite the skill sentence about CLI output so it names a test that exists (1dffdb9, 2026-11-30)
-- [x] F-39: remove `.claude/skills/*` from this branch, or ask the owner (1dffdb9, 2026-11-30)
+- [x] F-38: remove the FSI-only branch of `run_daily` (it cannot run now that `backend/compute/` is on `main`) or say in the README why it stays; rewrite the skill sentence about CLI output so it names a test that exists (1dffdb9, 2026-11-30) PM-checked 2026-11-30 (REVIEW-013)
+- [x] F-39: remove `.claude/skills/*` from this branch, or ask the owner (1dffdb9, 2026-11-30) PM-checked 2026-11-30 (REVIEW-013)
 
 ### 4.7 State check on 2026-11-30 and plan to 2026-12-03 (PM, PROPOSED until the owner answers)
 
@@ -854,4 +854,33 @@ Process finding (Info): two PM chats edited the same review log. Until the owner
 (2026-11-29) is the record, and a chat that finds a newer `origin/main` rebases its notes onto it before writing any review number.
 
 `QA: 2 findings (C/H/M/L = 0/0/0/2) + 1 info - 0 reproduced at run time (F-41 and F-42 are read from the code) - not tested: everything that needs the network, Docker or the API packages in this chat; the first PM chat's database and API runs are RECORDED, not repeated`
+
+### REVIEW-013 — the Codex fixes of `fix/backend-hygiene` `200ea51`, `feature/backend-api` `d48e2fc`, `feature/daily-job` `1cfef8d`, 2026-11-30 by the PM
+
+Verdict: **the fixes are good and the three branches merge in the order hygiene, API, daily-job; the database half of this review is not done,
+so the push to `main` waits for a PostGIS run.** The PM prepared the merge on the local branch `merge-prep` (worktree
+`.claude/worktrees/merge-prep-1130`, not pushed). Conflicts: `TASK.md` (each branch ticks boxes in the same list) and `backend/README.md`
+(both add a section 12; the daily-runner section became 13). Both were resolved by keeping every tick and both sections.
+
+Method: `git archive` of each tip into a scratch folder; the three approved packages (`fastapi==0.165.0`, `uvicorn==0.54.0`, `httpx==0.29.0`,
+owner's yes of 2026-11-30) in a throwaway venv in the scratchpad; the pinned numpy, requests, psycopg and pytest from the older project venv
+through `PYTHONPATH`; mutations on copies. No Docker run (the owner's current rules ask first), no live network request.
+
+| Check | Result | Label |
+| --- | --- | --- |
+| Suite without a database, each tip (API packages present) | hygiene 342 passed 47 skipped; API 377 passed 48 skipped; daily-job 342 passed 50 skipped | MEASURED 2026-11-30 |
+| Suite without a database on the merged tree (`merge-prep`) | **407 passed, 51 skipped**; `api.main.__file__` is the merge worktree's | MEASURED 2026-11-30 |
+| F-29 (no PM wording, no review block by Codex) | `TASK.md` of each branch differs from `main` only by its own ticks; the branches' skill files and the root `API.md` edits are gone | MEASURED (diff) 2026-11-30 |
+| F-30, F-31 mutations: default allowlist in `registry.build` removed; `run.py` stops passing the allowlist; each chlorophyll base host removed | 4 of 4 **red**, in the new named tests | MEASURED 2026-11-30 |
+| F-33, F-34 mutations: unknown-area `/freshness` no longer 404; rate-limit key taken from a request header | 2 of 2 **red** | MEASURED 2026-11-30 |
+| F-36 mutations (non-database CLI tests): `main()` always 0; bad area exits 1; missing DSN exits 1 | 3 of 3 **red** (the last by `test_cli_module_is_importable_from_repository_root`, which now checks it) | MEASURED 2026-11-30 |
+| F-38, F-34 wording, F-39 minimum Python version | in the README of the branches | READ |
+| F-32 (area sea state `green`/`yellow`/`red`, `withheld_sea_red`) | **its box is not ticked on the branch**; `test_db_roundtrip.py` gained about 37 lines for it, which need PostGIS | NOT TESTED |
+| F-36 database part (config hash forces a rerun, newer ingest forces a recompute, failed ingest row blocks "complete", FSI failure returns failed) | the new tests need PostGIS | NOT TESTED |
+| F-37 (one failed ingest variable stops the day) | unchanged on purpose; **waits for the owner (question 15)** | OPEN |
+
+Still to do before `main` moves: (1) the full suite on `merge-prep` with `PELAGO_REQUIRE_DB=1` on a throwaway PostGIS (needs the owner's yes
+to start the container, or the owner starts it); (2) mutation checks of the F-32 and F-36 database tests; (3) the owner's decision on question 15.
+
+`QA: 0 findings (C/H/M/L) - 0 reproduced as defects, 9 new-test mutations red - not tested: every database test added by the fixes (F-32, F-36 database half), a live NOAA request through the allowlist, FE-1`
 
