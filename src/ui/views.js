@@ -48,7 +48,7 @@ const SOS_NUMBERS = {};
 
 export const VIEWS = {
   route() {
-    const S = COUNTRIES.th.provinces[0].spots;
+    const S = COUNTRIES.th.provinces[0].demoSpots;   // the trip planner is a demo mock-up: always the demo spots
     return shell('route', pageHeader('TRIP PLANNER', 'วางแผนทริปให้คุ้มทุกไมล์', 'เลือกจุดหมาย จัดลำดับเส้นทาง และเทียบทะเลก่อนออกเดินทาง', 'คำนวณค่าน้ำมัน →', 'fuel') +
       `<div class="g g2"><div class="card pd">${tileMap(100.95, 12.5, 10, 380, [[PORT[0], PORT[1], 'ท่าเรือ'], [S[1].coord[0], S[1].coord[1], '02'], [S[0].coord[0], S[0].coord[1], '01']], 1)}` +
       `<p style="margin-top:8px">เส้นทางประกอบการออกแบบเท่านั้น ไม่ใช่เส้นทางเดินเรือที่ผ่านการตรวจสอบ</p></div>` +
