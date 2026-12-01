@@ -1,5 +1,6 @@
 param(
     [switch]$PlanOnly,
+    [string]$Date,
     [string]$StateDirectory,
     [string]$RepositoryRoot
 )
@@ -61,10 +62,33 @@ if ([string]::IsNullOrWhiteSpace($StateDirectory)) { $StateDirectory = $defaultS
 $pythonCommand = Get-Command python -ErrorAction SilentlyContinue
 if ($null -eq $pythonCommand) { throw 'Python is required to run the threaded local web server.' }
 $paths = @(Get-StaticWebPaths $root)
+$snapshotDate = $null
+if ($PSBoundParameters.ContainsKey('Date')) {
+    $snapshotDate = (Test-LocalDemoDate $Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+} else {
+    $snapshotDirectory = Join-Path $root 'demo-data'
+    $snapshots = @()
+    if (Test-Path -LiteralPath $snapshotDirectory -PathType Container) {
+        $snapshots = @(Get-ChildItem -LiteralPath $snapshotDirectory -File -ErrorAction Stop | Where-Object {
+            $_.Name -match '^th-chonburi-coast-(\d{4}-\d{2}-\d{2})\.sql$'
+        })
+    }
+    if ($snapshots.Count -gt 1) {
+        throw 'Multiple frozen Chonburi snapshots were found; pass -Date to select one.'
+    }
+    if ($snapshots.Count -eq 1) {
+        $snapshotMatch = [regex]::Match($snapshots[0].Name, '^th-chonburi-coast-(\d{4}-\d{2}-\d{2})\.sql$')
+        $snapshotDate = (Test-LocalDemoDate $snapshotMatch.Groups[1].Value).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+    }
+}
+$demoUrl = 'http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000'
+if ($null -ne $snapshotDate) { $demoUrl += "&date=$snapshotDate" }
+$noSnapshotMessage = "No frozen Chonburi snapshot was found in demo-data; the page will ask for today's data."
 if ($PlanOnly) {
     Write-Output 'DRY RUN: stage static web assets; serve only on 127.0.0.1:9000.'
     Write-Output "Static web assets: $($paths.Count)"
-    Write-Output 'URL: http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000'
+    Write-Output "URL: $demoUrl"
+    if ($null -eq $snapshotDate) { Write-Output $noSnapshotMessage }
     exit 0
 }
 if ([IO.Path]::GetFullPath($StateDirectory) -ne [IO.Path]::GetFullPath($defaultState)) { throw 'Web staging must stay inside tools/local-demo/.local.' }
@@ -80,7 +104,8 @@ try {
         New-Item -ItemType Directory -Path $parent -Force | Out-Null
         Copy-Item -LiteralPath $source -Destination $destination
     }
-    Write-Output 'Serving the staged Pelago page at http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000; press Ctrl+C to stop.'
+    Write-Output "Serving the staged Pelago page at $demoUrl; press Ctrl+C to stop."
+    if ($null -eq $snapshotDate) { Write-Output $noSnapshotMessage }
     $startInfo = [Diagnostics.ProcessStartInfo]::new()
     $startInfo.FileName = $pythonCommand.Source
     foreach ($argument in @((Join-Path $scriptDirectory 'serve_web.py'), '--root', $webRoot, '--host', '127.0.0.1', '--port', '9000', '--cleanup-managed-root')) {

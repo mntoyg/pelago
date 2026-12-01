@@ -471,7 +471,7 @@ State: `origin/main` = `c90869f` (local demo kit, date override, F-35/F-41/F-42 
 
 | Seat | Task | Done when |
 | --- | --- | --- |
-| Codex | `serve-web.ps1` prints and opens the URL **with** `&date=<frozen date>` (without it the page is empty, A1 in `docs/DEMO.md`); a test and a mutation | the printed URL shows 5 spots from a clean folder |
+| Codex | `serve-web.ps1` prints (does not open) the URL with the selected frozen date: `-Date` wins, otherwise exactly one Chonburi snapshot is selected and multiple snapshots require `-Date`; no snapshot warns that the API will request today | tests from an unzipped package without `.git` cover one/two/no snapshots, invalid `-Date`, and explicit-date precedence; the PM opens the printed URL and confirms 5 spots |
 | Codex | rebase or recut any branch still based on the old `main` (F-58); no more `HANDOFF.md` in commits | next push starts from `c90869f` |
 | Claude SWE 01 | UI-1: the header date chip shows the data date when `date=` is used; the spot card line "คลอโรฟิลล์อายุ ไม่ทราบอายุ" for a missing value; keep `check-d9.mjs`, `check-local-date.mjs`, `check-confidence-reasons.mjs` green | PM re-runs the three checks and looks at the page |
 | Claude SWE 01 | measure the first load and CPU on a mid-range phone over throttled data, and 320 px and contrast (SPEC L4, L5); report numbers, fix only the worst | a short note with numbers |
