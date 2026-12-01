@@ -85,7 +85,7 @@ export { DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL };
 // The one plain sentence for an API spot (see whySentence in strings-th.js).
 export const spotSentence = spot => whySentence({
   sst: spot.signal.sst, depth: spot.signal.depth, moonIllumination: spot.signal.moon.ill,
-  sstAge: spot.api.ageDays.sst, chlAge: spot.api.ageDays.chl,
+  sstAge: spot.api.ageDays.sst, chlAge: spot.api.ageDays.chl, chlMissing: spot.signal.chl == null,
   confidenceReasons: spot.api.confidenceReasons,
 });
 

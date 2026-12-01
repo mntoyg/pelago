@@ -49,14 +49,17 @@ const CONFIDENCE_REASON_TH = {
 
 // One plain sentence per spot: what the score used, data ages, and API-reported confidence reasons.
 // Inputs are numbers/codes from the API, never free-form API text.
-export function whySentence({ sst, depth, moonIllumination, sstAge, chlAge, confidenceReasons = [] }) {
+export function whySentence({ sst, depth, moonIllumination, sstAge, chlAge, chlMissing = false, confidenceReasons = [] }) {
   const used = [`อุณหภูมิผิวน้ำ ${sst.toFixed(1)} °C`];
   if (depth != null) used.push(`ความลึก ${Math.round(depth)} ม.`);
   used.push(`ดวงจันทร์สว่าง ${Math.round(moonIllumination * 100)}%`);
   const age = d => (Number.isInteger(d) ? `${d} วัน` : 'ไม่ทราบอายุ');
-  const ages = `ข้อมูลอุณหภูมิอายุ ${age(sstAge)} คลอโรฟิลล์อายุ ${age(chlAge)}`;
+  // No chlorophyll value: say so plainly instead of printing an "age" for data that does not exist.
+  const ages = chlMissing
+    ? `ข้อมูลอุณหภูมิอายุ ${age(sstAge)} · ยังไม่มีข้อมูลคลอโรฟิลล์`
+    : `ข้อมูลอุณหภูมิอายุ ${age(sstAge)} คลอโรฟิลล์อายุ ${age(chlAge)}`;
   const reasons = Array.isArray(confidenceReasons)
-    ? [...new Set(confidenceReasons.filter(code => Object.hasOwn(CONFIDENCE_REASON_TH, code)))].map(code => CONFIDENCE_REASON_TH[code])
+    ? [...new Set(confidenceReasons.filter(code => Object.hasOwn(CONFIDENCE_REASON_TH, code) && !(chlMissing && code === 'chl_missing')))].map(code => CONFIDENCE_REASON_TH[code])
     : [];
   return `เหตุผล: คะแนนคิดจาก${used.join(' · ')} · ${ages}`
     + (reasons.length ? ` · ข้อจำกัดความเชื่อมั่น: ${reasons.join(' · ')}` : '');
