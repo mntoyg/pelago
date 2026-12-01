@@ -20,6 +20,13 @@ All endpoints are `GET`, read-only, JSON, versioned under `/v1`. The contract de
 Auth: none for these read-only endpoints in the demo (decision in the contract, section 2.2). Example request and response: `backend/API_CONTRACT.md`
 section 4.7 (illustrative values, not real data).
 
+### Browser deployment configuration
+
+Set `CORS_ALLOW_ORIGINS` on the API host to the explicit HTTP(S) origin of the deployed front end, including a
+non-default port when applicable and without a path. The default allows only `http://localhost:8000` and
+`http://127.0.0.1:8000`; it is for local development, not a deployed front end. A missing origin causes the browser to
+block API responses, which can send the front end down its labelled demo fallback path.
+
 ## 2. Command-line entry points (built; run from the `backend/` folder)
 
 Taken from `backend/README.md` and exercised by the reviews in `TASK.md` section 7. Environment variable names only; values never go in the repository.

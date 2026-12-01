@@ -858,3 +858,8 @@ Process finding (Info): two PM chats edited the same review log. Until the owner
 (2026-11-29) is the record, and a chat that finds a newer `origin/main` rebases its notes onto it before writing any review number.
 
 `QA: 2 findings (C/H/M/L = 0/0/0/2) + 1 info - 0 reproduced at run time (F-41 and F-42 are read from the code) - not tested: everything that needs the network, Docker or the API packages in this chat; the first PM chat's database and API runs are RECORDED, not repeated`
+
+### PM work status — 2026-12-01
+
+- [x] F-35 code mitigation: repository sets `SET TRANSACTION READ ONLY` before each query instead of sending a startup `options` parameter. Supabase transaction-mode docs say session-level state does not persist and should be run inside the transaction. **Live Supabase pooler remains UNVERIFIED**; no project or connection was available.
+- [x] F-41 docs: `CORS_ALLOW_ORIGINS`, explicit deployed origin requirements, localhost defaults, and labelled-demo fallback are recorded in `backend/README.md` and `API.md`.
