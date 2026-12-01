@@ -850,7 +850,13 @@ Overlapping findings: this chat's proxy-keyed rate limit equals F-34, its per-qu
   can overlap. The single compute transaction and the idempotence test make a wrong result unlikely. A test that starts two runs at once would
   settle it. Add it to 4.6 under `feature/daily-job`.
 
+PM review note (2026-12-01): stage-level session advisory locks were found in ingest, FSI, mask, and pick. The daily CLI passes one PostgreSQL connection through the full run; because the ingest lock is session-scoped, it appears to remain held through later stages and until the connection closes. A second runner should fail at ingest instead of executing concurrently. This is READ from source, not a reproduced concurrency result; the PostGIS service and `PELAGO_TEST_ADMIN_URL` were unavailable in this environment, so F-42 remains UNVERIFIED pending a two-run database test.
+
 Process finding (Info): two PM chats edited the same review log. Until the owner names one authoritative PM chat, the one that pushed first
 (2026-11-29) is the record, and a chat that finds a newer `origin/main` rebases its notes onto it before writing any review number.
 
 `QA: 2 findings (C/H/M/L = 0/0/0/2) + 1 info - 0 reproduced at run time (F-41 and F-42 are read from the code) - not tested: everything that needs the network, Docker or the API packages in this chat; the first PM chat's database and API runs are RECORDED, not repeated`
+
+### PM work status — 2026-12-01
+
+- [ ] F-42: source review complete; database concurrency verification BLOCKED because no disposable PostGIS endpoint is available. See the review note above.
