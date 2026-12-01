@@ -1120,7 +1120,6 @@ Findings:
 
 ### REVIEW-017 — `feature/local-demo` (CX-5, Codex) `0b68d4c`, 2 commits on `main` `8bba7f8`, reviewed 2026-12-01 by the PM (PM 02)
 
-Numbering note: written on the `merge-prep` worktree; if the Codex PM or the earlier PM already used REVIEW-017, renumber before merging (open question: one writer of the review log).
 
 **VERDICT: CHANGES REQUESTED** (one High, one Medium, one Low; no security finding; no merge until F-50 is pushed and re-checked).
 
@@ -1229,7 +1228,6 @@ Findings:
 ### REVIEW-018 — date override `feature/local-demo-date-override` (F-53, Codex) and REVIEW-017 fifth part (F-54, F-55 on `feature/local-demo`), reviewed 2026-12-01 by the PM (PM 02)
 
 State: both are **uncommitted working trees** of Codex (`.worktrees/frontend-date-override`, now based on `origin/main` `8bba7f8`, and `.worktrees/local-demo-codex`); nothing new on `origin`. The PM exported `origin/main` plus the three date-override files (`dv1`) and `origin/feature/local-demo` plus the four changed CX-5 files (`ld3`). The date override is front-end code in SWE 01's area; it was written by Codex at the owner's request (decision D12, owner approval recorded in Codex's PROGRESS.md).
-Numbering: REVIEW-018 is written on the `merge-prep` worktree; renumber if another PM chat used it.
 
 **VERDICT: APPROVE both for commit and push, with three small conditions (C1 to C3 below). Not a merge to `main`.**
 
@@ -1334,7 +1332,6 @@ Findings:
 - **F-59 [LOW] The API's red-sea guards have no test that can fail.** Removing `or row.get("sea_state_level") == "red"` in `api/main.py` (`_filter_spots`) leaves 27 API tests and the PostGIS test green; removing `AND m.sea_state_level <> 'red'` in the SQL of `repository.py` leaves the PostGIS test green (both MEASURED, copies). The state they guard cannot occur through the database today: `recommendations` has a foreign key to `cell_mask_daily` that includes `eligible`, and a red cell is ineligible, so they are defence in depth. Fix: a unit test that passes `_filter_spots` a row with `sea_state_level = "red"` (and the other flags true) and expects no spot; the SQL guard cannot be tested without dropping the foreign key and may stay as is. **CLOSED 2026-12-01 (REVIEW-021):** `backend/tests/test_api_filter.py` added; removing the guard turns the red-row case RED.
 - **F-42 closed as not reproduced.** Overlapping daily runs are refused at the ingest lock; the PM's three tests show it and two mutations make them fail. The tests live in `backend/tests/test_jobs_lock_db.py` in the merge change (PM-written, not an independent review).
 - **Process incident (PM, 2026-12-01):** the first run of the F-42 mutations let `run_daily` reach the real ingest sources and sent public data requests to the NOAA ERDDAP and Open-Meteo servers (a few requests per run, two runs; exact count not measured; no credentials, no personal data). The tests were then changed so that no fetcher can be built, and every later run set a dead local proxy for `requests`. Nobody had approved those requests; the owner is told.
-- Stale text, not a finding: `TASK.md` on `feature/daily-job` says F-42 is UNVERIFIED and BLOCKED; replaced by the result above. The F-22 line of `fix/backend-hygiene` says MEASURED; recorded here as REPORTED.
 
 Selective merge (the plan the owner approves): from `backend-api` take `backend/api/repository.py`, `backend/tests/test_repository_pooler.py`, `backend/README.md`, `API.md` and the F-35 and F-41 status lines of `TASK.md`; leave `backend/tests/test_db_roundtrip.py` as on `main`; take no `HANDOFF.md` from either branch. From `fix/backend-hygiene` take the F-22 tick with its text relabelled REPORTED. From `feature/daily-job` take only the F-42 note, replaced by the result above. Add the PM-written `backend/tests/test_jobs_lock_db.py`.
 
@@ -1361,8 +1358,6 @@ Observations (no action needed before the demo):
 
 - **O-1** The two non-ok guards for the chip cannot be tested one by one; the behaviour is covered by `check-data-date` ("empty answer no_run with a date" shows today). Fine as defence in depth.
 - **O-2 [LOW] Small tap targets** on the breadcrumb and zoom buttons for fingers and gloves (SPEC L5, P1). Fix after the real-phone test if the testers struggle.
-- `renderOverview` now also runs after every area-data load (`refreshScreen`), which rebuilds the time-of-day strip (a sample strip) and so resets its selected button; the refresh interval is 30 minutes (`REFRESH_INTERVAL_MS = 18e5`). Cosmetic, READ.
-- The first live run against the real API with the dated URL is still ahead: expect the chip to read "30 พ.ย. 2569" and the 5 spots as before.
 
 `QA: 0 findings (C/H/M/L = 0/0/0/0), 2 observations - 5 of 8 chip/wording/render mutations RED, 3 GREEN (the redundant non-ok guards, each alone and both together; see O-1) - not tested: the real page against the live API, a real phone, imagery bytes, the mobile numbers (REPORTED)`
 
@@ -1372,3 +1367,8 @@ Observations (no action needed before the demo):
 - F-59 closed: `backend/tests/test_api_filter.py` (red row rejected, yellow kept); MEASURED 2 passed; removing the red guard in `api/main.py` goes RED (red case) with yellow still passing.
 - Codex's independent read of my `test_jobs_lock_db.py` (F-60 [LOW], REPORTED, on local `fix/f42-require-db`, not pushed): under `PELAGO_REQUIRE_DB=1` without a DSN my three tests skip silently instead of failing. Accepted as a defect of my file; fix when pushed.
 `QA: 1 finding (C/H/M/L = 0/0/0/1, F-60) - 5 mutations RED - not tested: the dated URL in the real page, a PostGIS run of the F-42 cases Codex suggests (other run date, lock inside a transaction)`
+
+### REVIEW-022 — AIE 01 `feature/ai3-picks-review` `0fc331f` (docs only), 2026-12-01 (PM 02)
+**VERDICT: APPROVE.** `docs/PICKS_REVIEW.md` (+176) and one AI-3 tick; 10 behind `main`, no code. Re-derived from the snapshot text with my own parser (MEASURED, read only): hash, 187,486 bytes, 669 lines; rows 200/200/200/5/8; chlorophyll null in all 200 cells; sea state red 68, yellow 96, green 36, eligible 61; 8 job rows as stated; the 5 picks' FSI, depth, SST, wave, wind and the coast distances recomputed from `land.geojson` (7.4, 15.1, 6.9, 4.9, 11.7 km) all equal. Past-day numbers are RECORDED, licence statements UNVERIFIED (both labelled); section 2D is left empty for the owner and nothing is invented.
+Carry forward: picks 4 and 5 have wind 29.0 and 29.1 km/h against the red limit 30 (a yellow spot inside a red area: the box wins, say it); the F-10 retrieval-time label would make a frozen PAST date look fresh (a reason to keep 2026-11-30); on demo day `/freshness` will call this run old (compute older than 36 h, READ of `api/main.py`; the page does not call it today): re-check at rehearsal. The tick says the run was made by Codex and AIE 01: the snapshot is Codex's, AIE 01's own run is RECORDED only.
+`QA: 0 findings - 3 observations - not tested: the snapshot loaded into PostgreSQL by AIE 01 (the PM's live run did), restricted waters (owner's list), any new date`
