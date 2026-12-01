@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 import tempfile
@@ -11,6 +12,13 @@ POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
 
 @unittest.skipUnless(POWERSHELL, "PowerShell is required for the local demo scripts")
 class LocalServicePlanTests(unittest.TestCase):
+    def test_restart_rehearsal_documents_fresh_database_restore(self):
+        guide = (ROOT / "LOCAL_DEMO.md").read_text(encoding="utf-8")
+        self.assertIn("container and its data are gone", guide)
+        self.assertIn("tools/local-demo/.local/postgres.env", guide)
+        self.assertIn("tools/local-demo/.local/database.env", guide)
+        self.assertIn("tools/local-demo/load-frozen.ps1 -Date YYYY-MM-DD", guide)
+
     def test_web_stage_cleanup_is_confined_and_rejects_reparse_points(self):
         source = (ROOT / "tools" / "local-demo" / "serve-web.ps1").read_text(encoding="utf-8")
         self.assertIn("^web-root-[0-9a-f]{32}$", source)
@@ -93,6 +101,89 @@ class LocalServicePlanTests(unittest.TestCase):
             self.assertIn("api=http%3A%2F%2F127.0.0.1%3A8000", process.stdout)
             self.assertIn("DRY RUN", process.stdout)
             self.assertEqual(list(Path(state_dir).iterdir()), [])
+
+    def test_web_plan_enumerates_assets_from_clean_archive_without_git_metadata(self):
+        state_root = ROOT / "tools" / "local-demo" / ".local"
+        state_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="web-clean-copy-", dir=state_root) as temp:
+            project = Path(temp)
+            (project / "index.html").write_text("<!doctype html>", encoding="utf-8")
+            (project / "styles.css").write_text("body {}", encoding="utf-8")
+            source = project / "src"
+            source.mkdir()
+            (source / "main.js").write_text("export {};", encoding="utf-8")
+            process = subprocess.run(
+                [
+                    POWERSHELL,
+                    "-NoProfile",
+                    "-File",
+                    str(ROOT / "tools" / "local-demo" / "serve-web.ps1"),
+                    "-PlanOnly",
+                    "-RepositoryRoot",
+                    str(project),
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+
+            self.assertEqual(process.returncode, 0, process.stderr)
+            self.assertIn("Static web assets: 3", process.stdout)
+
+    def test_web_plan_rejects_src_junction_escape(self):
+        state_root = ROOT / "tools" / "local-demo" / ".local"
+        state_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="web-junction-", dir=state_root) as temp:
+            parent = Path(temp)
+            project = parent / "project"
+            outside = parent / "outside"
+            project.mkdir()
+            outside.mkdir()
+            (project / "index.html").write_text("<!doctype html>", encoding="utf-8")
+            (project / "styles.css").write_text("body {}", encoding="utf-8")
+            (outside / "main.js").write_text("export {};", encoding="utf-8")
+            junction = project / "src"
+            create_junction = subprocess.run(
+                [
+                    POWERSHELL,
+                    "-NoProfile",
+                    "-Command",
+                    "New-Item -ItemType Junction -Path $env:PELAGO_TEST_JUNCTION -Target $env:PELAGO_TEST_JUNCTION_TARGET | Out-Null",
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+                env={
+                    **os.environ,
+                    "PELAGO_TEST_JUNCTION": str(junction),
+                    "PELAGO_TEST_JUNCTION_TARGET": str(outside),
+                },
+            )
+            if create_junction.returncode != 0:
+                self.skipTest(f"the current Windows token cannot create a junction: {create_junction.stderr.strip()}")
+            process = subprocess.run(
+                [
+                    POWERSHELL,
+                    "-NoProfile",
+                    "-File",
+                    str(ROOT / "tools" / "local-demo" / "serve-web.ps1"),
+                    "-PlanOnly",
+                    "-RepositoryRoot",
+                    str(project),
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+
+            self.assertNotEqual(process.returncode, 0, process.stdout)
+            self.assertIn("src directory must not be a symlink", process.stderr)
 
     def test_web_cleanup_plan_is_non_destructive_and_checks_the_server_port(self):
         script = ROOT / "tools" / "local-demo" / "cleanup-web.ps1"

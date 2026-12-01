@@ -23,10 +23,26 @@ Open three PowerShell terminals at the project root:
 3. Restore the selected snapshot into empty run tables: `pwsh -File tools/local-demo/load-frozen.ps1 -Date YYYY-MM-DD`
 4. In terminal two, start the API: `pwsh -File tools/local-demo/start-api.ps1`
 5. In terminal three, serve the web page: `pwsh -File tools/local-demo/serve-web.ps1`
-6. Open `http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000`.
+6. Open `http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000&date=YYYY-MM-DD`, using the frozen snapshot's date (for example `2026-11-30`). Omit `date` to request the area's current local date. The date override is honored only with an explicit loopback API URL; invalid or repeated date values produce an API error and never trigger demo fallback.
 7. Stop the API with `pwsh -File tools/local-demo/stop-api.ps1`; press Ctrl+C in the web-server terminal, then run `pwsh -File tools/local-demo/cleanup-web.ps1` to remove any interrupted-run staging directory. The cleanup script refuses while port 9000 is occupied. Stop the disposable database with `docker stop pelago-local-demo-postgis` after the demo.
 
+## Restart / rehearsal after stopping PostGIS
+
+The database starts with Docker's `--rm` option. After `docker stop pelago-local-demo-postgis`, the container and its data are gone. For the next rehearsal, when no container with that name exists, remove only the stale local credential files before starting a new empty database:
+
+```powershell
+Remove-Item -LiteralPath tools/local-demo/.local/postgres.env -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath tools/local-demo/.local/database.env -ErrorAction SilentlyContinue
+pwsh -File tools/local-demo/start-db.ps1
+pwsh -File tools/local-demo/init-db.ps1
+pwsh -File tools/local-demo/load-frozen.ps1 -Date YYYY-MM-DD
+```
+
+Use the date of the frozen snapshot. The restore loads it into the new empty database; it does not recover the rows from the stopped container.
+
 The API uses the read-only database role. Runtime credentials live only in ignored `tools/local-demo/.local/`; never copy them into logs, archives or chat. A failed health check should be treated as no recommendation, not replaced with demo spots.
+
+The web launcher works from both a Git checkout and an unzipped package. It stages only `index.html`, `styles.css` and files under `src/`; the archive path does not require Git metadata.
 
 Some PostGIS images preinstall extensions in `public`, while the Pelago schema expects `extensions.geometry`. If initialization reports that mismatch, stop and review the initializer's `-RecreatePostgisExtension` mode; it can only reset empty extension tables with `RESTRICT`, and requires explicit approval for that disposable database.
 

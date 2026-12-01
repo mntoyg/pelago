@@ -18,13 +18,52 @@ function Remove-WebStage([string]$Path, [string]$StateRoot) {
     if ($children | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }) { throw 'Web staging cleanup refuses nested reparse points.' }
     [IO.Directory]::Delete($target, $true)
 }
+function Get-StaticWebPaths([string]$ProjectRoot) {
+    $sourceRoot = Join-Path $ProjectRoot 'src'
+    foreach ($required in @('index.html', 'styles.css')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $ProjectRoot $required) -PathType Leaf)) {
+            throw 'The project root is missing a required static web asset.'
+        }
+    }
+    if (-not (Test-Path -LiteralPath $sourceRoot -PathType Container)) {
+        throw 'The project root is missing its src directory.'
+    }
+
+    $paths = @('index.html', 'styles.css')
+    $gitCommand = Get-Command git -ErrorAction SilentlyContinue
+    $gitPaths = @()
+    $gitExitCode = 1
+    if ($null -ne $gitCommand) {
+        $gitPaths = @(& $gitCommand.Source -C $ProjectRoot ls-files -- 'src/**' 2>$null)
+        $gitExitCode = $LASTEXITCODE
+    }
+    if ($gitExitCode -eq 0 -and $gitPaths.Count -gt 0) {
+        $paths += $gitPaths
+    } else {
+        $sourceMetadata = Get-Item -LiteralPath $sourceRoot -ErrorAction Stop
+        if ($sourceMetadata.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw 'The src directory must not be a symlink or reparse point.'
+        }
+        $directories = @(Get-ChildItem -LiteralPath $sourceRoot -Directory -Recurse -ErrorAction Stop)
+        if ($directories | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }) {
+            throw 'Static asset directories must not contain symlinks or reparse points.'
+        }
+        $files = @(Get-ChildItem -LiteralPath $sourceRoot -File -Recurse -ErrorAction Stop)
+        if ($files.Count -eq 0) { throw 'The project src directory contains no static web assets.' }
+        $paths += @($files | ForEach-Object { [IO.Path]::GetRelativePath($ProjectRoot, $_.FullName) })
+    }
+    if ($paths.Count -lt 3) { throw 'Could not enumerate the static web assets.' }
+    return $paths
+}
 $root = if ([string]::IsNullOrWhiteSpace($RepositoryRoot)) { Get-LocalDemoRoot $scriptDirectory } else { [IO.Path]::GetFullPath($RepositoryRoot) }
 $defaultState = Join-Path $scriptDirectory '.local'
 if ([string]::IsNullOrWhiteSpace($StateDirectory)) { $StateDirectory = $defaultState }
 $pythonCommand = Get-Command python -ErrorAction SilentlyContinue
 if ($null -eq $pythonCommand) { throw 'Python is required to run the threaded local web server.' }
+$paths = @(Get-StaticWebPaths $root)
 if ($PlanOnly) {
-    Write-Output 'DRY RUN: stage tracked static assets; serve only on 127.0.0.1:9000.'
+    Write-Output 'DRY RUN: stage static web assets; serve only on 127.0.0.1:9000.'
+    Write-Output "Static web assets: $($paths.Count)"
     Write-Output 'URL: http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000'
     exit 0
 }
@@ -32,8 +71,6 @@ if ([IO.Path]::GetFullPath($StateDirectory) -ne [IO.Path]::GetFullPath($defaultS
 $webRoot = Join-Path $StateDirectory ("web-root-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $webRoot -Force | Out-Null
 try {
-    $paths = @('index.html','styles.css') + @(git -C $root ls-files 'src/**')
-    if ($LASTEXITCODE -ne 0 -or $paths.Count -lt 3) { throw 'Could not enumerate the tracked static web assets.' }
     foreach ($relative in $paths) {
         $source = Join-Path $root $relative
         if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw 'A tracked static asset is missing.' }
