@@ -19,11 +19,11 @@ To prepare the backend environment:
 Open three PowerShell terminals at the project root:
 
 1. Start the database: `pwsh -File tools/local-demo/start-db.ps1`
-2. Initialize schema, area and roles: `pwsh -File tools/local-demo/init-db.ps1`
+2. Initialize schema, area and roles: `pwsh -File tools/local-demo/init-db.ps1 -RecreatePostgisExtension`. Use this switch only with an empty, disposable database. It may run `DROP EXTENSION postgis_topology RESTRICT` and `DROP EXTENSION postgis RESTRICT`; it uses `RESTRICT` only and never uses `CASCADE`.
 3. Restore the selected snapshot into empty run tables: `pwsh -File tools/local-demo/load-frozen.ps1 -Date YYYY-MM-DD`
 4. In terminal two, start the API: `pwsh -File tools/local-demo/start-api.ps1`
 5. In terminal three, serve the web page: `pwsh -File tools/local-demo/serve-web.ps1`
-6. Open `http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000&date=YYYY-MM-DD`, using the frozen snapshot's date (for example `2026-11-30`). Omit `date` to request the area's current local date. The date override is honored only with an explicit loopback API URL; invalid or repeated date values produce an API error and never trigger demo fallback.
+6. Open `http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000&date=YYYY-MM-DD`, using the frozen snapshot's date (for example `2026-11-30`). This needs the date-override change; until that change is merged, the page requests today's data. Omit `date` to request the area's current local date. The date override is honored only with an explicit loopback API URL; invalid or repeated date values produce an API error and never trigger demo fallback.
 7. Stop the API with `pwsh -File tools/local-demo/stop-api.ps1`; press Ctrl+C in the web-server terminal, then run `pwsh -File tools/local-demo/cleanup-web.ps1` to remove any interrupted-run staging directory. The cleanup script refuses while port 9000 is occupied. Stop the disposable database with `docker stop pelago-local-demo-postgis` after the demo.
 
 ## Restart / rehearsal after stopping PostGIS
@@ -34,7 +34,7 @@ The database starts with Docker's `--rm` option. After `docker stop pelago-local
 Remove-Item -LiteralPath tools/local-demo/.local/postgres.env -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath tools/local-demo/.local/database.env -ErrorAction SilentlyContinue
 pwsh -File tools/local-demo/start-db.ps1
-pwsh -File tools/local-demo/init-db.ps1
+pwsh -File tools/local-demo/init-db.ps1 -RecreatePostgisExtension
 pwsh -File tools/local-demo/load-frozen.ps1 -Date YYYY-MM-DD
 ```
 

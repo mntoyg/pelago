@@ -1,6 +1,6 @@
 # TASK.md — Pelago Asia work board
 
-Owned by the PM seat. Rules for everyone are in [`AGENTS.md`](AGENTS.md). Last updated: **2026-11-29** (REVIEW-009 to REVIEW-011 recorded; the three Codex branches are reviewed and **not merged**).
+Owned by the PM seat. Rules for everyone are in [`AGENTS.md`](AGENTS.md). Last updated: **2026-12-01** (REVIEW-017 clean-folder acceptance and F-53/F-54/F-55 follow-ups recorded; new commits await owner approval).
 Items marked **PROPOSED** are the PM's suggestions and are not agreed scope until the owner says so.
 
 ## 1. Snapshot
@@ -366,7 +366,11 @@ Rules of 4.3 apply (own branch, push with the remote named, quote output, mutati
 - [x] F-50: `package.ps1` includes root `index.html` and `styles.css`; a regression test opens the generated ZIP and asserts both entries exist. Mutation removing both manifest entries made the test fail for missing `index.html`.
 - [x] F-51: package path tests independently cover `../x.txt` and `config/password.txt`. Removing the traversal guard and credential-name guard independently made their respective tests fail.
 - [x] F-52: `LOCAL_DEMO.md` documents that stopping the `--rm` PostGIS container deletes its data and gives the manual restart path: remove only the two named stale credential files, start/init a fresh database, then load the frozen snapshot. A documentation regression test checks this sequence.
-- [ ] PM 02 clean-folder acceptance and 15-minute rehearsal; not yet run. These checkbox results are Codex's verification claims, not PM acceptance.
+- [ ] PM 02 ran it: kit passed, page criterion pending the date override (REVIEW-017 part 4).
+- [x] F-53 date override on `feature/local-demo-date-override`, now based on `origin/main` `8bba7f8`: changed only `src/config.js`, `src/services/api.js`, and `tools/api-mock/check-local-date.mjs`. The no-network check covers no `api=`, non-loopback HTTP, non-HTTP loopback, all three loopback hosts, no date, valid/leap dates, repeated/empty/malformed/impossible dates; 6 guard mutations on copies went red and source hashes matched afterward. D9 and confidence-reasons checks pass. Commit/push await owner approval; PM review remains pending. UI-1 map date chip was not changed.
+- [x] F-54: `package.ps1` invokes `$env:SystemRoot\System32\tar.exe`; an assertion checks the explicit executable, and the archive test passed with it. Replacing the selector with `Get-Command tar` made the test red.
+- [x] F-55: step 2 and restart instructions pass `-RecreatePostgisExtension`; step 2 states the empty/disposable database precondition and `RESTRICT`-only behavior. The docs test passes; removing the switch from step 2 made it red.
+- [ ] Owner approval to commit/push the date override and CX-5 F-54/F-55 deltas; PM 02 review of those new deltas also remains pending.
 
 **FE-3 Local switch and wording for local users (Claude SWE 01, branch `feature/local-ui`)**
 

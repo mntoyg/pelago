@@ -71,9 +71,9 @@ $sourceArchive = Join-Path $state ("package-source-" + [guid]::NewGuid().ToStrin
 try {
     & git -C $root archive --format=tar "--output=$sourceArchive" HEAD -- src backend
     if ($LASTEXITCODE -ne 0) { throw 'Could not create the tracked source archive.' }
-    $tar = Get-Command tar -ErrorAction SilentlyContinue
-    if ($null -eq $tar) { throw 'The tar utility is required to unpack the tracked source archive.' }
-    & $tar.Source -xf $sourceArchive -C $staging
+    $tar = "$env:SystemRoot\System32\tar.exe"
+    if ([string]::IsNullOrWhiteSpace($env:SystemRoot) -or -not (Test-Path -LiteralPath $tar -PathType Leaf)) { throw 'Windows System32 tar.exe is required to unpack the tracked source archive.' }
+    & $tar -xf $sourceArchive -C $staging
     if ($LASTEXITCODE -ne 0) { throw 'Could not extract the tracked source archive into package staging.' }
     foreach ($file in $files) {
         $source = Join-Path $root $file

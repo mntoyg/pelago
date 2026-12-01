@@ -14,6 +14,12 @@ POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
 
 @unittest.skipUnless(POWERSHELL, "PowerShell is required for the local demo scripts")
 class PackageSafetyTests(unittest.TestCase):
+    def test_package_uses_windows_system_tar_executable(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn('$env:SystemRoot\\System32\\tar.exe', source)
+        self.assertIn('& $tar -xf $sourceArchive -C $staging', source)
+        self.assertNotIn('Get-Command tar', source)
+
     def test_package_archive_contains_root_page_and_stylesheet(self):
         state_root = ROOT / "tools" / "local-demo" / ".local"
         state_root.mkdir(parents=True, exist_ok=True)

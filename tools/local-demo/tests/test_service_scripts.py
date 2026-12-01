@@ -12,6 +12,16 @@ POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
 
 @unittest.skipUnless(POWERSHELL, "PowerShell is required for the local demo scripts")
 class LocalServicePlanTests(unittest.TestCase):
+    def test_init_step_documents_postgis_extension_reset_preconditions(self):
+        guide = (ROOT / "LOCAL_DEMO.md").read_text(encoding="utf-8")
+        init_step = next(line for line in guide.splitlines() if line.startswith("2. Initialize schema"))
+        self.assertIn("init-db.ps1 -RecreatePostgisExtension", init_step)
+        self.assertIn("empty, disposable database", init_step)
+        self.assertIn("DROP EXTENSION postgis_topology RESTRICT", init_step)
+        self.assertIn("DROP EXTENSION postgis RESTRICT", init_step)
+        self.assertIn("`RESTRICT` only", init_step)
+        self.assertIn("never uses `CASCADE`", init_step)
+
     def test_restart_rehearsal_documents_fresh_database_restore(self):
         guide = (ROOT / "LOCAL_DEMO.md").read_text(encoding="utf-8")
         self.assertIn("container and its data are gone", guide)
