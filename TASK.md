@@ -1,6 +1,6 @@
 # TASK.md — Pelago Asia work board
 
-Owned by the PM seat. Rules for everyone are in [`AGENTS.md`](AGENTS.md). Last updated: **2026-12-01** (REVIEW-017 and REVIEW-018 recorded; the local demo kit and the date override are merged into `main`; PM handoff in sections 4.9 and 4.10).
+Owned by the PM seat. Rules for everyone are in [`AGENTS.md`](AGENTS.md). Last updated: **2026-12-01, end of day** (REVIEW-017 to REVIEW-022 recorded; `origin/main` = `cf3f3d0`; handoff notes 4.9 and 4.10 removed as stale; keep this file from growing: edit lines in place).
 Items marked **PROPOSED** are the PM's suggestions and are not agreed scope until the owner says so.
 
 ## 1. Snapshot
@@ -396,7 +396,7 @@ Superseded by 4.11 below, `docs/DEMO.md` (sections 2, 3, 6, 9) and the review lo
 
 ### 4.11 Work list for Tuesday 2026-12-01 and the days to the demo (PM 02, written 2026-12-01 ~10:00 Thai)
 
-State: `origin/main` = `c90869f` (local demo kit, date override, F-35/F-41/F-42 follow-ups merged; REVIEW-017 to REVIEW-019). The demo is **Sunday 2026-12-06**, a local run of a frozen date. The full problem list for local people and other users is in `docs/DEMO.md` (sections 2, 3, 6 and 9) and SPEC 10.2 and 10.3. Claude weekly meter 45% on day 4 (ceiling 56%); the 5-hour window resets at 13:00 Thai.
+State at the end of 2026-12-01: `origin/main` = `cf3f3d0` holds the local demo kit, the dated-URL print, the date override, the UI polish (data-date chip, chlorophyll wording, render-loop guard), the F-59 test, the F-35/F-41/F-42 follow-ups, `docs/DEMO.md` and `docs/PICKS_REVIEW.md`. **Not on `main`:** Codex's local `fix/f42-require-db` (F-60). **Not yet seen:** the printed dated URL in the real page (third acceptance run, the owner starts the kit). Demo: **Sunday 2026-12-06**, a local run of a frozen date; full problem list in `docs/DEMO.md` (sections 2, 3, 6, 9) and SPEC 10.2 and 10.3. Claude weekly meter 50% (ceiling 56% on day 4); the 5-hour window was near its limit and resets at 13:00 Thai. No use of a local model (Ollama) is recorded for today (Codex's last probe, 2026-11-30, failed with `fetch failed`); the owner's own aider use is not visible to the PM.
 
 **Owner decisions needed today** (nothing below the line moves without them)
 
@@ -415,14 +415,14 @@ State: `origin/main` = `c90869f` (local demo kit, date override, F-35/F-41/F-42 
 
 | Seat | Task | Done when |
 | --- | --- | --- |
-| Codex | `serve-web.ps1` prints the URL with the frozen date (`-Date`, or the only snapshot) | DONE on `feature/demo-dated-url` `4e8b1ab`, REVIEW-021 APPROVE; merge pending the owner |
-| Codex | rebase or recut any branch still based on the old `main` (F-58); no more `HANDOFF.md` in commits | next push starts from `c90869f` |
-| Claude SWE 01 | UI-1: the header date chip shows the data date when `date=` is used; the spot card line "คลอโรฟิลล์อายุ ไม่ทราบอายุ" for a missing value; keep `check-d9.mjs`, `check-local-date.mjs`, `check-confidence-reasons.mjs` green | PM re-runs the three checks and looks at the page |
-| Claude SWE 01 | measure the first load and CPU on a mid-range phone over throttled data, and 320 px and contrast (SPEC L4, L5); report numbers, fix only the worst | a short note with numbers |
-| Claude AIE 01 | AI-3 (after O5): the run record, the 5 picks with data ages, each pick marked fine, doubtful or wrong against the places in O4, and why the frozen date | the AI-3 boxes of 4.8 ticked with evidence |
-| Claude AIE 01 | AI-4 (after AI-3): a short list of ports and piers with a source the owner approves; no invented coordinate | list in the area config, then Codex adds the nearest-port field |
-| PM | `ARCHITECTURE.md` Part B, `PRD.md`, `API.md` brought up to date with what was merged; the F-59 unit test (or give it to Codex); correct the times in `PROGRESS.md` | docs match the code, checked by reading |
-| PM | open the red-team reviewer seat (a fresh chat) with SPEC CL-7, F-43, decision 15 (b), the F-42 test and the F-59 gap; start Wed 12-02 | findings with reproduction, none open Critical or High |
+| Codex | `serve-web.ps1` prints the URL with the frozen date (`-Date`, or the only snapshot) | DONE, merged (REVIEW-021); open the printed URL in the real page |
+| Codex | recut branches from the current `main` (F-58); no `HANDOFF.md` in commits; push `fix/f42-require-db` after the owner's yes (F-60) | `fix/f42-require-db` still local |
+| Claude SWE 01 | UI-1 (data-date chip), the chlorophyll-missing sentence, the `globe.js` zero-size guard | DONE, merged (REVIEW-020); sentence waits for the native reader (F-47) |
+| Claude SWE 01 | first load, 320 px, contrast, tap targets (SPEC L4, L5) | REPORTED: 31 requests, 171 kB local (imagery not measured), contrast 12.4:1 and 11.1:1, tap targets under 44 px (Low); a real phone is the owner's |
+| Claude AIE 01 | AI-3 without downloads: run record checked from the snapshot, picks worksheet, frozen-date options | DONE, merged (REVIEW-022); the owner fills section 2D of `docs/PICKS_REVIEW.md` |
+| Claude AIE 01 | AI-4 (ports and piers) | WAITING: the owner names one source (the owner's or a local fisher's list, checked against OpenStreetMap, is proposed); no coordinate before that |
+| PM | `ARCHITECTURE.md` Part B, `PRD.md`, `API.md` brought up to date with what was merged | NOT DONE (first task of 2026-12-02) |
+| PM | open the red-team reviewer seat (a fresh chat) with SPEC CL-7, F-43, decision 15 (b), the F-42 test | NOT DONE; start Wed 12-02 |
 
 **Then**
 
