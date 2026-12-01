@@ -1395,3 +1395,29 @@ Findings:
 Selective merge (the plan the owner approves): from `backend-api` take `backend/api/repository.py`, `backend/tests/test_repository_pooler.py`, `backend/README.md`, `API.md` and the F-35 and F-41 status lines of `TASK.md`; leave `backend/tests/test_db_roundtrip.py` as on `main`; take no `HANDOFF.md` from either branch. From `fix/backend-hygiene` take the F-22 tick with its text relabelled REPORTED. From `feature/daily-job` take only the F-42 note, replaced by the result above. Add the PM-written `backend/tests/test_jobs_lock_db.py`.
 
 `QA: 2 findings (C/H/M/L = 0/0/0/2, F-58 and F-59) - 3 pooler mutations RED, 2 F-42 mutations RED, 2 guard mutations GREEN (F-59) - F-42 not reproduced - not tested: a real transaction pooler, the NOAA claim (REPORTED), the F-59 unit test (proposed, not written)`
+
+### REVIEW-020 — `feature/ui-demo-polish` (SWE 01) `dbf6e27`, 4 commits on `main` `8775ff6`, reviewed 2026-12-01 by the PM (PM 02)
+
+Scope (MEASURED, `git diff --stat`): 12 files, +269 -12: `src/config.js`, `src/main.js`, `src/map/globe.js`, `src/services/api.js`, `src/services/area-spots.js`, `src/ui/area-text.js`, `src/ui/overview.js`, `src/ui/strings-th.js`, `tools/api-mock/README.md` and three new checks (`check-data-date.mjs`, `check-reason-sentence.mjs`, `check-zero-size.mjs`). Nothing in `backend/`, `tools/local-demo/` or `LOCAL_DEMO.md`. The branch is not behind `main`, so the merge is a fast-forward; the trial merge is clean.
+
+**VERDICT: APPROVE** (no Critical, High or Medium finding). Not yet seen in the real page against the live API: do that after the merge (PM acceptance script with the dated URL).
+
+| Check | Result | Label |
+| --- | --- | --- |
+| Six node checks on a `git archive` export (Node 22.23.5) | `check-d9` 35 ok, `check-local-date` 13 ok, `check-confidence-reasons` 14 ok, `check-data-date` 14 ok, `check-reason-sentence` 3 ok, `check-zero-size` 3 ok; all exit 0, no FAIL | MEASURED 2026-12-01 |
+| UI-1 code read: the chip shows the API body's `date` only when `api=` in the address bar is an http loopback URL, the state is `ok` and the date is a real calendar day (`dataDateForChip`, `interpretBody`, `area-spots.js`); otherwise it shows today as on `main`; the URL parameter is never used for the chip | correct; production default (no `api=`, non-loopback `api=`, any non-ok answer) unchanged; D9 untouched (no change to the fallback rules) | READ |
+| UI-1 mutations on copies (originals unchanged): the loopback condition removed; the body date not validated | both RED ("production default ... chip is 30 พ.ย. 2569, expected 1 ธ.ค. 2569"; "date 2026-02-30 ... chip is 2 มี.ค. 2569") | MEASURED |
+| UI-1 mutations: the `ok` test removed in `overview.js`; `dataDate` kept for a non-ok result in `area-spots.js`; both together | **GREEN** each, and GREEN together: three layers make the same decision (`interpretBody` sets `dataDate` only on the ok path, a `no_run` case is in the check), so each is redundant, not unsafe | MEASURED (observation O-1) |
+| Wording: with chlorophyll null the sentence says "ยังไม่มีข้อมูลคลอโรฟิลล์" once and prints no age for it; the duplicate `chl_missing` reason is dropped | mutation (branch removed) RED in `check-reason-sentence`; the Thai is still AI-written and goes to the native reader (F-47) | MEASURED + READ |
+| `globe.js` render loop: a 0 x 0 map gives a NaN camera radius, `createRadialGradient` throws and the loop dies; the new guard measures again each frame, draws nothing while the map has no size, and re-aims the camera when it has one | mutations RED: guard removed (`createRadialGradient: non-finite value NaN`), camera not re-aimed (same error at frame 7). Whether a normal phone gets a 0 x 0 map is UNVERIFIED (a hidden tab or pane does) | MEASURED (without a browser) |
+| Mobile numbers (headless Chrome, 375x812 and 320x640, all external hosts stubbed): 31 local requests, 171 395 bytes (27 js 144 kB, css 17 kB, html 3.5 kB); DOMContentLoaded 378 to 409 ms; no horizontal scroll; contrast red box 12.4:1, legal box 11.1:1 | imagery bytes not included; the mock API has 3 spots, not 5; a real phone and sunlight are not tested | REPORTED by SWE 01, not reproduced |
+| Tap targets under 44 px (SPEC L5): breadcrumb buttons 24 px high, zoom buttons 34 x 32, main `.btn` 36 to 41 px | open, no fix made (nothing hides the red box or the legal label) | REPORTED (observation O-2) |
+
+Observations (no action needed before the demo):
+
+- **O-1** The two non-ok guards for the chip cannot be tested one by one; the behaviour is covered by `check-data-date` ("empty answer no_run with a date" shows today). Fine as defence in depth.
+- **O-2 [LOW] Small tap targets** on the breadcrumb and zoom buttons for fingers and gloves (SPEC L5, P1). Fix after the real-phone test if the testers struggle.
+- `renderOverview` now also runs after every area-data load (`refreshScreen`), which rebuilds the time-of-day strip (a sample strip) and so resets its selected button; the refresh interval is 30 minutes (`REFRESH_INTERVAL_MS = 18e5`). Cosmetic, READ.
+- The first live run against the real API with the dated URL is still ahead: expect the chip to read "30 พ.ย. 2569" and the 5 spots as before.
+
+`QA: 0 findings (C/H/M/L = 0/0/0/0), 2 observations - 5 of 8 chip/wording/render mutations RED, 3 GREEN (the redundant non-ok guards, each alone and both together; see O-1) - not tested: the real page against the live API, a real phone, imagery bytes, the mobile numbers (REPORTED)`
