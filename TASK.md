@@ -1297,3 +1297,28 @@ C1 met (the PM box is `[ ]` and reworded "PM 02 ran it: kit passed, page criteri
 Open before 2026-12-06: merge both branches into `main`; rerun the clean-folder acceptance from `main` with `&date=2026-11-30` and expect 5 API spots with the trial label in the real page (not yet done: the date override has only been exercised with a stubbed `fetch` and, separately, the API answered 5 spots to `date=2026-11-30`); UI-1 (date chip), F-47 (Thai wording review), the restricted-water check of the 5 picks, the offline run, a real phone.
 
 `QA: 1 finding (C/H/M/L = 0/0/0/1, F-57) - 3 trial merges clean, 3 node checks and 40 unit tests green on the pushed exports - not tested: the override in the real page with the real API, offline, a phone, UI-1`
+
+#### REVIEW-018, third part — live acceptance from `main` `92a3a33`, 2026-12-01 (round 2, owner ran the commands, PM checked)
+
+Setup as in REVIEW-017 part 4, but cloned from `main` (HEAD `92a3a33b7459c2a76155faa92e2264f67b669787`, checked by the script), `D:\pelago-accept2`. Steps measured by the script: package 2.9 s (27 entries), unzip 0.6 s, venv and pip 36.9 s, start-db 12.3 s, init-db with `-RecreatePostgisExtension` as in the new step 2 2.2 s (F-55 fix works), load-frozen 1.2 s, API detached 2.1 s. The script then failed at its own web step: a hidden `pwsh` without redirected output exited at once (PM script defect, measured; the same command with output redirected to files runs); the web server was then started by the PM with redirected output and the PM ran the checks by hand.
+
+**RESULT: the acceptance criterion of 4.8 is MET on `main` for the first time: from an unzipped package the page shows API spots with the data date and the trial label.**
+
+| Check | Result | Label |
+| --- | --- | --- |
+| Browser network list, page opened with `?api=http%3A%2F%2F127.0.0.1%3A8000&date=2026-11-30` | the request to the API carries `&date=2026-11-30` and returns 200 (the date override works in the real page) | MEASURED |
+| Page, Thailand, Chonburi, "ชายฝั่งชลบุรี" | five spots drawn on the satellite map and listed; spot 01 at 12.575° N, 100.875° E, 86/100, "ความเชื่อมั่น: ต่ำ", "SST 2026-11-29 · คลอโรฟิลล์ ไม่มี (เมฆบัง)", "คำนวณเมื่อ 2026-11-30"; trial label "ทดลอง: ข้อมูลกฎหมายยังไม่ครบ ไม่ใช่สำหรับใช้จริง" and the warning that fishing bans, closed seasons and protected zones were not checked; the text says the points are "เพียงการจัดอันดับสภาพทะเล ไม่ใช่คำแนะนำให้ออกเรือ"; plain sentence that the point is a grid cell of about 5 km with no place name and no distance to a port | MEASURED (page text and screenshot) |
+| Red banner | "ทะเลอยู่ระดับอันตราย ไม่ควรออกเรือ ... ลมแรงถึงระดับอันตรายสำหรับเรือเล็ก", dominant in the list and in the popup | MEASURED |
+| API for the same date | `area_sea_state` level `red`, reason `wind_danger`, 50.4% of cells red, 40% yellow; all five spots have sea state `yellow` (`wind_caution`) and legal status `incomplete`; notices `trial_area`, `satellite_estimate_not_legal_boundary` | MEASURED |
+| Without `date` (the old URL) the API answers `no_run` for 2026-12-01 | as before; the page needs the `date` parameter on any day after the snapshot | MEASURED |
+| Web server: page, stylesheet, `src` 200; `demo-data`, `.local` credential files, `backend`, `LOCAL_DEMO.md`, `.git`, traversal forms 404; `Cache-Control: no-store` | all as required | MEASURED |
+| CORS | `http://127.0.0.1:9000` allowed, `http://evil.example` not (read case-insensitively, as in part 4) | MEASURED (part 4) |
+| Offline run, real phone, 320 px, map tiles, a second browser | not tested | — |
+
+Observations for the owner (not code findings):
+
+- **The frozen day is a bad day to show.** On 2026-11-30 the area sea state is red for small boats (wind) and chlorophyll is missing, so the demo opens with "ไม่ควรออกเรือ" and every spot has low confidence. That is honest, but it makes the first impression "the system says do not go". The choice of the frozen date is AI-3's unchecked item ("note of why that date") and the owner's question 12; a calmer day with chlorophyll coverage may demo better, or the "red day" can be the demo's point (the system refuses to bless a dangerous day). Decide before the freeze on Fri 12-04.
+- The date chip still shows 1 Dec 2026 while the data is from 2026-11-30 (UI-1, SWE 01). The spot card says "คลอโรฟิลล์อายุ ไม่ทราบอายุ" for a missing value, which reads oddly (Thai wording, F-47 scope).
+- The five picks are not yet checked against restricted waters: spot 01 (12.575° N, 100.875° E) lies south of the Sattahip area, spots 02 and 03 (12.925° N, 100.725° E and 12.975° N, 100.825° E) are off the Bang Lamung coast; whether any of them is near naval waters, a port approach, a farm or an artificial reef is UNVERIFIED and needs the owner's local knowledge (SPEC 10.1 item 4).
+
+`QA: 0 new findings (C/H/M/L = 0/0/0/0) - live acceptance round 2 passed - not tested: offline, phone, 320 px, map tiles, other browsers, restricted-water check`
