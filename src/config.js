@@ -25,6 +25,31 @@ const apiFromAddressBar = () => {
   } catch (e) { return ''; }   // no `location` (Node) or not a URL: no override
 };
 export const API_BASE_URL = apiFromAddressBar() || API_BASE_URL_DEFAULT;
+function isValidLocalDemoDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const year = Number(value.slice(0, 4));
+  const month = Number(value.slice(5, 7));
+  const day = Number(value.slice(8, 10));
+  if (year < 1 || month < 1 || month > 12) return false;
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysByMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day >= 1 && day <= daysByMonth[month - 1];
+}
+
+export const localDemoDateFromAddressBar = () => {
+  try {
+    const params = new URLSearchParams(location.search);
+    const apiValue = params.get('api');
+    if (!apiValue) return null;
+    const api = new URL(apiValue);
+    const loopback = api.hostname === 'localhost' || api.hostname === '127.0.0.1' || api.hostname === '[::1]';
+    if (api.protocol !== 'http:' || !loopback) return null;
+    const dates = params.getAll('date');
+    if (dates.length === 0) return null;
+    if (dates.length !== 1 || !isValidLocalDemoDate(dates[0])) return '';
+    return dates[0];
+  } catch (e) { return null; }
+};
 export const API_AREA_ID = 'th-chonburi-coast';   // the one area the API serves this week
 export const API_AREA_NODE = { country: 'th', province: 0 };   // the province in COUNTRIES that this area replaces
 export const API_BOAT_CLASS = 'small';            // decision D10: small boats only in the UI

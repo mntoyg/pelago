@@ -98,6 +98,8 @@ src/
     views.js          The workspace screens (route, sea, fuel, log, fish, data, go, price, bloom, pins, sos).
     workspace.js      show() screen switching, nav bars, and the actions behind view buttons.
 tools/api-mock/       Stand-in for the backend API (Python stdlib, ILLUSTRATIVE data only, loopback only). Not deployed.
+
+For a frozen local API snapshot, add `?date=YYYY-MM-DD` alongside an explicit loopback `api=` URL. The date is used only for `localhost`, `127.0.0.1` or `[::1]`; other API configurations keep their existing request behavior. Check it with `node tools/api-mock/check-local-date.mjs`.
 ```
 
 ### Backend API (optional)

@@ -7,7 +7,7 @@
 //   - a 200 NEVER means "unavailable", whatever its body: an empty or non-"ok" status is "no recommendation", and a
 //     body that does not match the contract is "error" (no recommendation, no demo);
 //   - any other HTTP status (3xx, 4xx) is "error", never the demo path.
-import { API_BASE_URL, API_AREA_ID, API_BOAT_CLASS, API_TIMEOUT_MS } from '../config.js';
+import { API_BASE_URL, API_AREA_ID, API_BOAT_CLASS, API_TIMEOUT_MS, localDemoDateFromAddressBar } from '../config.js';
 
 const STATUSES = ['ok', 'no_run', 'no_data', 'no_eligible_cells', 'withheld_sea_red', 'withheld_legal_incomplete'];
 const CONFIDENCES = ['high', 'medium', 'low'];
@@ -102,7 +102,10 @@ function interpretBody(body) {
 export async function fetchAreaSpots() {
   const base = configuredBase();
   if (!base) return { kind: 'error', reason: 'not_configured' };
-  const url = `${base}/v1/areas/${encodeURIComponent(API_AREA_ID)}/spots?boat_class=${encodeURIComponent(API_BOAT_CLASS)}`;
+  const localDemoDate = localDemoDateFromAddressBar();
+  if (localDemoDate === '') return { kind: 'error', reason: 'invalid_local_date' };
+  let url = `${base}/v1/areas/${encodeURIComponent(API_AREA_ID)}/spots?boat_class=${encodeURIComponent(API_BOAT_CLASS)}`;
+  if (localDemoDate !== null) url += `&date=${encodeURIComponent(localDemoDate)}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   let res;

@@ -16,12 +16,16 @@ python tools/api-mock/server.py --scenario ok --port 8010
 
 ```
 node tools/api-mock/check-d9.mjs
+node tools/api-mock/check-local-date.mjs
 ```
 
 Runs the real `src/services/api.js` and `src/services/area-spots.js` against a stubbed `fetch` and prints one line per
 case: a network error, a timeout and a 5xx give the labelled demo fallback; 429, 404, 3xx, a 200 with a non-ok status,
 an empty answer or a body that breaks the contract never do. It exits 1 on the first violation. It works on a temporary
 copy of `src/` in the OS temp folder (needs Node 22 or newer; no `package.json`, no flags).
+
+`check-local-date.mjs` also uses a temporary source copy and stubbed `fetch` to verify that `?date=YYYY-MM-DD` is sent
+only with an explicit loopback `api=` URL and that missing, repeated or invalid dates cannot silently select today's data.
 
 To try the mock in a browser, set `API_BASE_URL = 'http://127.0.0.1:8010'` in `src/config.js` (local edit, do not commit it) and serve the
 site with `python -m http.server 8000`. Scenarios cover: 200 ok, 200 empty for each `status`, 304, 4xx, 500/503,
