@@ -1,6 +1,6 @@
 # TASK.md — Pelago Asia work board
 
-Owned by the PM seat. Rules for everyone are in [`AGENTS.md`](AGENTS.md). Last updated: **2026-12-01** (REVIEW-017 clean-folder acceptance and F-53/F-54/F-55 follow-ups recorded; new commits await owner approval).
+Owned by the PM seat. Rules for everyone are in [`AGENTS.md`](AGENTS.md). Last updated: **2026-12-01** (REVIEW-017 and REVIEW-018 recorded; the local demo kit and the date override are merged into `main`; PM handoff in sections 4.9 and 4.10).
 Items marked **PROPOSED** are the PM's suggestions and are not agreed scope until the owner says so.
 
 ## 1. Snapshot
@@ -367,7 +367,7 @@ Rules of 4.3 apply (own branch, push with the remote named, quote output, mutati
 - [x] F-51: package path tests independently cover `../x.txt` and `config/password.txt`. Removing the traversal guard and credential-name guard independently made their respective tests fail.
 - [x] F-52: `LOCAL_DEMO.md` documents that stopping the `--rm` PostGIS container deletes its data and gives the manual restart path: remove only the two named stale credential files, start/init a fresh database, then load the frozen snapshot. A documentation regression test checks this sequence.
 - [ ] PM 02 ran it: kit passed, page criterion pending the date override (REVIEW-017 part 4).
-- [x] F-53 date override on `feature/local-demo-date-override`, now based on `origin/main` `8bba7f8`: changed only `src/config.js`, `src/services/api.js`, and `tools/api-mock/check-local-date.mjs`. The no-network check covers no `api=`, non-loopback HTTP, non-HTTP loopback, all three loopback hosts, no date, valid/leap dates, repeated/empty/malformed/impossible dates; 6 guard mutations on copies went red and source hashes matched afterward. D9 and confidence-reasons checks pass. Commit/push await owner approval; PM review remains pending. UI-1 map date chip was not changed.
+- [x] F-53 date override on `feature/local-demo-date-override`, now based on `origin/main` `8bba7f8`: changed only `src/config.js`, `src/services/api.js`, and `tools/api-mock/check-local-date.mjs`. The no-network check covers no `api=`, non-loopback HTTP, non-HTTP loopback, all three loopback hosts, no date, valid/leap dates, repeated/empty/malformed/impossible dates; 6 guard mutations on copies went red and source hashes matched afterward. D9 and confidence-reasons checks pass. Committed and pushed after the owner's approval on 2026-12-01; reviewed by the PM in REVIEW-018 (APPROVE with conditions, all met). UI-1 map date chip was not changed.
 - [x] F-54: `package.ps1` invokes `$env:SystemRoot\System32\tar.exe`; an assertion checks the explicit executable, and the archive test passed with it. Replacing the selector with `Get-Command tar` made the test red.
 - [x] F-55: step 2 and restart instructions pass `-RecreatePostgisExtension`; step 2 states the empty/disposable database precondition and `RESTRICT`-only behavior. The docs test passes; removing the switch from step 2 made it red.
 - [ ] Owner approval to commit/push the date override and CX-5 F-54/F-55 deltas; PM 02 review of those new deltas also remains pending.
@@ -390,6 +390,65 @@ Rules of 4.3 apply (own branch, push with the remote named, quote output, mutati
 
 - [ ] A short list of ports and piers for the area with coordinates, **each with a named source the owner approved; no coordinate is invented**
 - [ ] The API returns the nearest port and the distance in nautical miles per spot (contract change: additive, documented in `backend/API_CONTRACT.md` and `API.md`), with a test and a mutation check
+
+### 4.9 PM handoff, end of 2026-11-30 (Pelago PM 02 to the next PM turn on 2026-12-01)
+
+State, MEASURED 2026-11-30 evening: `origin/main` = `4ce0466` (REVIEW-016 recorded). No branch `feature/local-demo` (Codex, CX-5) and no branch
+`feature/e2e-run` (AIE 01, AI-3) exists on `origin`; the `e2e-run` worktree is still at `2e425d6` with no new work. SWE 01 and AIE 01 are idle.
+Nothing has been run live end to end. This session read only: no review, no merge, no push, no download, no message to another chat.
+
+Claude meter at the end of the session: weekly 40% (ceiling for day 3 is 42%), 5-hour 10%. Owner told the PM to stop for today.
+
+**Waiting for the owner (nothing starts without these):**
+
+| # | Owner action | Unblocks |
+| --- | --- | --- |
+| 1 | Explicit yes for AIE 01's downloads: Marine Regions EEZ (~1 MB), NOAA ERDDAP (under 40 small requests), Open-Meteo (a few requests) | AI-3, the first real Chonburi picks |
+| 2 | Tell Codex to start CX-5 (`tools/local-demo/`, `LOCAL_DEMO.md`); the PM cannot message Codex | the local demo kit and the zip |
+| 3 | Format and time of the 2026-12-06 submission (live, video or pitch); open question 1 | the demo script |
+| 4 | 2 or 3 local Thai testers, one person who knows fishing to read the Thai wording, and the restricted waters the owner knows on the Chonburi coast | SPEC 10.1 items 4 and 5, finding F-47 |
+| 5 | Questions 13 (front weight; PM default keep 0.20) and 3 (trial label; PM default show spots with the label) | final wording and config |
+| 6 | Which PM chat is authoritative: a second PM chat reviewed the same branches on 2026-11-29 from another machine; the review log needs one writer | the numbering of REVIEW-017 onward |
+
+**Housekeeping the owner may need to do (UNVERIFIED that these still run):** a PostGIS container `pelago_pm_pg` on 127.0.0.1:55433 and python servers on
+127.0.0.1 ports 8101 to 8108, 8010 to 8015 and 8301 left by the previous PM; stop them with `cleanup_db_1130.ps1` (in the previous PM's scratchpad) and `Stop-Process`.
+The main checkout `D:\Hackathon\CodeAgis 2026\Project` is on `main` = `ab90cfc` with uncommitted `.gitignore`, `ARCHITECTURE.md` and an untracked `PROGRESS.md`
+that are not the PM's; they were not touched. This worktree (`merge-prep-1130`) has its own new `PROGRESS.md`, uncommitted; the two must be merged by hand.
+
+**Next PM turn, in order (the meter allows little on 2026-12-01, so batch work and read first):**
+
+1. Read the meter. Ask the owner the six questions above if still open; send AI-3 to AIE 01 only after the yes of item 1.
+2. When `feature/local-demo` or `feature/e2e-run` appears: review by reproduction (skill `review-branch-by-reproduction`), record REVIEW-017 and findings from F-48.
+3. Update `ARCHITECTURE.md` Part B (still says there is no backend and no legal filter), `PRD.md` and `API.md` with each merge.
+4. Start the red-team pass with a fresh reviewer seat after the real run exists; give it SPEC CL-7 and the two items the previous PM wrote itself and nobody else reviewed (F-43, `backend/tests/test_db_roundtrip.py`; decision 15 (b)).
+5. Write `DEMO.md` (the loop as built, the loop not built: C5 and C10 and tuning, the trial label, the data date, "local run, not a deployment"); one rehearsal with a timer and the network cut.
+
+Known risks kept visible: legal layers incomplete (area stays "trial"); FSI untuned and never checked against catches; no catch log (C10) and no morning message (C5);
+one source each for SST, depth and wave/wind; no alert on stale data; one area; Thai wording written by AI without a native review (F-47, Medium, open); picks near
+restricted waters (naval base waters near Sattahip, port approaches, fish farms, artificial reefs) unchecked; NOAA answered 502 for hours on 2026-11-28, hence the frozen demo date.
+
+### 4.10 Work seen on 2026-12-01 morning (PM 02, READ from `git log` and `git diff --stat` only; NOT reviewed, NOT reproduced)
+
+Meter at the start: Claude weekly 40% (ceiling for day 4 is 56%), 5-hour 2%. `origin/main` moved from `4ce0466` to `8bba7f8` ("Fix F-48 confidence reason text", author
+"Light triad", 2026-11-30 20:46, 5 files, `src/` and `tools/api-mock/check-confidence-reasons.mjs`); no review number was written for it by this PM. A Codex PM wrote an
+uncommitted frontend-stack note into the TASK.md of the main checkout (see below), so TASK.md now has two writers until the owner names one.
+
+| Branch | Tip | Claim in its log | State for the PM |
+| --- | --- | --- | --- |
+| `feature/local-demo` (Codex, CX-5) | `0b68d4c` | `tools/local-demo/` scripts (start-db, init-db, run-day, freeze, load-frozen, start-api, serve-web, stop-api, package, cleanup-web), `LOCAL_DEMO.md`, a skill, 8 test files; 25 files, +2034 lines | **to review** (review-branch-by-reproduction; the 15-minute clean-folder acceptance of 4.8 is mine to run) |
+| `feature/backend-api` (Codex) | `9b92836` | F-32 sea-state test expectations, transaction-local read-only API queries, a pooler test, F-35 and F-41 release status; 8 files | **to review**; touches `backend/api/repository.py` and `backend/tests/test_db_roundtrip.py` (F-43) |
+| `feature/daily-job` (Codex) | `e8cb4e3` | records the overlap review and F-42 status; 3 files, docs only | **to review** |
+| `fix/backend-hygiene` (Codex) | `eace902` | records the NOAA chlorophyll endpoint verification; 1 file | **to review** |
+| `fix/f48-confidence-reasons` | `287d9d6` | already on `main` as `8bba7f8` | review after the fact |
+| `feature/e2e-run` (AIE 01) | none on origin | AI-3 not started; waits for the owner's yes for the downloads | owner action 1 of 4.9 |
+
+Local AI (`.ai/delegate.py` exists in the main checkout): no output of it is visible in the repository or the logs, so nothing from it is counted. Its output is a draft, never evidence.
+
+Frontend stack question (owner, 2026-12-01: "should we select a front-end framework so it works on mobile and on a computer"): **PM 02 recommendation, not a decision:** keep the
+current static, no-build, vanilla ES-module front end until after 2026-12-06. A framework does not by itself give mobile and desktop support (that comes from responsive CSS, the 320 px
+and touch checks of SPEC L4 and L5, and tests) and a migration of about 25 modules in five days would rebuild the part that is already reviewed (REVIEW-014, REVIEW-016) and re-open
+`check-d9.mjs`. The real mobile risk is the load of about 25 modules, a canvas globe and map tiles on a weak connection: measure it first (SPEC L4); a bundler without a framework is
+the cheapest fix if the measurement is bad. Status: **OPEN, owner decides.** The Codex PM note in the main checkout's TASK.md reaches the same recommendation.
 
 ### 4.2 Other next steps
 
@@ -1075,3 +1134,166 @@ Findings:
 
 `QA: 3 findings (C/H/M/L = 0/0/1/1) + 1 info - 1 reproduced (F-49 by my own harness, F-47 by the file's own admission) - not tested: 320 px layout, contrast, a real phone, the native reading of the Thai, the deployed page`
 
+
+### REVIEW-017 — `feature/local-demo` (CX-5, Codex) `0b68d4c`, 2 commits on `main` `8bba7f8`, reviewed 2026-12-01 by the PM (PM 02)
+
+Numbering note: written on the `merge-prep` worktree; if the Codex PM or the earlier PM already used REVIEW-017, renumber before merging (open question: one writer of the review log).
+
+**VERDICT: CHANGES REQUESTED** (one High, one Medium, one Low; no security finding; no merge until F-50 is pushed and re-checked).
+
+| Check | Result | Label |
+| --- | --- | --- |
+| Scope: `git diff --name-only origin/main...origin/feature/local-demo` | `tools/local-demo/**` (22 files), `LOCAL_DEMO.md`, `.claude/skills/run-pelago-local-demo/SKILL.md`, `.gitignore`, `PROGRESS.md`, `TASK.md`; nothing in `src/` or `backend/`. Codex ticked its own CX-5 boxes `[x]` with "MEASURED" text; those ticks are Codex's claims until the clean-copy run below | MEASURED |
+| Trial merge `git merge-tree --write-tree origin/main origin/feature/local-demo` | clean, exit 0 | MEASURED 2026-12-01 |
+| Suite from a `git archive` export: `python -I -m unittest discover -s tools/local-demo/tests -q` (Python 3.12.10) | 32 passed, 0 skipped, 19.3 s | MEASURED 2026-12-01 |
+| Mutation `serve_web.py`: `candidate.relative_to(static_root)` replaced by `candidate` (copy; hash 7855efe6c7ad to bdb6c1d1ddc6; original unchanged) | RED: `test_rejects_symlink_escape` | MEASURED |
+| Mutation `serve_web.py`: dot-file guard `or component.startswith(".")` removed | RED: `test_rejects_private_names_and_invalid_utf8` (path `/.hidden`) | MEASURED |
+| Mutation `package.ps1`: `..` guard replaced by `$false` (hash 2562004d5f37 to 668c31a47df5) | **GREEN** | MEASURED (F-51) |
+| Mutation `package.ps1`: password/credential-name guard removed | **GREEN** | MEASURED (F-51) |
+| Both package guards removed together | RED on `..\private\password.txt` only: the two guards mask each other | MEASURED |
+| `init-db.ps1` read in full: secrets travel by stdin to `docker exec ... psql` only, random 32-byte hex passwords, `NOSUPERUSER NOBYPASSRLS`, API role SELECT only, in-transaction write-denial check, refuses an initialised database, refuses to reset PostGIS without `-RecreatePostgisExtension` and with dependants other than topology, `RESTRICT` not `CASCADE`, credentials confined to `tools/local-demo/.local` | no defect found | READ |
+| `start-db.ps1`: loopback bind `127.0.0.1:55432`, password file in ignored `.local`, never printed | no defect found | READ |
+| `serve_web.py`: loopback only, no directory listing, `Cache-Control: no-store`, rejects `//`, backslash, NUL, `..`, dot names, drive letters, private names and symlink escape | no defect found | READ + 2 mutations RED |
+| A live run of the whole kit (database, API, page) on a clean folder | **not run by the PM**: needs `docker run` (owner's yes) and the unpushed fix of F-50. Codex reports it ran the kit on 2026-11-30 and on 2026-12-01 (PROGRESS.md of its worktree) | REPORTED |
+
+**What changed the picture:** Codex, with the owner's yes, downloaded the Chonburi EEZ layers and ran the real daily job for 2026-11-30 on a disposable PostGIS (REPORTED in its PROGRESS.md and the branch's TASK.md):
+status `partial`; SST, depth, wave/wind, mask, FSI and pick succeeded; both chlorophyll attempts had `no_recent_data`; 5 picks, all low confidence. **Real Chonburi picks therefore exist for the first time**, but
+nobody has checked them against restricted waters (SPEC 10.1 item 4), and AI-3 (AIE 01) overlaps this run. The frozen snapshot (`demo-data/th-chonburi-coast-2026-11-30.sql`, sidecar with SHA-256) is ignored by git on purpose
+(redistribution terms unreviewed); the zip contains it.
+
+Findings:
+
+- **F-50 [HIGH] The pushed `package.ps1` builds a zip that cannot serve the page.** `tools/local-demo/package.ps1` (line 59) lists the root documents, `src/**`, `backend/**`, the scripts and the frozen data, but **not `index.html` and `styles.css`**; `serve-web.ps1` stops with "The project root is missing a required static web asset" when they are absent.
+  Scenario: the owner or the PM runs `package.ps1` from the pushed branch, unzips on another machine (the D12 deliverable), follows `LOCAL_DEMO.md`: `serve-web.ps1` fails. Evidence: READ of both scripts; MEASURED listing of Codex's own zip `pelago-local-demo-2026-11-30-before-clean-copy-fix.zip` (159 entries, root has only the nine document files, no `index.html`, no `styles.css`).
+  State: Codex's working tree (`.worktrees/local-demo-codex`) already has the fix **uncommitted** (it adds both names, changes `serve-web.ps1`, `LOCAL_DEMO.md`, three test files) and also uncommitted edits of `src/config.js` and `src/services/api.js` (a loopback-only `?date=` override sent to the API). Those two files are the front end (SWE 01's area), outside the CX-5 scope of 4.8, and change the request URL that `check-d9.mjs` covers: they need their own review. The pushed branch does not contain any of it.
+  Fix: push the package fix with a test that fails without it (the archive entry list must contain `index.html` and `styles.css`; mutate by removing them, expect RED); keep the `src/` change out of this branch or send it to SWE 01 and run `node tools/api-mock/check-d9.mjs` on it.
+- **F-51 [LOW] The two package-name guards are not tested individually.** One test case, `..\private\password.txt`, is rejected by both the `..` guard and the password-name guard, so removing either alone leaves the suite green (measured above). Only a tracked file with such a name could trigger it today (the entry list is fixed plus `git ls-files src backend`), so this is hardening of a zip that leaves the machine. Fix: separate cases (`../x.txt` and `config/password.txt`); a mutation of each guard must go RED.
+- **F-52 [MEDIUM] The documented stop leaves the kit unable to restart.** `start-db.ps1` runs the container with `--rm` and no volume; after `docker stop pelago-local-demo-postgis` (step 7 of `LOCAL_DEMO.md`) the container and its data are gone, but `.local/postgres.env` stays, and a second `start-db.ps1` throws "A local database credential file already exists without a container. Review it before continuing". `init-db.ps1` likewise refuses while `.local/database.env` exists. `LOCAL_DEMO.md` does not say that the two files must be removed by hand. Scenario: rehearsal on Fri 12-04, demo on Sun 12-06, same checkout: the second start fails with a message that says nothing about what to do. Evidence: READ of the two scripts (not run: it needs the owner's Docker). Fix: document it (or make `start-db.ps1` offer `-ResetLocalState`, deleting only the two named files inside `.local`) plus a test; for the rehearsal, decide whether the data should survive a restart (a named volume) or be reloaded from the frozen file each time (then say so).
+
+Open points for the owner, not findings: (1) the frozen snapshot has no chlorophyll (open question 12, default "show honestly with low confidence") and is dated 2026-11-30 while the page header shows today's date (Codex PM logged this as UI-1 for SWE 01); (2) the snapshot is git-ignored and goes into the zip: the sidecar carries only an attribution reminder, and the data derive from NOAA, Open-Meteo (route A, non-commercial), Marine Regions (CC BY 4.0) and the depth source: the owner decides whether the zip may leave the team;
+(3) the 15-minute clean-folder acceptance of 4.8 is still **mine to run** once F-50 is on the branch and the owner agrees to a second disposable container (the first one is in use by Codex).
+
+`QA: 3 findings (C/H/M/L = 0/1/1/1) - 3 reproduced or read in code (F-50 listing + code, F-51 mutation, F-52 code only) - not tested: the live kit on a clean copy, docker run, the browser, restore of the snapshot, API against the snapshot, restricted-water check of the 5 picks`
+
+#### REVIEW-017, second part — Codex's follow-up for F-50, F-51, F-52 (UNCOMMITTED working tree of `.worktrees/local-demo-codex`, read 2026-12-01 08:25 by the PM)
+
+State: `origin/feature/local-demo` is still `0b68d4c` (nothing pushed since REVIEW-017). Codex did the work in its working tree and is waiting for the owner's yes to commit and push (its PROGRESS.md, 2026-12-01 07:10). The PM reviewed the working-tree copies of the five changed files
+(`LOCAL_DEMO.md`, `tools/local-demo/package.ps1`, `serve-web.ps1`, `tests/test_package.py`, `tests/test_service_scripts.py`), laid over a `git archive` export of `0b68d4c`. **Whatever is pushed must be compared with these hashes** (first 12 hex of SHA-256): LOCAL_DEMO.md 0022a988e3a3, package.ps1 751dddff827b, serve-web.ps1 b70d5d958142, test_package.py 08d6a1ed8917, test_service_scripts.py 8f72b6321e0f.
+
+**VERDICT (second part): APPROVE the commit and push of these five files to `feature/local-demo`, with the conditions F-53 and F-54 below. Not a merge to `main`: the 15-minute clean-folder acceptance of 4.8 is still open.**
+
+| Check | Result | Label |
+| --- | --- | --- |
+| Full suite on the overlay with the Windows `tar` first in `PATH`: `python -I -m unittest discover -s tools/local-demo/tests -q` | 38 tests, OK (the junction test ran, not skipped, on the PM's machine) | MEASURED 2026-12-01 |
+| Same suite with Git's `usr\bin\tar` first in `PATH` (what the PM's shell has) | 1 failure: the new generated-zip test, "Could not extract the tracked source archive into package staging" | MEASURED (F-54) |
+| F-50 mutation (copy, short path): `index.html` and `styles.css` removed from the package file list, hash 751dddff827b to a6c9b28097a6 | RED: `test_package_archive_contains_root_page_and_stylesheet`, "'index.html' not found in {...}"; the other package tests stay green | MEASURED |
+| F-51 mutation: `..` guard replaced by `$false` | RED: `test_parent_traversal_without_credential_name_is_rejected` | MEASURED |
+| F-51 mutation: password/credential-name guard removed | RED: `test_password_path_without_parent_traversal_is_rejected` | MEASURED |
+| New `serve-web.ps1` fallback (no Git metadata, as in an unzipped package): reparse-point guard on `src` replaced by `$false` | RED: `test_web_plan_rejects_src_junction_escape` | MEASURED |
+| F-52: `LOCAL_DEMO.md` section "Restart / rehearsal after stopping PostGIS" (two named files removed with `-LiteralPath`, no recursion, then start-db, init-db, load-frozen) and a test that checks the text | documentation fix, the test only asserts the words; the commands were not run | READ |
+| Second defect found by Codex and fixed in the same change: the old `serve-web.ps1` listed `src/` with `git ls-files`, which cannot work in an unzipped package (no `.git`); the new version falls back to a checked directory walk | correct reading of the code; the F-50 listing alone would not have made the unzipped page work | READ |
+
+Findings:
+
+- **F-50, F-51, F-52: fixed in the working tree, verified as above; open until the commit is pushed.**
+- **F-53 [MEDIUM] `LOCAL_DEMO.md` step 6 documents `&date=YYYY-MM-DD`, which exists only on the unpushed branch `feature/local-demo-date-override` (worktree `.worktrees/frontend-date-override`, still at `0b68d4c` for its committed part).** Without it the page asks the API for the area's *current local date* (`backend/api/main.py` defaults to `local_today`), so a frozen snapshot of 2026-11-30 shows `no_run` on 2026-12-06 and the demo is empty. The date override is therefore needed for the frozen-demo path (SPEC A6), not optional.
+  It touches `src/config.js` and `src/services/api.js` (front end, SWE 01's area, `check-d9.mjs` covers the request URL). Not reviewed by the PM yet (READ of the diff only, 2026-12-01).
+  Fix: merge order is the date branch first (reviewed by the PM, `check-d9.mjs` and `check-confidence-reasons.mjs` run by the PM, SWE 01 told), then `feature/local-demo`; or, if `local-demo` goes first, mark step 6 "needs the date-override branch" so nobody follows a step that does nothing.
+- **F-54 [LOW] `package.ps1` and `serve-web.ps1` call `tar` from `PATH`; Git's GNU `tar` (found first in the PM's shell and in `pwsh` started from it) reads `C:\...` as a remote host and fails.** The packaging step then stops with a clear message; the Windows `C:\Windows\System32\tar.exe` works (MEASURED above). Scenario: the owner starts `pwsh` from Git Bash. Fix: use `$env:SystemRoot\System32\tar.exe` explicitly (or .NET zip/tar extraction) and fail with a message naming it; the new test then passes in both environments.
+- Observation, not a finding: a deep scratch path breaks `git archive --output` (Windows path length, about 260 characters) inside the generated-zip test; this was the PM's scratch folder, not the owner's. Keep the checkout path short when running the packaging test.
+
+`QA: 2 new findings (C/H/M/L = 0/0/1/1) - 4 mutations RED for the named cause (F-50, F-51 twice, serve-web junction guard) - 1 reproduced environment failure (F-54) - not tested: the live kit on a clean copy, docker run, the browser, `feature/local-demo-date-override`, a push of these files (they were read from an uncommitted tree)`
+
+#### REVIEW-017, third part — the push of the follow-up, checked by the PM 2026-12-01
+
+MEASURED: `git ls-remote origin feature/local-demo` = `15304c589a360bf6220a11afc9142b4598ad77ce` ("Close REVIEW-017 local demo findings", 1 commit on `0b68d4c`); `origin/main` unchanged at `8bba7f8`. `git diff --name-only 0b68d4c origin/feature/local-demo` lists exactly the seven approved files and nothing else (no `src/`, no `demo-data/`, no `HANDOFF.md`).
+The blobs of the five reviewed files have the reviewed SHA-256 prefixes (LOCAL_DEMO.md 0022a988e3a3, package.ps1 751dddff827b, serve-web.ps1 b70d5d958142, test_package.py 08d6a1ed8917, test_service_scripts.py 8f72b6321e0f): identical to what was reviewed. The added lines of `TASK.md` and `PROGRESS.md` contain no "PM-checked". Trial merge with `origin/main` clean. Suite from a `git archive` export of `15304c5` (Windows `tar` first in `PATH`): 38 tests, OK.
+Status of findings: F-50, F-51, F-52 **closed** on the branch (verified by mutation in the second part); F-53 (date-override dependency) and F-54 (`tar` from `PATH`) **open**. The branch is **not merged**: the 15-minute clean-folder acceptance and the review of `feature/local-demo-date-override` come first.
+
+#### REVIEW-017, fourth part — clean-folder acceptance of `feature/local-demo` `15304c5` (SPEC 4.8), run 2026-12-01 08:40 to 08:50 by the owner (commands) and the PM (checks)
+
+Setup: `git clone --branch feature/local-demo` from the owner's GitHub fork to `D:\pelago-accept\repo` (HEAD `15304c5`, MEASURED by the script), the two git-ignored frozen-data files copied in, `package.ps1 -Date 2026-11-30`, the zip unpacked into `D:\pelago-accept\unzipped` (no `.git`), then `LOCAL_DEMO.md` followed with `pwsh` 7.7.0, Python 3.12, a new virtual environment. The PM's script `run-acceptance.ps1` hung after `start-api` (PM tooling defect: the hidden API process most likely kept the terminal pipe open; UNVERIFIED), so `serve-web.ps1` was started by hand as in step 5 of `LOCAL_DEMO.md`.
+
+**VERDICT: the kit WORKS from a clean unzipped package; the acceptance criterion "the page shows API spots" is NOT met on this branch alone (F-53, now observed in the real page). Not merged; merge only together with, or after, the date-override change.**
+
+| Check | Result | Label |
+| --- | --- | --- |
+| `package.ps1` | zip with 27 selected entries, verified (the F-50 fix works end to end) | MEASURED, script output, 3.3 s |
+| Unzipped root | `index.html`, `styles.css`, `src`, `backend`, `tools`, `demo-data`, `.github`, 9 docs; no `.git` | MEASURED |
+| venv and `pip install -r backend/requirements.txt` (PyPI, needs internet) | passed | MEASURED, 59.4 s |
+| `start-db.ps1`, `init-db.ps1`, `load-frozen.ps1`, `start-api.ps1` | passed; `init-db` needed `-RecreatePostgisExtension` (F-55); the frozen-data hash was verified by the loader | MEASURED, 12.4 + 2.9 + 1.1 s |
+| Time of the whole path from unzip, tool time only | about 80 s (the 15-minute target is met with a large margin; typing time and the one failed `init-db` attempt not counted) | MEASURED |
+| API `/v1/health` | 200, `database: ok` | MEASURED |
+| API `spots?boat_class=small&date=2026-11-30` | 200, status `ok`, 5 spots (FSI 86, 85, 82, 80, 77), all `confidence: low`, reason `chl_missing`; caveats `legal_layers_incomplete`, `no_official_warning_feed`, `no_thunderstorm_rule` | MEASURED |
+| API `spots?boat_class=small` (no `date`, what this branch's page sends) | 200, status `no_run`, date 2026-12-01, no spots | MEASURED |
+| API `date=2026-13-99` | 422 `validation_error` | MEASURED |
+| CORS (`Origin` header, case-insensitive read) | allowed origin `http://127.0.0.1:9000` echoed; `http://evil.example` gets no allow-origin | MEASURED |
+| Web server on 9000: `/`, `/index.html`, `/styles.css`, `/src/main.js`, `/src/services/api.js` | 200, `Cache-Control: no-store` | MEASURED |
+| Web server: `/demo-data/*.sql`, `/demo-data/`, `/tools/local-demo/.local/database.env`, `postgres.env`, `/backend/requirements.txt`, `/LOCAL_DEMO.md`, `/.git/config`, `/src/`, and three traversal forms (`/src/../`, `%2e%2e`, nested) | all 404 | MEASURED |
+| Page in the built-in browser (`?api=http%3A%2F%2F127.0.0.1%3A8000`): Thailand, Chonburi, "ชายฝั่งชลบุรี" | the area shows "ไม่มีจุดแนะนำ — ยังไม่มีผลคำนวณของวันนี้ ระบบจึงไม่แนะนำจุด" and **no demo spots**: decision D9 holds (a 200 never falls back to the demo); the honest `no_run` wording works | MEASURED |
+| Page with `&date=2026-11-30` added (as in step 6 of `LOCAL_DEMO.md`) | the request in the network list is still `spots?boat_class=small` **without `date`**: the documented URL does nothing on this branch | MEASURED |
+| Browser console | one uncaught `createRadialGradient ... non-finite` in `src/map/globe.js:83` at load, in a narrow, possibly hidden pane; not investigated (a layout size of 0 is the likely cause) | MEASURED, cause UNVERIFIED |
+| Offline run (network cut), phone, 320 px, map tiles | not tested | — |
+
+Findings:
+
+- **F-53 [MEDIUM, now MEASURED in the real page]** as in the second part. Without the date-override change the demo page is empty on any day after 2026-11-30. The change is front-end code (`src/config.js`, `src/services/api.js`) on the local branch `feature/local-demo-date-override`, not pushed, not reviewed. **It must be pushed, reviewed (PM + `check-d9.mjs`), and merged before 2026-12-06**, or the API must serve the latest run when no date is given (a contract change, not proposed). Until then, `LOCAL_DEMO.md` step 6 is wrong.
+- **F-55 [LOW]** `init-db.ps1` as written in step 2 of `LOCAL_DEMO.md` fails on the stock image `postgis/postgis:16-3.7` ("PostGIS is preinstalled outside schema extensions"); the remedy `-RecreatePostgisExtension` is explained only in a later paragraph. A new user stops at step 2. Fix: put the switch in step 2 with its condition (empty, disposable database; `RESTRICT` only) and a test that the text carries it. MEASURED 2026-12-01.
+- PM tooling note (not a kit finding): `run-acceptance.ps1` waited on the output pipe of `start-api.ps1`. A future script should start the API detached and not pipe its output.
+
+`QA: 1 new finding (C/H/M/L = 0/0/0/1, F-55); F-53 reproduced live - 2 reproduced - not tested: offline (network cut), a real phone, 320 px, map tiles, `feature/local-demo-date-override`, the `src/map/globe.js` console error`
+
+### REVIEW-018 — date override `feature/local-demo-date-override` (F-53, Codex) and REVIEW-017 fifth part (F-54, F-55 on `feature/local-demo`), reviewed 2026-12-01 by the PM (PM 02)
+
+State: both are **uncommitted working trees** of Codex (`.worktrees/frontend-date-override`, now based on `origin/main` `8bba7f8`, and `.worktrees/local-demo-codex`); nothing new on `origin`. The PM exported `origin/main` plus the three date-override files (`dv1`) and `origin/feature/local-demo` plus the four changed CX-5 files (`ld3`). The date override is front-end code in SWE 01's area; it was written by Codex at the owner's request (decision D12, owner approval recorded in Codex's PROGRESS.md).
+Numbering: REVIEW-018 is written on the `merge-prep` worktree; renumber if another PM chat used it.
+
+**VERDICT: APPROVE both for commit and push, with three small conditions (C1 to C3 below). Not a merge to `main`.**
+
+Hashes reviewed (first 12 hex of SHA-256 of the working files): `src/config.js` bc15d590b131, `src/services/api.js` 13d75bbf56fe, `tools/api-mock/check-local-date.mjs` 021070b83766; `LOCAL_DEMO.md` 3d15872f1242, `tools/local-demo/package.ps1` f54aec592b06, `tools/local-demo/tests/test_package.py` 28d0be5bfae0, `tools/local-demo/tests/test_service_scripts.py` 0bdb9573c467. `serve-web.ps1` is unchanged (b70d5d958142).
+
+| Check | Result | Label |
+| --- | --- | --- |
+| Date override: scope | `src/config.js` (+25), `src/services/api.js` (+5 -2), new `tools/api-mock/check-local-date.mjs` (131 lines); nothing else | MEASURED (`git diff --stat`) |
+| Date override: code read | the date goes into the request only when `api=` is an http URL on `localhost`, `127.0.0.1` or `[::1]` and exactly one date matching `YYYY-MM-DD` and a real calendar day (leap years handled) is present; anything else with a loopback `api=` returns `{kind:'error', reason:'invalid_local_date'}` before any `fetch`; without `api=`, or with a non-loopback or https `api=`, the URL is byte-for-byte the old one; the existing address-bar rule for `api` is unchanged and the new function repeats it | READ |
+| `node tools/api-mock/check-local-date.mjs` on `dv1` (Node 22.23.5) | exit 0, 13 `ok` lines, no `FAIL` | MEASURED 2026-12-01 |
+| `node tools/api-mock/check-d9.mjs` on `dv1` | exit 0, 35 `ok` lines, "D9 check passed" | MEASURED |
+| `node tools/api-mock/check-confidence-reasons.mjs` on `dv1` | exit 0, 14 `ok` lines | MEASURED |
+| Date override: 9 mutations on copies (protocol and loopback guard both removed, protocol alone, loopback alone, repeated dates accepted, no calendar validation, every year leap, day range not per month, invalid date still requests, date never sent); originals unchanged after each | **9 of 9 RED**, each with a message naming the cause (for example "request changed from the main default", "invalid leap day: invalid date must return an error state") | MEASURED |
+| Real page, earlier today: the page of `feature/local-demo` without this change sent no `date` and showed "no recommendation" | the reason this change is needed | MEASURED (REVIEW-017 part 4) |
+| F-54: suite from `ld3` with Git's GNU `tar` first in `PATH` (the case that failed on 15304c5) | 40 tests, OK | MEASURED |
+| F-54 mutation: `$tar = (Get-Command tar).Source` restored, Git `tar` first | RED: `test_package_archive_contains_root_page_and_stylesheet` (behaviour) and `test_package_uses_windows_system_tar_executable` (text) | MEASURED |
+| F-55: step 2 of `LOCAL_DEMO.md` carries `-RecreatePostgisExtension`, the "empty, disposable database" condition, `DROP ... RESTRICT` and "never uses CASCADE"; the restart section has the switch too; step 6 says it needs the date-override change | read and consistent with `init-db.ps1` (which resets only an empty database, only with `RESTRICT`) | READ |
+| F-55 mutations: switch removed from step 2; "never uses CASCADE" changed to "may use CASCADE" | both RED: `test_init_step_documents_postgis_extension_reset_preconditions` | MEASURED |
+| Added lines of `TASK.md` and `PROGRESS.md` | no "PM-checked" | MEASURED |
+
+Findings:
+
+- **F-54, F-55: closed on the working tree** (verified above); open until pushed.
+- **F-53: closed on the working tree** (the override works and is guarded); the page still needs the push, the merge and a **live check** after the merge (the PM will run the acceptance script again with `&date=2026-11-30` and expect 5 spots).
+- **F-56 [LOW] The change is not documented where the rules require it.** `README.md` (line 117, the `?api=` override; line 124, the D9 check) and `tools/api-mock/README.md` mention `check-d9.mjs` and `?api=` but not `?date=` or `check-local-date.mjs`; AGENTS.md section 7 lists the gates. Fix: two or three lines in each file in the same change.
+- Observation, not a finding: an invalid date gives the generic "อ่านข้อมูลไม่ได้" error text (READ of `src/ui/area-text.js`), which never says the date is the problem. Acceptable for a loopback-only developer switch; SWE 01 may improve it with UI-1 (the date chip still shows today's date, not the snapshot's).
+- Observation: the `LOCAL_DEMO.md` step 6 note "needs the date-override change" becomes stale after the merge; remove it in the merge change.
+
+Conditions for the push (the owner's approval is separate):
+- **C1** `TASK.md`: the box "PM 02 clean-folder acceptance" must not be ticked `[x]` by Codex; it is the PM's box and the acceptance criterion (the page shows API spots) is still open until the date override is merged. Reword it unticked, as "PM 02 ran it: kit passed, page criterion pending (REVIEW-017 part 4)".
+- **C2** add the F-56 documentation lines to the date-override commit (`README.md`, `tools/api-mock/README.md`); the PM re-reads those two diffs only.
+- **C3** the date override commit has exactly the three code files plus the two documentation files; the CX-5 commit has exactly `LOCAL_DEMO.md`, `package.ps1`, `test_package.py`, `test_service_scripts.py`, `PROGRESS.md`, `TASK.md`. Compare the working-file hashes above before staging.
+
+`QA: 1 finding (C/H/M/L = 0/0/0/1, F-56) - 9 date-override mutations RED, 3 F-54/F-55 mutations RED, 3 node checks green - not tested: the date override in the real page and with the real API (needs the push, then the acceptance script with &date=), offline run, a phone, the map date chip (UI-1)`
+
+#### REVIEW-018, second part — the pushes, checked by the PM 2026-12-01
+
+MEASURED: `git ls-remote origin` gives `feature/local-demo-date-override` = `f777be4de0cd0832078048047754afa31aeac17c` ("Add loopback-only snapshot date override", 1 commit on `main` `8bba7f8`) and `feature/local-demo` = `632c65ea59373e98c3e9449c9f98d94e9355f29b` ("Fix local demo setup and archive extraction", 1 commit on `15304c5`); `main` is still `8bba7f8`.
+File lists (`git diff --name-only` against the base): date override = `README.md`, `src/config.js`, `src/services/api.js`, `tools/api-mock/README.md`, `tools/api-mock/check-local-date.mjs` (the approved set, C3 met); local-demo = `LOCAL_DEMO.md`, `PROGRESS.md`, `TASK.md`, `package.ps1`, `test_package.py`, `test_service_scripts.py` (C3 met).
+Hashes: the four reviewed CX-5 files are identical to the reviewed ones. The three date-override code files differ in raw SHA-256 only because the reviewed working copies had CRLF line endings and Git stores LF; after removing `\r` the content is identical byte for byte (MEASURED with `diff`).
+Re-run on `git archive` exports of the pushed commits: `check-local-date.mjs` 13 ok, `check-d9.mjs` 35 ok, `check-confidence-reasons.mjs` 14 ok, all exit 0 (date override); `unittest discover tools/local-demo/tests` 40 tests OK with Git's `tar` first in `PATH` (local-demo).
+Trial merges (`git merge-tree --write-tree`): `main` + date override clean; `main` + local-demo clean; `local-demo` + date override clean.
+C1 met (the PM box is `[ ]` and reworded "PM 02 ran it: kit passed, page criterion pending the date override"). C2 met in form (README.md and tools/api-mock/README.md mention `?date=` and the new check). The added lines of `TASK.md` and `PROGRESS.md` contain no "PM-checked".
+
+- **F-57 [LOW] `tools/api-mock/README.md` says the check verifies that "missing, repeated or invalid dates cannot silently select today's data".** For a loopback `api=` with **no** `date`, the page asks the API for its current date on purpose (`check-local-date.mjs` asserts exactly that, and `LOCAL_DEMO.md` step 6 says "Omit `date` to request the area's current local date"). Only empty, repeated and invalid dates are errors. Fix: "empty, repeated or invalid dates give an error and never fall back to today; omitting `date` asks the API for today". PM-written one-line fix proposed in the merge change.
+- Stale text, not a finding: the pushed `TASK.md` still says "Commit/push await owner approval" for F-53/F-54/F-55; corrected in the merge change.
+
+Open before 2026-12-06: merge both branches into `main`; rerun the clean-folder acceptance from `main` with `&date=2026-11-30` and expect 5 API spots with the trial label in the real page (not yet done: the date override has only been exercised with a stubbed `fetch` and, separately, the API answered 5 spots to `date=2026-11-30`); UI-1 (date chip), F-47 (Thai wording review), the restricted-water check of the 5 picks, the offline run, a real phone.
+
+`QA: 1 finding (C/H/M/L = 0/0/0/1, F-57) - 3 trial merges clean, 3 node checks and 40 unit tests green on the pushed exports - not tested: the override in the real page with the real API, offline, a phone, UI-1`

@@ -25,7 +25,8 @@ an empty answer or a body that breaks the contract never do. It exits 1 on the f
 copy of `src/` in the OS temp folder (needs Node 22 or newer; no `package.json`, no flags).
 
 `check-local-date.mjs` also uses a temporary source copy and stubbed `fetch` to verify that `?date=YYYY-MM-DD` is sent
-only with an explicit loopback `api=` URL and that missing, repeated or invalid dates cannot silently select today's data.
+only with an explicit loopback `api=` URL, that empty, repeated or invalid dates give an error and never fall back to today,
+and that omitting `date` asks the API for its current date.
 
 To try the mock in a browser, set `API_BASE_URL = 'http://127.0.0.1:8010'` in `src/config.js` (local edit, do not commit it) and serve the
 site with `python -m http.server 8000`. Scenarios cover: 200 ok, 200 empty for each `status`, 304, 4xx, 500/503,
