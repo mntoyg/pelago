@@ -12,7 +12,7 @@ import { fetchAreaSpots, isApiConfigured } from './api.js';
 //   'empty'    the API answered 200 with nothing to recommend; `status` says why (no demo, no fallback)
 //   'error'    the API answered, but not usably (4xx, malformed 200): no recommendation, no demo
 //   'fallback' network error or 5xx: the demo spots are shown, labelled "demo, not filtered, not a recommendation"
-export const areaSpots = { state: 'demo', status: null, reason: null, generatedAt: null, seaState: null };
+export const areaSpots = { state: 'demo', status: null, reason: null, generatedAt: null, seaState: null, dataDate: null };
 
 let requestSeq = 0;   // a slower, older response must not overwrite a newer one
 
@@ -48,6 +48,7 @@ export async function loadAreaSpots(onChange) {
   areaSpots.status = result.status || null;
   areaSpots.generatedAt = result.generatedAt || null;
   areaSpots.seaState = result.seaState || null;
+  areaSpots.dataDate = result.kind === 'ok' ? result.dataDate || null : null;   // only a normal (ok) answer dates the screen
   if (result.kind === 'ok') {
     areaSpots.state = 'ok';
     apply(result.spots);

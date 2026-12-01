@@ -19,6 +19,9 @@ import { prefetchSignals } from './ui/popup.js';
 import { fuelInputs, renderFuelResult } from './ui/views.js';
 import { show, mountBottomBar, addPrice, addPin, delPin, doSos } from './ui/workspace.js';
 
+// Re-render everything that depends on the area's data after each load (the header date chip follows the data date).
+const refreshScreen = () => { renderSelection(); renderOverview(); };
+
 // The markup (index.html and the HTML built in src/ui/*) uses inline onclick/onchange/oninput attributes, which can
 // only see globals. Every function or object those attributes call is listed here, under the name the markup uses.
 Object.assign(window, {
@@ -49,7 +52,7 @@ mountBottomBar();
 setInterval(() => {
   ALL_SPOTS.forEach(entry => { entry.spot.signalPromise = null; });
   prefetchSignals();
-  loadAreaSpots(renderSelection);
+  loadAreaSpots(refreshScreen);
 }, REFRESH_INTERVAL_MS);
 
 initGlobeInput();
@@ -63,5 +66,5 @@ Object.assign(view, { ...target, R: target.R * 0.32, lo: target.lo - 80, la: tar
 runtime.anim = reducedMotion ? null : { t0: performance.now(), d: 3200, h: 0, a: { ...view }, b: target };
 if (reducedMotion) Object.assign(view, target);
 renderSelection();
-loadAreaSpots(renderSelection);   // no-op unless API_BASE_URL is set in src/config.js
+loadAreaSpots(refreshScreen);   // no-op unless API_BASE_URL is set in src/config.js
 requestAnimationFrame(frame);

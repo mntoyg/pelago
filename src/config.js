@@ -15,7 +15,7 @@ export const API_BASE_URL_DEFAULT = '';
 // Local override without editing this file: open the page as http://localhost:8000/?api=http://127.0.0.1:8010
 // Only an http URL on a loopback host is accepted from the address bar (a link must never be able to point the page at
 // someone else's server); anything else in `api` is ignored. The default above stays the only way to set an https URL.
-const apiFromAddressBar = () => {
+export const apiFromAddressBar = () => {
   try {
     const value = new URLSearchParams(location.search).get('api');
     if (!value) return '';
@@ -25,7 +25,7 @@ const apiFromAddressBar = () => {
   } catch (e) { return ''; }   // no `location` (Node) or not a URL: no override
 };
 export const API_BASE_URL = apiFromAddressBar() || API_BASE_URL_DEFAULT;
-function isValidLocalDemoDate(value) {
+export function isValidLocalDemoDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const year = Number(value.slice(0, 4));
   const month = Number(value.slice(5, 7));

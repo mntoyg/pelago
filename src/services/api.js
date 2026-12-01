@@ -7,7 +7,7 @@
 //   - a 200 NEVER means "unavailable", whatever its body: an empty or non-"ok" status is "no recommendation", and a
 //     body that does not match the contract is "error" (no recommendation, no demo);
 //   - any other HTTP status (3xx, 4xx) is "error", never the demo path.
-import { API_BASE_URL, API_AREA_ID, API_BOAT_CLASS, API_TIMEOUT_MS, localDemoDateFromAddressBar } from '../config.js';
+import { API_BASE_URL, API_AREA_ID, API_BOAT_CLASS, API_TIMEOUT_MS, localDemoDateFromAddressBar, isValidLocalDemoDate } from '../config.js';
 
 const STATUSES = ['ok', 'no_run', 'no_data', 'no_eligible_cells', 'withheld_sea_red', 'withheld_legal_incomplete'];
 const CONFIDENCES = ['high', 'medium', 'low'];
@@ -88,6 +88,8 @@ function interpretBody(body) {
     return { kind: 'error', reason: 'malformed' };
   }
   meta.seaState = { level: sea.level, reasonCode: sea.reason_code };
+  // The calendar date the data is for (area-local). Only a real YYYY-MM-DD counts; anything else is dropped, never guessed.
+  meta.dataDate = typeof body.date === 'string' && isValidLocalDemoDate(body.date) ? body.date : null;
   if (body.spots.length === 0) return { kind: 'error', reason: 'malformed' };   // "ok" must carry at least one spot
   const spots = body.spots.map(adaptSpot);
   if (spots.some(s => s === null)) return { kind: 'error', reason: 'malformed' };
