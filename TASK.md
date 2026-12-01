@@ -450,6 +450,45 @@ and touch checks of SPEC L4 and L5, and tests) and a migration of about 25 modul
 `check-d9.mjs`. The real mobile risk is the load of about 25 modules, a canvas globe and map tiles on a weak connection: measure it first (SPEC L4); a bundler without a framework is
 the cheapest fix if the measurement is bad. Status: **OPEN, owner decides.** The Codex PM note in the main checkout's TASK.md reaches the same recommendation.
 
+### 4.11 Work list for Tuesday 2026-12-01 and the days to the demo (PM 02, written 2026-12-01 ~10:00 Thai)
+
+State: `origin/main` = `c90869f` (local demo kit, date override, F-35/F-41/F-42 follow-ups merged; REVIEW-017 to REVIEW-019). The demo is **Sunday 2026-12-06**, a local run of a frozen date. The full problem list for local people and other users is in `docs/DEMO.md` (sections 2, 3, 6 and 9) and SPEC 10.2 and 10.3. Claude weekly meter 45% on day 4 (ceiling 56%); the 5-hour window resets at 13:00 Thai.
+
+**Owner decisions needed today** (nothing below the line moves without them)
+
+| # | Decision | PM default |
+| --- | --- | --- |
+| O1 | Audience on 12-06: the demo machine only (decision D12), or must other people open it on their own phones? The latter needs a deployment (Supabase, an API host, Vercel) and is a large task | the demo machine only, called a local run |
+| O2 | Frozen date: keep 2026-11-30 (red wind day, no chlorophyll, shown as "the system refuses a dangerous day") or freeze a calmer day with chlorophyll (needs the daily job on another date: downloads) | decide by Fri 12-04; keep 2026-11-30 if no better day is found |
+| O3 | Format and time of the 12-06 slot (live, video, pitch) | live with a recorded backup |
+| O4 | Two or three local Thai testers; one person who knows fishing to read the Thai wording; the restricted waters you know on the Chonburi coast | first test Wed 12-02 |
+| O5 | Yes for AIE 01's downloads (Marine Regions EEZ, NOAA ERDDAP under 40 small requests, Open-Meteo a few requests) for AI-3 and, if O2 chooses another day, for that run | needed only for AI-3 and a new date |
+| O6 | Question 13 (front weight, keep 0.20) and question 3 (trial label, show the spots with the label) | the defaults |
+| O7 | Whether the zip with the frozen data may leave the team (source terms unreviewed) | not until reviewed |
+| O8 | Back up the two frozen-data files (`demo-data/*.sql`, `*.attribution.md`; git-ignored, one folder only) | do it today |
+
+**Work by seat, today (Tue 12-01)**
+
+| Seat | Task | Done when |
+| --- | --- | --- |
+| Codex | `serve-web.ps1` prints and opens the URL **with** `&date=<frozen date>` (without it the page is empty, A1 in `docs/DEMO.md`); a test and a mutation | the printed URL shows 5 spots from a clean folder |
+| Codex | rebase or recut any branch still based on the old `main` (F-58); no more `HANDOFF.md` in commits | next push starts from `c90869f` |
+| Claude SWE 01 | UI-1: the header date chip shows the data date when `date=` is used; the spot card line "คลอโรฟิลล์อายุ ไม่ทราบอายุ" for a missing value; keep `check-d9.mjs`, `check-local-date.mjs`, `check-confidence-reasons.mjs` green | PM re-runs the three checks and looks at the page |
+| Claude SWE 01 | measure the first load and CPU on a mid-range phone over throttled data, and 320 px and contrast (SPEC L4, L5); report numbers, fix only the worst | a short note with numbers |
+| Claude AIE 01 | AI-3 (after O5): the run record, the 5 picks with data ages, each pick marked fine, doubtful or wrong against the places in O4, and why the frozen date | the AI-3 boxes of 4.8 ticked with evidence |
+| Claude AIE 01 | AI-4 (after AI-3): a short list of ports and piers with a source the owner approves; no invented coordinate | list in the area config, then Codex adds the nearest-port field |
+| PM | `ARCHITECTURE.md` Part B, `PRD.md`, `API.md` brought up to date with what was merged; the F-59 unit test (or give it to Codex); correct the times in `PROGRESS.md` | docs match the code, checked by reading |
+| PM | open the red-team reviewer seat (a fresh chat) with SPEC CL-7, F-43, decision 15 (b), the F-42 test and the F-59 gap; start Wed 12-02 | findings with reproduction, none open Critical or High |
+
+**Then**
+
+- Wed 12-02: restricted-water check of the 5 picks, first local test (O4), red-team starts, UI-1 and the dated URL merged and re-checked.
+- Thu 12-03: fixes from the tests and the red team, second local test, a run with the network cut, the frozen date final (O2), attribution reviewed.
+- Fri 12-04: release candidate frozen by the evening, rehearsal 1 with a timer and a network cut, backup recording, `docs/DEMO.md` filled in with the final date.
+- Sat 12-05 (new weekly meter, day 1, ceiling 14%): rehearsal 2, fix only Critical or High, back up the frozen data again.
+- Sun 12-06: the demo.
+
+
 ### 4.2 Other next steps
 
 | ID | Task | Owner | Notes |

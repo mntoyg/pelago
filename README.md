@@ -30,6 +30,8 @@ focus is **backend and AI**.
 | [`TASK.md`](TASK.md) | Current status, backlog, open questions, review log |
 | [`AGENTS.md`](AGENTS.md) | Rules for every AI agent and human working here: roles, remotes, conventions, how to verify, how to report |
 | [`CLAUDE.md`](CLAUDE.md), [`CODEX.md`](CODEX.md) | Tool-specific notes that build on `AGENTS.md` |
+| [`LOCAL_DEMO.md`](LOCAL_DEMO.md) | Run the API, PostGIS and the page on one Windows machine from a clean copy, with a frozen data day |
+| [`docs/DEMO.md`](docs/DEMO.md) | Demo script and run sheet for 2026-12-06: what is on screen, built and not built, words to use, failure playbook |
 
 ## Where the product intent comes from
 
