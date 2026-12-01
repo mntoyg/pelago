@@ -28,6 +28,13 @@ copy of `src/` in the OS temp folder (needs Node 22 or newer; no `package.json`,
 only with an explicit loopback `api=` URL, that empty, repeated or invalid dates give an error and never fall back to today,
 and that omitting `date` asks the API for its current date.
 
+`check-data-date.mjs` checks the header date chip: with a loopback `api=` in the URL it shows the DATE OF THE DATA from the
+`date` field of a normal (`ok`) API answer (never the URL parameter, and an invalid date is dropped); in every other case
+(no `api=`, a non-loopback API, an empty or failed answer) it shows today. `check-reason-sentence.mjs` checks that the spot
+sentence says plainly when chlorophyll is missing. `check-zero-size.mjs` runs the render loop against a stubbed canvas that
+throws on non-finite gradient values and checks that a hidden or 0 x 0 map neither kills the loop nor leaves a NaN camera.
+All three use the same no-network style (`node tools/api-mock/<name>.mjs`).
+
 To try the mock in a browser, set `API_BASE_URL = 'http://127.0.0.1:8010'` in `src/config.js` (local edit, do not commit it) and serve the
 site with `python -m http.server 8000`. Scenarios cover: 200 ok, 200 empty for each `status`, 304, 4xx, 500/503,
 malformed bodies, a dropped connection and a slow answer. `GET /__requests` returns the last requests the mock saw
