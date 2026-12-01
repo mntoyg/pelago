@@ -382,7 +382,7 @@ Rules of 4.3 apply (own branch, push with the remote named, quote output, mutati
 
 **AI-3 One real end-to-end run and the frozen date (Claude AIE 01, branch `feature/e2e-run`; needs the owner's yes for the downloads)**
 
-- [ ] The run of SPEC CL-4 into the local database (ingest, mask, FSI, pick), with the counts per step and the 3 to 5 picks with data ages
+- [x] The run of SPEC CL-4 into the local database (ingest, mask, FSI, pick), with the counts per step and the 3 to 5 picks with data ages (AIE 01: counts per step and the 5 picks with data ages checked from the frozen snapshot file itself, `docs/PICKS_REVIEW.md` sections 1 and 2, MEASURED 2026-12-01; the run was made by Codex and by AIE 01 on 2026-11-30)
 - [ ] The picks looked at on a map against places the owner names as off limits (naval base waters near Sattahip, port approaches, farms, artificial reefs); each pick marked fine, doubtful or wrong, with the reason
 - [ ] The chosen date frozen with `freeze.ps1` (after CX-5) and a note of why that date
 
