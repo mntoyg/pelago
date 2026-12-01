@@ -3,7 +3,8 @@ import { $, DEG } from '../utils.js';
 import { view, target, selection, runtime, reducedMotion, layers, markersInScope } from '../state.js';
 import { ALL_SPOTS } from '../data/spots.js';
 import { LAND_POLYGONS, THAILAND_OUTLINE, COUNTRY_LABELS, SEA_LABELS, STARS } from '../data/geography.js';
-import { ctx, viewport, GLOBE_CENTER_Y, FULL_CIRCLE } from './canvas.js';
+import { ctx, viewport, resize, GLOBE_CENTER_Y, FULL_CIRCLE } from './canvas.js';
+import { goalForSelection } from './camera.js';
 import { project, tracePolygon } from './projection.js';
 import { drawTiles } from './tiles.js';
 import { placePopup } from '../ui/popup.js';
@@ -18,6 +19,19 @@ let quality = 2;
 let avgFrameMs = 16, lastFrameTime = 0, lastQualityDrop = 0;
 
 export function frame(t) {
+  // A hidden or 0 x 0 map (background tab, hidden pane, a transient zero height while rotating) gives NaN sizes and the
+  // camera radius NaN, and the first createRadialGradient throws and ends the loop for good. Measure again each frame,
+  // draw nothing while the map has no size, and aim the camera afresh once it has one (no resize event is fired then).
+  if (!(viewport.w > 0 && viewport.h > 0)) {
+    resize();
+    if (viewport.w > 0 && viewport.h > 0) {
+      Object.assign(target, goalForSelection());
+      Object.assign(view, target);
+      runtime.anim = null;
+    }
+    requestAnimationFrame(frame);
+    return;
+  }
   const W = viewport.w, H = viewport.h;
   let flight = 0;   // 0..1 arc of a fly-to animation; drives the vignette and hides the popup mid-flight
 
