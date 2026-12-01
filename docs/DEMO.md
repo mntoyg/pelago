@@ -108,7 +108,7 @@ If the database was stopped since the last run its data is gone: remove the two 
 
 | Symptom | Likely cause | Do |
 | --- | --- | --- |
-| Page says "ไม่มีจุดแนะนำ — ยังไม่มีผลคำนวณของวันนี้" | the URL has no `&date=<DATE>`, so the page asked for today (the API answers `no_run`); `serve-web.ps1` prints the URL **without** the date (open task) | add `&date=<DATE>` to the URL |
+| Page says "ไม่มีจุดแนะนำ — ยังไม่มีผลคำนวณของวันนี้" | the URL has no `&date=<DATE>`, so the page asked for today (the API answers `no_run`); no matching frozen snapshot was found | check `demo-data`; when there is one snapshot, rerun `serve-web.ps1`; when there are several, pass `-Date YYYY-MM-DD` |
 | Page says it cannot read the recommendations | API not running, or the database container is gone | check `http://127.0.0.1:8000/v1/health`; restart as in 4.2 |
 | `start-db.ps1` refuses ("credential file already exists without a container") | the container was stopped earlier; its data is gone | the restart note in 4.2 |
 | `init-db.ps1` fails with "PostGIS is preinstalled outside schema extensions" | the switch was left out | run it with `-RecreatePostgisExtension` |
@@ -136,7 +136,7 @@ NOAA CoastWatch ERDDAP (sea-surface temperature MUR, VIIRS chlorophyll, ETOPO 20
 
 - **[OWNER]** frozen date; format and time of the slot; two or three local Thai testers; a fisher or someone who knows fishing to read the Thai wording; the restricted waters along the Chonburi coast that the owner knows.
 - Check the 5 spots against those restricted waters (not done).
-- Make `serve-web.ps1` print the URL with the date; show the data date in the header chip (UI-1).
+- Show the data date in the header chip (UI-1).
 - Measure the first load on a mid-range phone, 320 px layout, contrast; run once with the network cut.
 - Red-team pass by a reviewer who did not write the code.
 

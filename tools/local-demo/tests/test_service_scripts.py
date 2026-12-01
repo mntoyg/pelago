@@ -12,6 +12,71 @@ POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
 
 @unittest.skipUnless(POWERSHELL, "PowerShell is required for the local demo scripts")
 class LocalServicePlanTests(unittest.TestCase):
+    def _run_web_plan_from_unzipped_package(self, snapshot_names=(), extra_arguments=()):
+        with tempfile.TemporaryDirectory(prefix="web-unzipped-package-") as temporary:
+            project = Path(temporary) / "package"
+            script_directory = project / "tools" / "local-demo"
+            script_directory.mkdir(parents=True)
+            shutil.copy2(ROOT / "tools" / "local-demo" / "serve-web.ps1", script_directory / "serve-web.ps1")
+            shutil.copy2(ROOT / "tools" / "local-demo" / "common.ps1", script_directory / "common.ps1")
+            (project / "index.html").write_text("<!doctype html>\n", encoding="utf-8")
+            (project / "styles.css").write_text("body {}\n", encoding="utf-8")
+            (project / "src").mkdir()
+            (project / "src" / "main.js").write_text("export {};\n", encoding="utf-8")
+            (project / "demo-data").mkdir()
+            for name in snapshot_names:
+                (project / "demo-data" / name).write_text("-- fixture only\n", encoding="utf-8")
+            self.assertFalse((project / ".git").exists())
+            return subprocess.run(
+                [POWERSHELL, "-NoProfile", "-File", str(script_directory / "serve-web.ps1"),
+                 "-PlanOnly", "-RepositoryRoot", str(project), *extra_arguments],
+                cwd=project,
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+
+    def test_web_plan_uses_the_only_frozen_snapshot_date_from_clean_package(self):
+        process = self._run_web_plan_from_unzipped_package((
+            "th-chonburi-coast-2026-11-30.sql",
+            "th-chonburi-coast-not-a-date.sql",
+        ))
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertIn("URL: http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000&date=2026-11-30", process.stdout)
+
+    def test_web_plan_refuses_to_guess_between_multiple_snapshots(self):
+        process = self._run_web_plan_from_unzipped_package((
+            "th-chonburi-coast-2026-11-29.sql",
+            "th-chonburi-coast-2026-11-30.sql",
+        ))
+        self.assertNotEqual(process.returncode, 0, process.stdout)
+        self.assertIn("pass -Date", process.stderr)
+
+    def test_web_plan_without_snapshots_warns_that_api_uses_today(self):
+        process = self._run_web_plan_from_unzipped_package()
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertIn("URL: http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000", process.stdout)
+        self.assertNotIn("&date=", process.stdout)
+        self.assertIn("No frozen Chonburi snapshot was found", process.stdout)
+        self.assertIn("page will ask for today's data", process.stdout)
+
+    def test_web_plan_rejects_invalid_explicit_date(self):
+        process = self._run_web_plan_from_unzipped_package(
+            ("th-chonburi-coast-2026-11-30.sql",),
+            ("-Date", "2026-02-30"),
+        )
+        self.assertNotEqual(process.returncode, 0, process.stdout)
+        self.assertIn("valid YYYY-MM-DD date", process.stderr)
+
+    def test_web_plan_explicit_date_wins_over_multiple_snapshots(self):
+        process = self._run_web_plan_from_unzipped_package((
+            "th-chonburi-coast-2026-11-29.sql",
+            "th-chonburi-coast-2026-11-30.sql",
+        ), ("-Date", "2026-11-28"))
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertIn("URL: http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000&date=2026-11-28", process.stdout)
+
     def test_init_step_documents_postgis_extension_reset_preconditions(self):
         guide = (ROOT / "LOCAL_DEMO.md").read_text(encoding="utf-8")
         init_step = next(line for line in guide.splitlines() if line.startswith("2. Initialize schema"))
@@ -21,6 +86,17 @@ class LocalServicePlanTests(unittest.TestCase):
         self.assertIn("DROP EXTENSION postgis RESTRICT", init_step)
         self.assertIn("`RESTRICT` only", init_step)
         self.assertIn("never uses `CASCADE`", init_step)
+
+    def test_demo_guides_describe_the_printed_snapshot_url(self):
+        guide = (ROOT / "LOCAL_DEMO.md").read_text(encoding="utf-8")
+        self.assertIn("serve-web.ps1 [-Date YYYY-MM-DD]", guide)
+        self.assertIn("Open the URL printed by `serve-web.ps1`", guide)
+        self.assertIn("pass the same date used with `load-frozen.ps1`", guide)
+        self.assertNotIn("This needs the date-override change", guide)
+
+        demo = (ROOT / "docs" / "DEMO.md").read_text(encoding="utf-8")
+        self.assertNotIn("serve-web.ps1` prints the URL **without** the date", demo)
+        self.assertNotIn("Make `serve-web.ps1` print the URL with the date", demo)
 
     def test_restart_rehearsal_documents_fresh_database_restore(self):
         guide = (ROOT / "LOCAL_DEMO.md").read_text(encoding="utf-8")
