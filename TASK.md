@@ -299,7 +299,11 @@ resolve that conflict by keeping both sections).
 
 **On `feature/backend-api`**
 
-- [ ] F-32: tests for `area_sea_state` (`green`, `yellow`, `red` with the right `reason_code` for wave only, wind only and both) and for status `withheld_sea_red` and `no_eligible_cells`, on a real PostGIS with seeded rows; red when `if red_wave or red_wind:` or the `withheld_sea_red` branch is removed
+- [x] F-32: tests for `area_sea_state` (`green`, `yellow`, `red` with the right `reason_code` for wave only, wind only and both) and for status `withheld_sea_red` and `no_eligible_cells`, on a real PostGIS with seeded rows; red when `if red_wave or red_wind:` or the `withheld_sea_red` branch is removed
+  - MEASURED 2026-12-01 on feature/backend-api at d48e2fcd91afc68432d94d1b3a0986489c28398f: corrected the F-32 integration test to expect HTTP status ok for green/yellow sea-state levels, and to remove the seeded recommendation before changing the target mask row to red/ineligible (composite foreign-key requirement). No API behavior changed.
+  - VERIFIED: pytest -q -rs tests/test_api_http.py tests/test_db_roundtrip.py::test_api_reads_real_postgis_without_write_privileges with required DB env -> 27 passed in 2.71s, 0 skipped; ruff check tests/test_db_roundtrip.py -> passed; compileall and git diff --check -> passed.
+  - FULL SUITE: initial trust-auth run had 424 passed and 1 environment-only KeyError because the test expected a password key; rerun with process-local dummy credential -> 425 passed in 44.79s, 0 skipped.
+  - MUTATION: disabling the red wave/wind guard failed at the area-level sea-state assertion; disabling withheld_sea_red failed at the status assertion. api/main.py was restored byte-for-byte; SHA256 before/after 2aa2164102846ff30ea40cd0a5cfe02a4df918db2ebdb8c158b0585d8fa4ad5d.
 - [x] F-33: a test that `GET /v1/areas/{unknown}/freshness` is `404` with the problem body (541e7f8, 2026-11-30)
 - [x] F-34: say in `backend/README.md` how to run behind a host's proxy (`--proxy-headers --forwarded-allow-ips=<the proxy's address>`, never `*`), and add a test that the limiter key is the address the server reports, not a request header (541e7f8, 2026-11-30)
 - [x] F-39: write the minimum Python version (3.11, because `from datetime import UTC`) in `backend/README.md`; remove `.claude/skills/*` and the root `API.md` edits from this branch, or ask the owner (they are outside `backend/`) (541e7f8, 2026-11-30)

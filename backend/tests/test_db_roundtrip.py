@@ -6,7 +6,6 @@ Without the variable these tests are skipped; set PELAGO_REQUIRE_DB=1 to make a 
 The URL is never printed.
 """
 import os
-import re
 import secrets
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -254,10 +253,10 @@ def test_api_reads_real_postgis_without_write_privileges(db, make_area):
         assert len(str(body["spots"][0]["position"]["lat"]).partition(".")[2]) <= 4
 
         sea_state_cases = (
-            (0.4, 15, "green", "calm", "green"),
-            (1.0, 15, "yellow", "wave_caution", "yellow"),
-            (0.4, 20, "yellow", "wind_caution", "yellow"),
-            (1.0, 20, "yellow", "wave_wind_caution", "yellow"),
+            (0.4, 15, "green", "calm", "ok"),
+            (1.0, 15, "yellow", "wave_caution", "ok"),
+            (0.4, 20, "yellow", "wind_caution", "ok"),
+            (1.0, 20, "yellow", "wave_wind_caution", "ok"),
             (1.5, 15, "red", "wave_danger", "withheld_sea_red"),
             (0.4, 30, "red", "wind_danger", "withheld_sea_red"),
             (1.5, 30, "red", "wave_wind_danger", "withheld_sea_red"),
@@ -268,6 +267,12 @@ def test_api_reads_real_postgis_without_write_privileges(db, make_area):
                 "WHERE region_id = %s AND run_date = %s AND cell_id = %s",
                 (wave, wind, area.area_id, RUN, target),
             )
+            if mask_level == "red":
+                db.execute(
+                    "DELETE FROM pelago.recommendations WHERE region_id = %s AND run_date = %s "
+                    "AND boat_class = 'small' AND cell_id = %s",
+                    (area.area_id, RUN, target),
+                )
             db.execute(
                 "UPDATE pelago.cell_mask_daily SET sea_state_level = %s, sea_reason_code = %s, eligible = (%s <> 'red') "
                 "WHERE region_id = %s AND run_date = %s AND boat_class = 'small' AND cell_id = %s",
