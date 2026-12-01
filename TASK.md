@@ -248,7 +248,7 @@ pass; then the demo script.
 
 - [ ] F-20: `PoliteHttp` (and any other caller of `http_get`) works against the real allowlist: a test drives the back-test client against a faked `requests.get` and shows the request reaches the allowed host; the same test goes red when the fix is removed
 - [ ] F-21: tests for the empty-allowlist refusal, the config `hosts` validation (empty, duplicate, uppercase, bad DNS name), userinfo and non-443 port, `bad_redirect` (no `Location`) and `redirect_limit` (three hops); mutation checks M4, M7, M8 go red
-- [ ] F-22: confirm the two chlorophyll dataset ids and the host live (`.das` plus one small data request, within the request limits), quote the output, fix the fetcher if the layout differs, and record the new `config_sha256`; if `coastwatch.noaa.gov` still answers 5xx, say so and leave this box open
+- [x] F-22: confirm the two chlorophyll dataset ids and the host live (`.das` plus one small data request, within the request limits), quote the output, fix the fetcher if the layout differs, and record the new `config_sha256`; if `coastwatch.noaa.gov` still answers 5xx, say so and leave this box open REPORTED by Codex 2026-12-01 (branch `fix/backend-hygiene`, not re-measured by the PM, REVIEW-019): `.das` 200 for `noaacwNPPVIIRSchlaDaily` and `noaacwN20VIIRSchlaDaily`, one-cell CSV 200 with the `chlor_a` header, sample values `NaN` (endpoint and schema only, not fresh data); no fetcher change; area config SHA256 `669dfcd1b867d6b3b4173ba01c6e3a599afa1ad6e0e25bf016118ebfe5413607`.
 
 
 ### 4.5 Claude seats: AIE 01 and SWE 01 (assigned by the PM on the owner's request, 2026-11-27)
@@ -901,7 +901,7 @@ Findings
   60 per minute bucket, so a single client can lock out everyone, or the demo hits the limit on its own. The README shows `uvicorn ... --host 127.0.0.1` and
   says nothing about `--proxy-headers` / `--forwarded-allow-ips`. UNVERIFIED on a real host (none chosen); the local behaviour is MEASURED above. Setting
   `--forwarded-allow-ips='*'` would let anyone spoof their key, so the README must say to name the proxy.
-- **F-35 [Low, UNVERIFIED]** Each query opens a new connection with `options=-c default_transaction_read_only=on`. A pooled Supabase endpoint may reject start-up
+- **F-35 [Low, UNVERIFIED]** Each query opens a new connection with `options=-c default_transaction_read_only=on`. A pooled Supabase endpoint may reject start-up **Update 2026-12-01 (REVIEW-019, `main`):** mitigated in code: `PostgresRepository._query` now runs `SET TRANSACTION READ ONLY` as the first statement of each query transaction and no longer sends the startup option; MEASURED on a real PostGIS that an admin role still cannot write through `_query` (`ReadOnlySqlTransaction`), identical to the old form, and 3 mutations of the change are RED. A real transaction pooler is still UNVERIFIED.
   options, and `/spots` opens about five connections per request (READ: one for verification, four in `spots_bundle`). Not testable here (no Supabase project); test it on the real project before the demo.
 - **F-40 [Info] What the front end must handle.** `area_sea_state` is the worst cell of the area, so a response can say `status: ok` with spots and `area_sea_state.level: red`.
   That matches the contract (4.4, "shown before any spot") but FE-1 must show the area state first.
@@ -952,10 +952,10 @@ port check go red, and the redirect-hop check is an equivalent mutant (REVIEW-00
 `feature/backend-api` 368 passed without a database where the API tests can run, both equal REVIEW-010 and REVIEW-011.
 Overlapping findings: this chat's proxy-keyed rate limit equals F-34, its per-query connection note equals F-35. Two points are **new**:
 
-- **F-41 [Low] CORS defaults to localhost only.** `backend/api/main.py:413`: a deployed front end is refused until `CORS_ALLOW_ORIGINS` names
+- **F-41 [Low] CORS defaults to localhost only.** `backend/api/main.py:413`: a deployed front end is refused until `CORS_ALLOW_ORIGINS` names **Update 2026-12-01 (REVIEW-019):** documented in `API.md` and `backend/README.md` (set `CORS_ALLOW_ORIGINS` to the exact deployed origin); the text matches `api/main.py`. The deployed value itself is still the owner's.
   its origin. The front end then sees a network error and, by decision D9, falls back to the labelled demo path, so the failure is silent. Fix: add
   `CORS_ALLOW_ORIGINS` to the deployment checklist and to `API.md`; READ, not run.
-- **F-42 [Low, UNVERIFIED] The daily job has no lock.** `backend/jobs/run_daily.py` has no advisory lock, so two scheduler runs for one area and date
+- **F-42 [Low, UNVERIFIED] The daily job has no lock.** `backend/jobs/run_daily.py` has no advisory lock, so two scheduler runs for one area and date **Update 2026-12-01 (REVIEW-019): CLOSED, not reproduced.** The ingest lock is a session-level advisory lock held by the one connection the daily CLI uses for the whole run; a second runner fails at ingest (`ingest_failed`), writes no job row and builds no fetcher. MEASURED on a real PostGIS with `backend/tests/test_jobs_lock_db.py` (PM-written, 3 tests) and 2 mutations RED.
   can overlap. The single compute transaction and the idempotence test make a wrong result unlikely. A test that starts two runs at once would
   settle it. Add it to 4.6 under `feature/daily-job`.
 

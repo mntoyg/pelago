@@ -23,10 +23,10 @@ class PostgresRepository:
             with psycopg.connect(
                 self._database_url,
                 connect_timeout=3,
-                options="-c default_transaction_read_only=on",
                 row_factory=dict_row,
             ) as conn:
                 with conn.cursor() as cur:
+                    cur.execute("SET TRANSACTION READ ONLY")
                     cur.execute(query, params)
                     return list(cur.fetchall()) if cur.description else []
         except (psycopg.OperationalError, psycopg.InterfaceError) as exc:

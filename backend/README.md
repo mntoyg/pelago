@@ -354,10 +354,16 @@ $env:CORS_ALLOW_ORIGINS = 'http://localhost:8000,http://127.0.0.1:8000'
 .venv/Scripts/uvicorn.exe api.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-`DATABASE_URL` must belong to a read-only database role. The application also sets each connection transaction to
-read-only. Uvicorn access logging is disabled; do not enable it for this prototype. API docs and OpenAPI routes are
-disabled. Run the unit and PostGIS integration tests with `.venv/Scripts/python.exe -m pytest -q`; integration tests
-require `PELAGO_TEST_ADMIN_URL` for a disposable PostGIS server and `PELAGO_REQUIRE_DB=1` to fail instead of skip.
+`DATABASE_URL` must belong to a read-only database role. The application sets `SET TRANSACTION READ ONLY` as the first
+statement in each query transaction. This keeps the read-only guard transaction-local for transaction poolers, which
+do not preserve session state between transactions. Uvicorn access logging is disabled; do not enable it for this
+prototype. API docs and OpenAPI routes are disabled. Run the unit and PostGIS integration tests with
+`.venv/Scripts/python.exe -m pytest -q`; integration tests require `PELAGO_TEST_ADMIN_URL` for a disposable PostGIS
+server and `PELAGO_REQUIRE_DB=1` to fail instead of skip.
+
+Before deployment, set `CORS_ALLOW_ORIGINS` to the exact browser origin of the deployed front end (scheme and host,
+plus a non-default port if used; no path). Its default only allows the two localhost origins shown above. If the
+deployed origin is missing, the browser blocks API responses and the front end may show its labelled demo fallback.
 
 When running behind a reverse proxy, enable proxy headers and trust only the proxy's address, for example
 `--proxy-headers --forwarded-allow-ips=<proxy-address>`. Never use `--forwarded-allow-ips=*`: clients could spoof
