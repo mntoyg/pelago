@@ -391,64 +391,8 @@ Rules of 4.3 apply (own branch, push with the remote named, quote output, mutati
 - [ ] A short list of ports and piers for the area with coordinates, **each with a named source the owner approved; no coordinate is invented**
 - [ ] The API returns the nearest port and the distance in nautical miles per spot (contract change: additive, documented in `backend/API_CONTRACT.md` and `API.md`), with a test and a mutation check
 
-### 4.9 PM handoff, end of 2026-11-30 (Pelago PM 02 to the next PM turn on 2026-12-01)
-
-State, MEASURED 2026-11-30 evening: `origin/main` = `4ce0466` (REVIEW-016 recorded). No branch `feature/local-demo` (Codex, CX-5) and no branch
-`feature/e2e-run` (AIE 01, AI-3) exists on `origin`; the `e2e-run` worktree is still at `2e425d6` with no new work. SWE 01 and AIE 01 are idle.
-Nothing has been run live end to end. This session read only: no review, no merge, no push, no download, no message to another chat.
-
-Claude meter at the end of the session: weekly 40% (ceiling for day 3 is 42%), 5-hour 10%. Owner told the PM to stop for today.
-
-**Waiting for the owner (nothing starts without these):**
-
-| # | Owner action | Unblocks |
-| --- | --- | --- |
-| 1 | Explicit yes for AIE 01's downloads: Marine Regions EEZ (~1 MB), NOAA ERDDAP (under 40 small requests), Open-Meteo (a few requests) | AI-3, the first real Chonburi picks |
-| 2 | Tell Codex to start CX-5 (`tools/local-demo/`, `LOCAL_DEMO.md`); the PM cannot message Codex | the local demo kit and the zip |
-| 3 | Format and time of the 2026-12-06 submission (live, video or pitch); open question 1 | the demo script |
-| 4 | 2 or 3 local Thai testers, one person who knows fishing to read the Thai wording, and the restricted waters the owner knows on the Chonburi coast | SPEC 10.1 items 4 and 5, finding F-47 |
-| 5 | Questions 13 (front weight; PM default keep 0.20) and 3 (trial label; PM default show spots with the label) | final wording and config |
-| 6 | Which PM chat is authoritative: a second PM chat reviewed the same branches on 2026-11-29 from another machine; the review log needs one writer | the numbering of REVIEW-017 onward |
-
-**Housekeeping the owner may need to do (UNVERIFIED that these still run):** a PostGIS container `pelago_pm_pg` on 127.0.0.1:55433 and python servers on
-127.0.0.1 ports 8101 to 8108, 8010 to 8015 and 8301 left by the previous PM; stop them with `cleanup_db_1130.ps1` (in the previous PM's scratchpad) and `Stop-Process`.
-The main checkout `D:\Hackathon\CodeAgis 2026\Project` is on `main` = `ab90cfc` with uncommitted `.gitignore`, `ARCHITECTURE.md` and an untracked `PROGRESS.md`
-that are not the PM's; they were not touched. This worktree (`merge-prep-1130`) has its own new `PROGRESS.md`, uncommitted; the two must be merged by hand.
-
-**Next PM turn, in order (the meter allows little on 2026-12-01, so batch work and read first):**
-
-1. Read the meter. Ask the owner the six questions above if still open; send AI-3 to AIE 01 only after the yes of item 1.
-2. When `feature/local-demo` or `feature/e2e-run` appears: review by reproduction (skill `review-branch-by-reproduction`), record REVIEW-017 and findings from F-48.
-3. Update `ARCHITECTURE.md` Part B (still says there is no backend and no legal filter), `PRD.md` and `API.md` with each merge.
-4. Start the red-team pass with a fresh reviewer seat after the real run exists; give it SPEC CL-7 and the two items the previous PM wrote itself and nobody else reviewed (F-43, `backend/tests/test_db_roundtrip.py`; decision 15 (b)).
-5. Write `DEMO.md` (the loop as built, the loop not built: C5 and C10 and tuning, the trial label, the data date, "local run, not a deployment"); one rehearsal with a timer and the network cut.
-
-Known risks kept visible: legal layers incomplete (area stays "trial"); FSI untuned and never checked against catches; no catch log (C10) and no morning message (C5);
-one source each for SST, depth and wave/wind; no alert on stale data; one area; Thai wording written by AI without a native review (F-47, Medium, open); picks near
-restricted waters (naval base waters near Sattahip, port approaches, fish farms, artificial reefs) unchecked; NOAA answered 502 for hours on 2026-11-28, hence the frozen demo date.
-
-### 4.10 Work seen on 2026-12-01 morning (PM 02, READ from `git log` and `git diff --stat` only; NOT reviewed, NOT reproduced)
-
-Meter at the start: Claude weekly 40% (ceiling for day 4 is 56%), 5-hour 2%. `origin/main` moved from `4ce0466` to `8bba7f8` ("Fix F-48 confidence reason text", author
-"Light triad", 2026-11-30 20:46, 5 files, `src/` and `tools/api-mock/check-confidence-reasons.mjs`); no review number was written for it by this PM. A Codex PM wrote an
-uncommitted frontend-stack note into the TASK.md of the main checkout (see below), so TASK.md now has two writers until the owner names one.
-
-| Branch | Tip | Claim in its log | State for the PM |
-| --- | --- | --- | --- |
-| `feature/local-demo` (Codex, CX-5) | `0b68d4c` | `tools/local-demo/` scripts (start-db, init-db, run-day, freeze, load-frozen, start-api, serve-web, stop-api, package, cleanup-web), `LOCAL_DEMO.md`, a skill, 8 test files; 25 files, +2034 lines | **to review** (review-branch-by-reproduction; the 15-minute clean-folder acceptance of 4.8 is mine to run) |
-| `feature/backend-api` (Codex) | `9b92836` | F-32 sea-state test expectations, transaction-local read-only API queries, a pooler test, F-35 and F-41 release status; 8 files | **to review**; touches `backend/api/repository.py` and `backend/tests/test_db_roundtrip.py` (F-43) |
-| `feature/daily-job` (Codex) | `e8cb4e3` | records the overlap review and F-42 status; 3 files, docs only | **to review** |
-| `fix/backend-hygiene` (Codex) | `eace902` | records the NOAA chlorophyll endpoint verification; 1 file | **to review** |
-| `fix/f48-confidence-reasons` | `287d9d6` | already on `main` as `8bba7f8` | review after the fact |
-| `feature/e2e-run` (AIE 01) | none on origin | AI-3 not started; waits for the owner's yes for the downloads | owner action 1 of 4.9 |
-
-Local AI (`.ai/delegate.py` exists in the main checkout): no output of it is visible in the repository or the logs, so nothing from it is counted. Its output is a draft, never evidence.
-
-Frontend stack question (owner, 2026-12-01: "should we select a front-end framework so it works on mobile and on a computer"): **PM 02 recommendation, not a decision:** keep the
-current static, no-build, vanilla ES-module front end until after 2026-12-06. A framework does not by itself give mobile and desktop support (that comes from responsive CSS, the 320 px
-and touch checks of SPEC L4 and L5, and tests) and a migration of about 25 modules in five days would rebuild the part that is already reviewed (REVIEW-014, REVIEW-016) and re-open
-`check-d9.mjs`. The real mobile risk is the load of about 25 modules, a canvas globe and map tiles on a weak connection: measure it first (SPEC L4); a bundler without a framework is
-the cheapest fix if the measurement is bad. Status: **OPEN, owner decides.** The Codex PM note in the main checkout's TASK.md reaches the same recommendation.
+### 4.9 and 4.10 (handoff notes of 2026-11-30 and 2026-12-01 morning): removed as stale
+Superseded by 4.11 below, `docs/DEMO.md` (sections 2, 3, 6, 9) and the review log in section 7; the old text is in git history before this change.
 
 ### 4.11 Work list for Tuesday 2026-12-01 and the days to the demo (PM 02, written 2026-12-01 ~10:00 Thai)
 
@@ -471,7 +415,7 @@ State: `origin/main` = `c90869f` (local demo kit, date override, F-35/F-41/F-42 
 
 | Seat | Task | Done when |
 | --- | --- | --- |
-| Codex | `serve-web.ps1` prints and opens the URL **with** `&date=<frozen date>` (without it the page is empty, A1 in `docs/DEMO.md`); a test and a mutation | the printed URL shows 5 spots from a clean folder |
+| Codex | `serve-web.ps1` prints the URL with the frozen date (`-Date`, or the only snapshot) | DONE on `feature/demo-dated-url` `4e8b1ab`, REVIEW-021 APPROVE; merge pending the owner |
 | Codex | rebase or recut any branch still based on the old `main` (F-58); no more `HANDOFF.md` in commits | next push starts from `c90869f` |
 | Claude SWE 01 | UI-1: the header date chip shows the data date when `date=` is used; the spot card line "คลอโรฟิลล์อายุ ไม่ทราบอายุ" for a missing value; keep `check-d9.mjs`, `check-local-date.mjs`, `check-confidence-reasons.mjs` green | PM re-runs the three checks and looks at the page |
 | Claude SWE 01 | measure the first load and CPU on a mid-range phone over throttled data, and 320 px and contrast (SPEC L4, L5); report numbers, fix only the worst | a short note with numbers |
@@ -1421,3 +1365,10 @@ Observations (no action needed before the demo):
 - The first live run against the real API with the dated URL is still ahead: expect the chip to read "30 พ.ย. 2569" and the 5 spots as before.
 
 `QA: 0 findings (C/H/M/L = 0/0/0/0), 2 observations - 5 of 8 chip/wording/render mutations RED, 3 GREEN (the redundant non-ok guards, each alone and both together; see O-1) - not tested: the real page against the live API, a real phone, imagery bytes, the mobile numbers (REPORTED)`
+
+### REVIEW-021 — Codex: `feature/demo-dated-url` `4e8b1ab` and `test/f59-red-guard` `28110b2`, 2026-12-01 (PM 02)
+**VERDICT: APPROVE both** (no finding above Low). Both are 1 commit on `8775ff6`, 5 behind `main` (docs only); trial merges: code clean, `PROGRESS.md`/`TASK.md` conflicts only.
+- Dated URL (A1): `serve-web.ps1` prints the URL with `-Date` (validated), else the only `demo-data/th-chonburi-coast-YYYY-MM-DD.sql` date; two snapshots refuse, none prints a notice; docs updated. MEASURED: `tools/local-demo` suite 46 OK (Git `tar` first in PATH); 4 mutations RED for the named test (refusal removed, `-Date` not validated, date never added, name pattern loosened). Not yet seen: the printed URL opened in the real page (PM acceptance).
+- F-59 closed: `backend/tests/test_api_filter.py` (red row rejected, yellow kept); MEASURED 2 passed; removing the red guard in `api/main.py` goes RED (red case) with yellow still passing.
+- Codex's independent read of my `test_jobs_lock_db.py` (F-60 [LOW], REPORTED, on local `fix/f42-require-db`, not pushed): under `PELAGO_REQUIRE_DB=1` without a DSN my three tests skip silently instead of failing. Accepted as a defect of my file; fix when pushed.
+`QA: 1 finding (C/H/M/L = 0/0/0/1, F-60) - 5 mutations RED - not tested: the dated URL in the real page, a PostGIS run of the F-42 cases Codex suggests (other run date, lock inside a transaction)`
