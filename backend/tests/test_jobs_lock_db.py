@@ -3,6 +3,7 @@
 Needs PELAGO_TEST_ADMIN_URL of a THROWAWAY PostGIS (same rules as test_db_roundtrip.py). No network: the ingest sources are
 replaced by a factory that fails the test if it is ever called, so removing the lock cannot reach a real source.
 """
+import os
 from datetime import date
 
 import psycopg
@@ -11,9 +12,13 @@ import pytest
 from ingest.db import Writer
 from ingest.pipeline import run_ingest
 from jobs.run_daily import run_daily
+from tests.db_test_gate import should_skip_missing_db
 from tests.test_db_roundtrip import ADMIN, db  # noqa: F401 - pytest fixture
 
-pytestmark = pytest.mark.skipif(not ADMIN, reason="PELAGO_TEST_ADMIN_URL not set")
+pytestmark = pytest.mark.skipif(
+    should_skip_missing_db(ADMIN, os.environ.get("PELAGO_REQUIRE_DB")),
+    reason="PELAGO_TEST_ADMIN_URL not set",
+)
 RUN = date(2026, 11, 28)
 
 

@@ -416,7 +416,7 @@ State at the end of 2026-12-01: `origin/main` = `cf3f3d0` holds the local demo k
 | Seat | Task | Done when |
 | --- | --- | --- |
 | Codex | `serve-web.ps1` prints the URL with the frozen date (`-Date`, or the only snapshot) | DONE, merged (REVIEW-021); open the printed URL in the real page |
-| Codex | recut branches from the current `main` (F-58); no `HANDOFF.md` in commits; push `fix/f42-require-db` after the owner's yes (F-60) | `fix/f42-require-db` still local |
+| Codex | F-60 strict DB-test gate, on a branch from current `origin/main`; no `HANDOFF.md` in commits | `fix/f60-require-db` (`04a792f`): 7 no-database gate tests pass; 3 mutations RED (strict helper, gate wiring, unconditional skip); BE 01 targeted review found no remaining findings; owner approved stage/commit/push 2026-12-03; actual DB-module collection/PostGIS not run because `psycopg` and the DSN are unavailable |
 | Claude SWE 01 | UI-1 (data-date chip), the chlorophyll-missing sentence, the `globe.js` zero-size guard | DONE, merged (REVIEW-020); sentence waits for the native reader (F-47) |
 | Claude SWE 01 | first load, 320 px, contrast, tap targets (SPEC L4, L5) | REPORTED: 31 requests, 171 kB local (imagery not measured), contrast 12.4:1 and 11.1:1, tap targets under 44 px (Low); a real phone is the owner's |
 | Claude AIE 01 | AI-3 without downloads: run record checked from the snapshot, picks worksheet, frozen-date options | DONE, merged (REVIEW-022); the owner fills section 2D of `docs/PICKS_REVIEW.md` |
