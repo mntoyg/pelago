@@ -1,6 +1,6 @@
 # TASK.md — Pelago Asia work board
 
-Owned by the PM seat. Rules for everyone are in [`AGENTS.md`](AGENTS.md). Last updated: **2026-12-01, end of day** (REVIEW-017 to REVIEW-022 recorded; `origin/main` = `cf3f3d0`; handoff notes 4.9 and 4.10 removed as stale; keep this file from growing: edit lines in place).
+Owned by the PM seat. Rules for everyone are in [`AGENTS.md`](AGENTS.md). Last updated: **2026-12-03** (docs reconciled to `origin/main` `04a792f`; older review records below remain historical; keep this file from growing: edit lines in place).
 Items marked **PROPOSED** are the PM's suggestions and are not agreed scope until the owner says so.
 
 ## 1. Snapshot
@@ -396,7 +396,7 @@ Superseded by 4.11 below, `docs/DEMO.md` (sections 2, 3, 6, 9) and the review lo
 
 ### 4.11 Work list for Tuesday 2026-12-01 and the days to the demo (PM 02, written 2026-12-01 ~10:00 Thai)
 
-State at the end of 2026-12-01: `origin/main` = `cf3f3d0` holds the local demo kit, the dated-URL print, the date override, the UI polish (data-date chip, chlorophyll wording, render-loop guard), the F-59 test, the F-35/F-41/F-42 follow-ups, `docs/DEMO.md` and `docs/PICKS_REVIEW.md`. **Not on `main`:** Codex's local `fix/f42-require-db` (F-60). **Not yet seen:** the printed dated URL in the real page (third acceptance run, the owner starts the kit). Demo: **Sunday 2026-12-06**, a local run of a frozen date; full problem list in `docs/DEMO.md` (sections 2, 3, 6, 9) and SPEC 10.2 and 10.3. Claude weekly meter 50% (ceiling 56% on day 4); the 5-hour window was near its limit and resets at 13:00 Thai. No use of a local model (Ollama) is recorded for today (Codex's last probe, 2026-11-30, failed with `fetch failed`); the owner's own aider use is not visible to the PM.
+State reconciled 2026-12-03: `origin/main` = `04a792f` includes the local demo kit and date override, UI polish, F-59 test, F-35/F-41/F-42 follow-ups, `docs/DEMO.md` and `docs/PICKS_REVIEW.md`. Codex's local `fix/f42-require-db` (F-60) is not part of this snapshot. The read-only API, daily runner and local demo can run locally; no public deployment or scheduler is configured. The frozen demo is **Sunday 2026-12-06**, using the selected frozen date. Current owner decisions and open work are listed below; prior acceptance evidence and review findings remain in the dated log. A real page test with the printed URL and a clean-folder acceptance are recorded in the review history, not re-run in this documentation change.
 
 **Owner decisions needed today** (nothing below the line moves without them)
 
@@ -421,7 +421,7 @@ State at the end of 2026-12-01: `origin/main` = `cf3f3d0` holds the local demo k
 | Claude SWE 01 | first load, 320 px, contrast, tap targets (SPEC L4, L5) | REPORTED: 31 requests, 171 kB local (imagery not measured), contrast 12.4:1 and 11.1:1, tap targets under 44 px (Low); a real phone is the owner's |
 | Claude AIE 01 | AI-3 without downloads: run record checked from the snapshot, picks worksheet, frozen-date options | DONE, merged (REVIEW-022); the owner fills section 2D of `docs/PICKS_REVIEW.md` |
 | Claude AIE 01 | AI-4 (ports and piers) | WAITING: the owner names one source (the owner's or a local fisher's list, checked against OpenStreetMap, is proposed); no coordinate before that |
-| PM | `ARCHITECTURE.md` Part B, `PRD.md`, `API.md` brought up to date with what was merged | NOT DONE (first task of 2026-12-02) |
+| PM | `ARCHITECTURE.md` Part B, `PRD.md`, `API.md` brought up to date with what was merged | DONE in `docs/current-architecture` (2026-12-03); review/commit pending |
 | PM | open the red-team reviewer seat (a fresh chat) with SPEC CL-7, F-43, decision 15 (b), the F-42 test | NOT DONE; start Wed 12-02 |
 
 **Then**

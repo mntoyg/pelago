@@ -409,46 +409,71 @@ user), commercial data (route B only), volunteer incentives and travel, and nati
 
 ## B1. What it is
 
-A static, no-build web prototype: a Thai-language satellite globe with a fish-suitability index and small fisher tools.
-It is a **front-end demo of the idea**, not an implementation of Part A. There is no backend, no database, no chat
-integration, no scheduler, no legal/no-go filtering, and no AI model. Spot positions, the starting FSI values (until
-live data replaces them) and the catch-journal rows are demo data, and the UI says so.
+Pelago has a static, no-build Thai front end and a local Python/PostGIS backend for one configured area,
+`th-chonburi-coast`. The API and daily runner can run locally; no public database, API deployment, scheduler,
+authentication, alert channel or uptime service is configured.
+
+FSI v1 is deterministic and uses untuned, config-driven weights. It is not a trained model and does not estimate
+catch probability. There are no verified catch logs, no catch-log service and no production fish-identification model.
+The fish-ID screen remains an explicitly labelled mock-up.
+
+`backend/README.md`, `backend/API_CONTRACT.md` and `API.md` describe commands and interfaces. This section is the
+current component map; the Thai reference documents remain summarized in Part A.
 
 ```
-Browser (static files served as-is by Vercel)
-  index.html + styles.css + src/*.js (ES modules)
-    |-- map/       canvas globe: projection, tiles, camera, input, render loop
-    |-- ui/        sidebar, popup, 12 workspace screens
-    |-- data/      DEMO countries -> provinces -> spots, coastlines
-    |-- services/  the only code that talks to the outside world
-    |       |-- NOAA ERDDAP   (SST, chlorophyll, depth)     -> FSI v1 computed in the browser
-    |       |-- Open-Meteo    (7-day wave, wind)
-    |       |-- localStorage  (price reports and pins only)
-    |       `-- GPS / speech synthesis
-    `-- tiles: NASA GIBS and Esri imagery (display only)
+Manual host command (not scheduled)
+  backend/jobs/run_daily.py
+    ingest sources -> PostGIS grid_daily
+    compute mask -> fsi_daily -> recommendations
+                                      |
+Browser (static ES modules)          | local read-only connection
+  browser-only demo OR                v
+  explicit loopback API URL -> backend/api (FastAPI)
+                                health / areas / spots / freshness
 ```
 
 File-by-file map: see "Project structure" in [`README.md`](README.md). Behavior checks and conventions: `AGENTS.md`.
 
-## B2. Data flow in the prototype
+## B2. Data flow
 
-1. `src/main.js` starts the app, exposes inline-handler functions on `window`, and starts the render loop.
-2. `src/data/spots.js` provides the demo spot list. When a spot is shown, `fetchSpotSignal(spot)`
-   (`src/services/marine-data.js`) asks NOAA ERDDAP for SST (`jplMURSST41`), chlorophyll (`nesdisVHNchlaDaily`) and depth
-   (`ETOPO_2022_v1_15s`) at the spot's point, adds a computed moon phase, and `computeFsi` turns them into an FSI score
-   that overwrites the demo value. Each source's success or failure goes to `sourceStatus`, shown on the data screen.
-3. `src/services/weather.js` fetches a 7-day wave and wind forecast from Open-Meteo for one demo point and feeds the
-   sea-status and go/no-go screens; when it fails, screens fall back to labelled sample values.
-4. User-entered price reports (`pr`) and pins (`pins`) are kept in the browser (`src/services/device.js`,
-   `localStorage`). The catch-journal screen shows static sample rows; nothing a user enters there is saved.
-5. Everything refreshes every 30 minutes (`REFRESH_INTERVAL_MS`).
+1. `backend/config/areas/th-chonburi-coast.json` defines the area, source chain, age thresholds, scoring parameters,
+   boat classes and incomplete-legal policy.
+2. `backend/jobs/run_daily.py` runs ingest and then the compute pipeline. Ingest retrieves SST, chlorophyll, depth and
+   wave/wind through fetcher interfaces and stores per-cell values, source metadata and job records in PostGIS. The
+   local runner is a command; this repository does not configure a scheduler.
+3. `backend/compute/pipeline.py` runs mask, FSI and pick. The mask uses the committed Natural Earth land layer and
+   build-time Marine Regions EEZ layer. FSI v1 stores per-cell scores, sub-scores and confidence. Pick stores up to
+   five spaced cells that satisfy configured eligibility and sea-state checks.
+4. `backend/api/main.py` serves read-only health, area, spots and freshness routes. API database queries run read-only.
+   The API has no authentication and is not deployed publicly.
+5. The front end defaults to the browser-only path. A local API can be selected by an explicit loopback `api=` URL;
+   the optional `date=` override is accepted only with that loopback URL. Under D9, only a network error or 5xx uses
+   the visibly labelled demo fallback; a 200 response never does. The data-date chip reports the selected snapshot
+   date in local demo mode.
+6. Pins and price reports stay in browser localStorage. The journal shows static sample rows and saves nothing.
+   Recommendation rows and source records are backend data; they are not user catch logs.
 
-Where a backend would plug in (each file says so in its header): `src/data/spots.js` (spot list and FSI),
-`src/services/marine-data.js` (`fetchSpotSignal`), `src/services/weather.js` (`loadWeekForecast`).
+## B3. Current scope and limits
 
-## B3. Prototype vs. target — gap analysis
+| Area | Current implementation | Remaining limit |
+| --- | --- | --- |
+| Ingest and storage | Per-area daily ingest code stores gridded source values and job records in PostGIS. | One configured area; no scheduler, operations monitoring or configured second source for every variable. |
+| Legal and safety filters | Land, EEZ buffer, configured boat class, forecast and sea-state rules feed mask eligibility and the pick step. | Disputed, protected, closed-season and boat-zone layers are incomplete. The API labels the area trial; outputs are not legal clearance or a go-ahead. |
+| FSI | Rule-based v1 stores score, sub-scores, confidence and reason codes. | Parameters are untuned; moon/season inputs are placeholders where documented. No learned model or accuracy claim. |
+| Recommendations | Pick step stores up to five eligible, spaced cells; the API rechecks read-boundary invariants. | A coordinate is a grid cell, not a named fishing place or verified fish location. |
+| API | Local read-only FastAPI routes expose health, areas, spots and freshness. | No public host, authentication, production rate-limit coordination or uptime promise. Reserved cells/outlook routes are not built. |
+| Front end | Static page can run browser-only or read the local API and show D9 fallback states. | No deployed API integration; local snapshot dates do not make live data. |
+| User and AI data | Pin and price lists remain local; the fish-ID screen is a mock. | No catch-log collection, verified trip dataset, trained fish-location model or production fish-ID model. |
+| Forecast and alerts | Wave/wind values are ingested and filtered against configured thresholds. | No official-warning feed or external alert channel. |
 
-Observed from the code on `main` (checked 2026-11-26) against Part A.
+The incomplete legal layers matter: “trial” does not mean that every local restriction is represented. The five frozen
+spots have not been cleared against all restricted waters known to local fishers. Never present the list as legal
+permission, safety advice or proof that fish are present.
+
+## B4. Historical prototype-to-target gap analysis
+
+The table below records the browser prototype as observed on 2026-11-26, before the backend, mask, pick and API were
+merged. Read it as a historical comparison, not as the current implementation status.
 
 | Target (Part A) | In the prototype | Gap / note |
 | --- | --- | --- |
@@ -477,19 +502,10 @@ Reading this table: the prototype is useful as the **user interface and interact
 screens, and as a worked example of FSI v1 and the fuel formula; it must not be shown as a working recommendation
 service. Anything that decides "go / don't go" must keep showing its inputs and limits (`AGENTS.md`, section 6).
 
-## B4. Suggested next steps for backend and AI
+## B5. Next backend and AI work
 
-These follow Part A's phases; they are proposals for the owner, tracked in [`TASK.md`](TASK.md).
-
-1. **Phase 0 core (backend):** a Python ingest job for SST, chlorophyll, depth and waves/wind into a 0.05° grid with
-   data age and fallback; legal layers for Thailand (EEZ with buffer, closed seasons) and the "no spot in a forbidden
-   zone" test. Start with the free sources that need no account (NOAA ERDDAP, ECMWF Open Data, GEBCO).
-2. **FSI v1 server-side (backend + AI):** move `computeFsi` out of the browser, add the front factor, per-species
-   parameters, confidence levels, and keep the sub-scores for explanation. Keep the same output shape the front end
-   already consumes (`{ sst, sstT, chl, chlT, depth, moon }` and `spot.fsi`) so the UI does not change.
-3. **Back-test harness (AI):** compute FSI for the past 1–2 years and compare with fishing activity (internal only,
-   Global Fishing Watch licence); report hit rate the way G defines it.
-4. **Catch-log schema (backend):** `trips`, `catches`, `recommendations`, `species` tables per S p.3–4, so v2 can be
-   trained once about 300 verified trips exist.
-5. **Fish-ID (AI):** start with the 20–30 most common species of one area; target at least 85% top-1 on those, answer
-   "not sure" under a confidence threshold (S p.10–11).
+The authoritative work list is `TASK.md` and `SPEC.md`. On 2026-12-03 the immediate gates are independent red-team
+findings, local demo checks and frozen-date/attribution review. Backend follow-ups include the F-60 strict database-test
+gate and F-42 PostGIS cases; the latter need a disposable database. AI-4 port coordinates wait for an owner-approved
+source. CL-5 must distinguish measurable pipeline health from product numbers that cannot be measured without catch
+logs. Any learned model remains deferred until verified catch data exist.

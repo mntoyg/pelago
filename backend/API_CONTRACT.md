@@ -1,7 +1,8 @@
 # Pelago Asia backend: API contract `/v1`
 
-**Status: DRAFT for owner review. Design only.** Nothing described here is implemented, deployed or tested. Written
-2026-11-26 on branch `feature/backend-contract` for the one-week slice in `TASK.md` section 4.1.
+**Status: current contract for the local read-only API; not publicly deployed.** Routes marked “yes” in Section 1 are implemented in
+`backend/api/`; reserved routes remain unbuilt. Request/response examples are illustrative, not live data. Reconciled 2026-12-03 against
+`origin/main` `04a792f`.
 
 Related: [`../ARCHITECTURE.md`](../ARCHITECTURE.md) (target design; cited below as A2, A4, A5, A7, A9),
 [`db/schema.sql`](db/schema.sql) (draft schema), [`README.md`](README.md) (service layout, configuration, decisions
@@ -503,7 +504,7 @@ async function fetchSpotSignal(spot) {            // replaces the three NOAA req
 ```
 
 **Safety rule for the fallback.** Plan item 6 says the front end "falls back to today's in-browser path" when the API
-is unreachable. That path has **no legal filter, no land mask and no sea-state filter** (ARCHITECTURE.md B3). The
+is unreachable. That historical browser-only path has **no legal filter, no land mask and no sea-state filter** (ARCHITECTURE.md B4). The
 front end may fall back only on a network error or a `5xx`, never on a `200` (including `no_eligible_cells` or
 `withheld_sea_red`), and anything shown from the fallback must say "demo, not filtered, not a recommendation". See R1.
 
@@ -598,11 +599,13 @@ creates the precondition.
 | D8 | Rounding: `fsi` is an integer in the API (the UI shows an integer), stored as real. | integer out, real in the table | back-testing keeps full precision |
 | D9 | `depth` has no `observed_at` (static grid). | `null`, `source_id` is the evidence | its `age_days` is always `null`, never a false 0 |
 
-### Risks and findings (not fixed here; this is design only)
+### Historical risks and findings (initial design review, 2026-11-26)
+
+These notes describe the initial contract review, not the current status of every item. Check the dated review log in `TASK.md` before treating a finding as open.
 
 | ID | Severity | Finding | Evidence | Actor / precondition |
 | --- | --- | --- | --- | --- |
-| R1 | **Medium** | Plan item 6 makes the front end fall back to the in-browser path when the API fails. That path has no land, EEZ or sea-state filter (B3), so during an outage the UI would show unfiltered "spots" while the API's whole purpose is that filter. | REPORTED from `TASK.md` 4.1 item 6 and B3; code read, not run | needs an API outage or misconfigured URL; any visitor sees it. Mitigation in section 8 (fallback only on network/5xx, labelled "demo, not filtered") |
+| R1 | **Medium** | Plan item 6 makes the front end fall back to the in-browser path when the API fails. That path has no land, EEZ or sea-state filter (B4), so during an outage the UI would show unfiltered "spots" while the API's whole purpose is that filter. | REPORTED from `TASK.md` 4.1 item 6 and B4; code read, not run | needs an API outage or misconfigured URL; any visitor sees it. Mitigation in section 8 (fallback only on network/5xx, labelled "demo, not filtered") |
 | R2 | Medium | The prototype scores a cell with no SST (it sets the SST score to 0 and zero weight, the other factors still produce a number: `computeFsi` in `src/services/marine-data.js:31-56`). The spec says no score. Moving to the server changes visible behaviour: some demo spots will lose their FSI. | code read, not run (READ 2026-11-26) | normal use when ERDDAP returns no SST |
 | R3 | Low | The spacing rule "at least 5 km apart" (G p.9) does nothing on a 0.05 degree grid: neighbouring cell centres are 5.56 km apart in latitude and 5.43 km in longitude at 12.5 degrees north (0.05 x 111.32 x cos 12.5 degrees), so the top 5 may be five adjacent cells. | MEASURED 2026-11-26 by arithmetic, not from data | design; use `min_spacing_km` of 10-15 or a minimum cell gap (owner choice, config) |
 | R4 | Low (caught) | Computing the cell id with floating point is wrong on cell edges: `(12.3 + 90) / 0.05 = 2045.9999999999998`; 170 of 3000 latitudes (0.00 to 29.99 step 0.01) landed in the wrong row. The scheme in the schema uses integer 1e-4 degree arithmetic and has test vectors. | MEASURED 2026-11-26, Python 3.12, script run locally | any implementer using `floor((lat + 90) / 0.05)` |
