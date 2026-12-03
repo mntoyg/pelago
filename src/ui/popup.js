@@ -6,8 +6,10 @@ import { viewport } from '../map/canvas.js';
 import { project } from '../map/projection.js';
 import { fetchSpotSignal, moonText } from '../services/marine-data.js';
 import { areaSpots, isFallbackMarker } from '../services/area-spots.js';
-import { noSpotsNotice, seaStateBox, seaStateNotice, legalBox, spotSentence, confidenceText, DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL } from './area-text.js';
-import { NO_PLACE_NAME } from './strings-th.js';
+import { noSpotsNotice, frozenBox, seaStateBox, seaStateNotice, legalBox, spotSentence, confidenceText, DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL } from './area-text.js';
+import { NO_PLACE_NAME, frozenTitle } from './strings-th.js';
+import { frozenDate } from '../config.js';
+import { thaiDate } from '../utils.js';
 
 // Keeps the teaser card next to the focused marker (the detail card is pinned by CSS instead).
 export function placePopup() {
@@ -57,7 +59,7 @@ export function renderPopup() {
       demo ? demo[3] : '—',
     ];
     const allLive = signal.sst != null && signal.chl != null && signal.depth != null;
-    el.innerHTML = (spot.api ? seaStateBox() + legalBox(spot) : '') +
+    el.innerHTML = (spot.api ? frozenBox() + seaStateBox() + legalBox(spot) : '') +
       `<span class=tag>จุด ${String(marker.spotIndex + 1).padStart(2, '0')} · ${COUNTRIES[marker.countryKey].name}</span>` +
       `<h3>${spot.name}</h3>` +
       (spot.api ? '' : `<p>${spot.coord[1].toFixed(3)}° N, ${spot.coord[0].toFixed(3)}° E</p>`) +   // an API spot's name already is its coordinates
@@ -81,5 +83,5 @@ export function renderPopup() {
   // Teaser card: best signal across countries, or the province behind the focused marker.
   el.innerHTML = !selection.country
     ? `<span class=tag>พื้นที่คลอง</span><h3>${COUNTRIES[marker.countryKey].waters}</h3><p>สัญญาณดีสุดวันนี้ FSI ${spot.fsi}</p><a onclick="go('${marker.countryKey}')">สำรวจ${COUNTRIES[marker.countryKey].name} ›</a>`
-    : `<span class=tag>ข้อมูลล่าสุด</span><h3>${country.provinces[marker.provinceIndex].name}</h3><p>${country.provinces[marker.provinceIndex].spots.length} จุดคาดการณ์ใกล้ชายฝั่ง${marker.spot.api ? '<br>' + (seaStateNotice().text) : ''}${isFallbackMarker(marker) ? '<br>' + DEMO_FALLBACK_LABEL : marker.spot.api && marker.spot.api.legalStatus === 'incomplete' ? '<br>' + LEGAL_INCOMPLETE_LABEL : ''}</p><a onclick="go('${marker.countryKey}',${marker.provinceIndex})">ดูแหล่งปลา${country.provinces[marker.provinceIndex].name} ›</a>`;
+    : `<span class=tag>ข้อมูลล่าสุด</span><h3>${country.provinces[marker.provinceIndex].name}</h3><p>${country.provinces[marker.provinceIndex].spots.length} จุดคาดการณ์ใกล้ชายฝั่ง${marker.spot.api ? '<br>' + (seaStateNotice().text) : ''}${marker.spot.api && frozenDate() ? '<br><b>' + frozenTitle(thaiDate(frozenDate())) + '</b>' : ''}${isFallbackMarker(marker) ? '<br>' + DEMO_FALLBACK_LABEL : marker.spot.api && marker.spot.api.legalStatus === 'incomplete' ? '<br>' + LEGAL_INCOMPLETE_LABEL : ''}</p><a onclick="go('${marker.countryKey}',${marker.provinceIndex})">ดูแหล่งปลา${country.provinces[marker.provinceIndex].name} ›</a>`;
 }

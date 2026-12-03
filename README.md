@@ -118,6 +118,13 @@ the page behaves exactly as the browser-only demo**. With it set, the Chonburi p
 - One confidence value (the API's) in the popup and the sidebar; the fallback shows "demo". Without an API URL the two
   old in-browser rules are unchanged.
 - Spots with `legal_status: incomplete` carry `LEGAL_INCOMPLETE_LABEL` (open question 3, one line in `src/config.js`).
+- **Deployed frozen-day demo:** set two lines in `src/config.js`: `API_BASE_URL_DEFAULT` (the https origin) and
+  `API_FROZEN_DATE_DEFAULT` (the day, `YYYY-MM-DD`). The page then asks the API for that day, the header shows the date
+  of the data, and the area screen says it is a frozen run, not today's forecast. An invalid date shows an error (never
+  today's data, never the demo); an answer for another day is refused. Both lines are empty in the repository, and the
+  address bar cannot set the date for a non-loopback API.
+- The first request to a committed https API may wait `API_FIRST_WAIT_MS` (60 s, a proposed value: a sleeping free host,
+  UNVERIFIED) with a loading message; later requests and loopback URLs keep `API_TIMEOUT_MS`. There are no retries.
 - Point the page at a local API without editing any file: open `http://localhost:8000/?api=http://127.0.0.1:8010`
   (any port). Only `http` on a loopback host is accepted from the address bar, so a link cannot send the page to
   someone else's server; with no `api` parameter nothing changes. A launcher script can build this URL.

@@ -4,7 +4,9 @@ import { COUNTRIES } from '../data/spots.js';
 import { selection, layers } from '../state.js';
 import { renderPopup, prefetchSignals } from './popup.js';
 import { isFallbackMarker, isInAreaNode } from '../services/area-spots.js';
-import { noSpotsNotice, seaStateBox, legalBox, howToReadBox, confidenceText, CONFIDENCE_DEMO, DEMO_FALLBACK_LABEL } from './area-text.js';
+import { frozenDate } from '../config.js';
+import { FROZEN_SPOTS_LABEL } from './strings-th.js';
+import { noSpotsNotice, seaStateBox, legalBox, howToReadBox, frozenBox, wakingBox, confidenceText, CONFIDENCE_DEMO, DEMO_FALLBACK_LABEL } from './area-text.js';
 
 const chevron = '<span style="color:var(--mu)">›</span>';
 
@@ -26,7 +28,8 @@ export function renderSelection() {
 
   // sidebar
   // For the backend area the safety banners come FIRST (before the headline and the selects, so they are not buried on a phone).
-  let h = province && isInAreaNode() && province.spots.length ? seaStateBox() + legalBox(province.spots[0]) : '';
+  let h = wakingBox();
+  if (province && isInAreaNode()) h += frozenBox() + (province.spots.length ? seaStateBox() + legalBox(province.spots[0]) : '');
   h += '<div class=eb>OCEAN INTELLIGENCE</div>';
   h += !country ? '<h2>วันนี้ ปลาอยู่ที่ไหน?</h2><p>มองจากอวกาศ แล้วค่อยซูมลงไปหาแหล่งปลาใกล้บ้าน</p>'
     : !province ? '<h2>สำรวจน่านน้ำ' + country.name.replace('ประเทศ', '') + '</h2><p>เลือกจังหวัดเพื่อดูแหล่งปลา</p>'
@@ -37,7 +40,7 @@ export function renderSelection() {
     h += '<label>จังหวัด</label><select onchange="pickP(this.value)"><option value="">เลือกจังหวัด</option>' +
       country.provinces.map((q, i) => `<option value=${i} ${i === selection.province ? 'selected' : ''}>${q.name}</option>`).join('') + '</select>';
   }
-  h += '<label>' + (!country ? 'เริ่มสำรวจประเทศ' : !province ? 'จังหวัดแนะนำ' : 'จุดคาดการณ์วันนี้') + '</label>';
+  h += '<label>' + (!country ? 'เริ่มสำรวจประเทศ' : !province ? 'จังหวัดแนะนำ' : isInAreaNode() && frozenDate() ? FROZEN_SPOTS_LABEL : 'จุดคาดการณ์วันนี้') + '</label>';
   if (!country) {
     h += Object.keys(COUNTRIES).map(k => `<button class=it onclick="go('${k}')"><span><b>${COUNTRIES[k].name}</b><i>${COUNTRIES[k].label}</i></span>${chevron}</button>`).join('');
   } else if (!province) {

@@ -1,9 +1,10 @@
 // Thai wording for the backend-driven area (Chonburi): why there are no spots, which confidence to show, data age.
 // Everything shown comes from the tables below, never from free text in an API response, so API content cannot
 // reach innerHTML.
-import { DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL } from '../config.js';
+import { DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL, frozenDate, usingDeployedApi } from '../config.js';
 import { areaSpots, isFallbackMarker } from '../services/area-spots.js';
-import { SEA_BANNER, LEGAL_BANNER_DETAIL, HOW_TO_READ, whySentence } from './strings-th.js';
+import { thaiDate } from '../utils.js';
+import { SEA_BANNER, LEGAL_BANNER_DETAIL, HOW_TO_READ, whySentence, WAKING_TEXT, frozenTitle, FROZEN_DETAIL } from './strings-th.js';
 
 export const CONFIDENCE_DEMO = 'demo';
 
@@ -66,11 +67,24 @@ const NO_SPOTS_DEFAULT = 'ระบบไม่มีจุดแนะนำส
 // Short title + sentence for an area that shows no spots, or null when it shows spots (or runs the plain demo).
 export function noSpotsNotice() {
   switch (areaSpots.state) {
-    case 'loading': return { title: 'กำลังโหลด', text: 'กำลังอ่านคำแนะนำจากระบบ' };
+    case 'loading': return { title: 'กำลังโหลด', text: usingDeployedApi() ? WAKING_TEXT : 'กำลังอ่านคำแนะนำจากระบบ' };
     case 'empty': return { title: 'ไม่มีจุดแนะนำ', text: NO_SPOTS_TEXT[areaSpots.status] || NO_SPOTS_DEFAULT };
     case 'error': return { title: 'อ่านข้อมูลไม่ได้', text: `อ่านคำแนะนำจากระบบไม่ได้ ระบบจึงไม่แสดงจุดแนะนำ (รหัส ${areaSpots.reason})` };
     default: return null;
   }
+}
+
+// The deployed page waiting for its first answer (the host may be waking up): say so wherever the user is.
+export function wakingBox() {
+  return areaSpots.state === 'loading' && usingDeployedApi() ? `<div class="alert green" role=status><b>${WAKING_TEXT}</b></div>` : '';
+}
+
+// The deployed page showing one frozen day: say plainly which day, and that it is not today's forecast. Only when the
+// API answered for that day (ok, or empty); the demo fallback has its own label.
+export function frozenBox() {
+  const day = frozenDate();
+  if (!day || !['ok', 'empty'].includes(areaSpots.state)) return '';
+  return `<div class="alert amber"><b>${frozenTitle(thaiDate(day))}</b><span>${FROZEN_DETAIL}</span></div>`;
 }
 
 // The one confidence value for a spot. `legacy` is today's in-browser rule, used only when no API is configured.

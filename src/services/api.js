@@ -7,7 +7,7 @@
 //   - a 200 NEVER means "unavailable", whatever its body: an empty or non-"ok" status is "no recommendation", and a
 //     body that does not match the contract is "error" (no recommendation, no demo);
 //   - any other HTTP status (3xx, 4xx) is "error", never the demo path.
-import { API_BASE_URL, API_AREA_ID, API_BOAT_CLASS, API_TIMEOUT_MS, localDemoDateFromAddressBar, isValidLocalDemoDate } from '../config.js';
+import { API_BASE_URL, API_AREA_ID, API_BOAT_CLASS, API_TIMEOUT_MS, API_FIRST_WAIT_MS, localDemoDateFromAddressBar, isValidLocalDemoDate, frozenDate, usingDeployedApi } from '../config.js';
 
 const STATUSES = ['ok', 'no_run', 'no_data', 'no_eligible_cells', 'withheld_sea_red', 'withheld_legal_incomplete'];
 const CONFIDENCES = ['high', 'medium', 'low'];
@@ -96,6 +96,9 @@ function interpretBody(body) {
   return { kind: 'ok', ...meta, spots };
 }
 
+// Set once the deployed API has had its single long first wait.
+let firstDeployedRequestMade = false;
+
 // Reads the recommended spots. Results:
 //   { kind: 'ok', spots, status, generatedAt }      recommended spots, adapted
 //   { kind: 'empty', status, generatedAt, known }   200 with nothing to recommend (status says why)
@@ -106,10 +109,15 @@ export async function fetchAreaSpots() {
   if (!base) return { kind: 'error', reason: 'not_configured' };
   const localDemoDate = localDemoDateFromAddressBar();
   if (localDemoDate === '') return { kind: 'error', reason: 'invalid_local_date' };
+  const frozen = frozenDate();
+  if (frozen === '') return { kind: 'error', reason: 'invalid_frozen_date' };
+  const date = localDemoDate !== null ? localDemoDate : frozen;   // frozen is null whenever a loopback override is active
   let url = `${base}/v1/areas/${encodeURIComponent(API_AREA_ID)}/spots?boat_class=${encodeURIComponent(API_BOAT_CLASS)}`;
-  if (localDemoDate !== null) url += `&date=${encodeURIComponent(localDemoDate)}`;
+  if (date !== null) url += `&date=${encodeURIComponent(date)}`;
+  const longWait = usingDeployedApi() && !firstDeployedRequestMade;
+  if (longWait) firstDeployedRequestMade = true;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), longWait ? API_FIRST_WAIT_MS : API_TIMEOUT_MS);
   let res;
   try {
     // No credentials, no custom headers: a plain CORS GET with no preflight.
@@ -127,5 +135,8 @@ export async function fetchAreaSpots() {
   } catch (e) {
     return { kind: 'error', reason: 'malformed' };   // a 200 with a broken body is NOT a reason to show the demo
   }
-  return interpretBody(body);
+  const result = interpretBody(body);
+  // A frozen run must be OF the frozen day: an ok answer for any other (or no) day is refused, never shown as that day.
+  if (frozen && result.kind === 'ok' && result.dataDate !== frozen) return { kind: 'error', reason: 'frozen_date_mismatch' };
+  return result;
 }
