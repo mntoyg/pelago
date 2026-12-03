@@ -1,8 +1,8 @@
--- Pelago Asia: DRAFT PostgreSQL / PostGIS schema for the one-week backend slice.
+-- Pelago Asia: PostgreSQL / PostGIS reference schema for the frozen demo.
 --
--- STATUS: DRAFT. Not applied to any database. Not executed against PostgreSQL in the session that wrote it (no local
--- PostgreSQL or Docker daemon was available); see backend/README.md "Verification status". Treat every statement as
--- unverified until it has been run on a throwaway database (a local PostGIS container, or a Supabase branch).
+-- STATUS: Reference snapshot for the schema recorded by Supabase migration 20261203053344 and applied to the Pelago
+-- project. The live catalog was compared read-only on 2026-12-03. Use a new versioned migration for later changes;
+-- this file is not a rerunnable deployment migration.
 --
 -- Companion documents: backend/API_CONTRACT.md (section 9 maps every API field to a column here) and
 -- ARCHITECTURE.md (A2 cross-cutting rules, A4 FSI, A5 filters). Spec references: S = function spec 2026-11-24.
@@ -45,7 +45,8 @@ CREATE EXTENSION IF NOT EXISTS postgis WITH SCHEMA extensions;
 -- 3000 latitudes 0.00..29.99 (step 0.01) disagreed with the integer method. The Python side must use Decimal with
 -- ROUND_HALF_UP (half away from zero, same as PostgreSQL round(numeric)) and must pass the vectors below.
 --
--- Test vectors (computed with the integer method in Python on 2026-11-26; the SQL function has NOT been run):
+-- Test vectors (computed with the integer method in Python on 2026-11-26; not executed against Supabase during the
+-- 2026-12-03 catalog review):
 --   lat 12.306,   lon 100.924  -> 14736818  centre (12.3250, 100.9250)
 --   lat 12.3,     lon 100.7    -> 14736814  centre (12.3250, 100.7250)   (a point exactly on an edge)
 --   lat 12.2999,  lon 100.7    -> 14729614  centre (12.2750, 100.7250)   (just below the edge: previous row)
@@ -299,8 +300,8 @@ CREATE TABLE pelago.recommendations (
 COMMENT ON TABLE pelago.recommendations IS 'STUB. Area-level picks served by the API. FK to an eligible mask row and to a scored cell. No personal data.';
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Freshness views for GET /v1/areas/{area_id}/freshness (API_CONTRACT.md section 7). security_invoker needs
--- PostgreSQL 15+ (UNVERIFIED for the Supabase project the owner will create; drop the option if it errors).
+-- Freshness views for GET /v1/areas/{area_id}/freshness (API_CONTRACT.md section 7). The connected Supabase project
+-- reported PostgreSQL 17.12, and the catalog shows security_invoker=true on both views. Other targets must verify.
 -- ---------------------------------------------------------------------------------------------------------------
 CREATE VIEW pelago.v_ingest_last_success WITH (security_invoker = true) AS
 SELECT DISTINCT ON (region_id, variable)
@@ -317,15 +318,9 @@ WHERE job_kind = 'ingest'
 ORDER BY region_id, variable, started_at DESC;
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Access control. RLS on every table, no policies: roles without BYPASSRLS read nothing. The API service connects with
--- a read-only role, the ingest job with a write role; both are created by the owner (passwords come from the host's
--- secret store, never from this file). Template, to adapt once the roles exist:
---   GRANT USAGE ON SCHEMA pelago, extensions TO pelago_api;
---   GRANT SELECT ON ALL TABLES IN SCHEMA pelago TO pelago_api;
---   CREATE POLICY api_read ON pelago.recommendations FOR SELECT TO pelago_api USING (true);   -- one per table
---   GRANT USAGE ON SCHEMA pelago, extensions TO pelago_ingest;
---   GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA pelago TO pelago_ingest;
---   CREATE POLICY ingest_all ON pelago.grid_daily FOR ALL TO pelago_ingest USING (true) WITH CHECK (true);
+-- Access control. RLS is enabled on all six tables, with SELECT policies for pelago_api only. The API role is a
+-- non-superuser login with no create-role/create-database or BYPASSRLS privilege. It has no table write privileges.
+-- PostgreSQL's default PUBLIC database privilege leaves TEMP available; the applied SQL does not revoke it.
 -- ---------------------------------------------------------------------------------------------------------------
 ALTER TABLE pelago.regions          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pelago.job_runs         ENABLE ROW LEVEL SECURITY;
@@ -346,5 +341,30 @@ BEGIN
   END LOOP;
 END
 $do$;
+
+CREATE ROLE pelago_api LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+GRANT CONNECT ON DATABASE postgres TO pelago_api;
+GRANT USAGE ON SCHEMA pelago, extensions TO pelago_api;
+GRANT SELECT ON ALL TABLES IN SCHEMA pelago TO pelago_api;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pelago, extensions TO pelago_api;
+DO $pelago_api_policy$
+DECLARE table_name text;
+BEGIN
+  FOREACH table_name IN ARRAY ARRAY['regions', 'job_runs', 'grid_daily', 'cell_mask_daily', 'fsi_daily', 'recommendations'] LOOP
+    EXECUTE format('CREATE POLICY pelago_api_read ON pelago.%I FOR SELECT TO pelago_api USING (true)', table_name);
+  END LOOP;
+END
+$pelago_api_policy$;
+INSERT INTO pelago.regions (region_id, country_code, timezone, min_lon, min_lat, max_lon, max_lat, config_sha256)
+VALUES ('th-chonburi-coast', 'TH', 'Asia/Bangkok', 100.7, 12.2, 101.2, 13.2, '669dfcd1b867d6b3b4173ba01c6e3a599afa1ad6e0e25bf016118ebfe5413607');
+DO $pelago_read_only_check$
+BEGIN
+  IF has_table_privilege('pelago_api', 'pelago.regions', 'INSERT')
+     OR has_table_privilege('pelago_api', 'pelago.regions', 'UPDATE')
+     OR has_table_privilege('pelago_api', 'pelago.regions', 'DELETE') THEN
+    RAISE EXCEPTION 'pelago_api_write_privilege_check_failed';
+  END IF;
+END
+$pelago_read_only_check$;
 
 COMMIT;
