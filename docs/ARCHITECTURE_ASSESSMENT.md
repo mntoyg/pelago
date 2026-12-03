@@ -59,7 +59,7 @@ Known items keep their `TASK.md` numbers. "New" means no matching entry was foun
 ### A-2 [Medium] F-34 is open again for the public deployment
 
 - Location: `render.yaml` on the unmerged branch `origin/fix/render-blueprint`, `startCommand`;
-  limiter at `backend/api/main.py:51-76` and `:432`.
+  limiter at `backend/api/main.py:51-76` and `:440`.
 - The start command has no `--proxy-headers --forwarded-allow-ips=...` (`backend/README.md` section on proxies). Behind
   a host proxy all visitors are then expected to share one 60-requests-per-minute bucket, health checks possibly
   included. UNVERIFIED on Render. Settle on the public URL: send 61 requests from one machine, then one from another
@@ -67,7 +67,7 @@ Known items keep their `TASK.md` numbers. "New" means no matching entry was foun
 
 ### A-3 [Medium] Database access does not scale, and one answer is not one snapshot
 
-- Location: `backend/api/repository.py:19-33` and `spots_bundle` (`:68-150`).
+- Location: `backend/api/repository.py:19-33` and `spots_bundle` (from `:73`).
 - Known (F-35): a new connection per query, about five per `/spots` request, no pool.
 - New, read from the code, UNVERIFIED by running: the four queries of `spots_bundle` run in four transactions, so a
   daily job re-running the same date between them can mix counts, sea state and spot rows of two runs.
@@ -97,7 +97,7 @@ Known items keep their `TASK.md` numbers. "New" means no matching entry was foun
 
 ### A-7 [Medium] Two FSI models
 
-- `src/services/marine-data.js:31-60` with `src/config.js` weights computes a five-part FSI (no front) for the demo
+- `src/services/marine-data.js:31-59` with `src/config.js` weights computes a five-part FSI (no front) for the demo
   path; `backend/fsi/model.py` with the area config computes six parts with different weights. The browser path is
   labelled demo, but two models will drift. After the demo, owner decision: keep it as a labelled demo, or show no
   score without the backend.
@@ -124,6 +124,11 @@ Known items keep their `TASK.md` numbers. "New" means no matching entry was foun
 - `origin/fix/f48-confidence-reasons` (2026-11-30): touches `src/services/api.js` and the UI strings.
 
 ## 4. Staged plan
+
+Items 1 and 2 are done on branch `refactor/architecture-safety-net`. After them (MEASURED 2026-12-03):
+`python tools/check.py` passed 46 of 46 steps; the backend suite is 427 passed, 55 skipped (4 new contract tests).
+Seven mutations on a copy each ended non-zero: unexposed handler, import cycle, new layer edge, stale exception,
+status removed from `api.js`, API field renamed, and `check.py` itself on a mutated copy.
 
 **Now, before the freeze (no runtime behaviour change)**
 
