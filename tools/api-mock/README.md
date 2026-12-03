@@ -35,6 +35,9 @@ sentence says plainly when chlorophyll is missing. `check-zero-size.mjs` runs th
 throws on non-finite gradient values and checks that a hidden or 0 x 0 map neither kills the loop nor leaves a NaN camera.
 All three use the same no-network style (`node tools/api-mock/<name>.mjs`).
 
+`check-frozen-demo.mjs` checks the public frozen-day demo (committed frozen date, invalid and mismatched dates, the
+address bar, the demo-fallback rules) and the single long first wait for a sleeping host (`node tools/api-mock/check-frozen-demo.mjs`).
+
 To try the mock in a browser, set `API_BASE_URL = 'http://127.0.0.1:8010'` in `src/config.js` (local edit, do not commit it) and serve the
 site with `python -m http.server 8000`. Scenarios cover: 200 ok, 200 empty for each `status`, 304, 4xx, 500/503,
 malformed bodies, a dropped connection and a slow answer. `GET /__requests` returns the last requests the mock saw
