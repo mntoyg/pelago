@@ -11,6 +11,8 @@ services:
     numInstances: 1
     autoDeployTrigger: "off"
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
       # DATABASE_URL must use a read-only database role.
       - key: DATABASE_URL
         sync: false
