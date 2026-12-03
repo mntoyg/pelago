@@ -1,6 +1,6 @@
 # TASK.md — Pelago Asia work board
 
-Owned by the PM seat. Rules for everyone are in [`AGENTS.md`](AGENTS.md). Last updated: **2026-12-01, end of day** (REVIEW-017 to REVIEW-022 recorded; `origin/main` = `cf3f3d0`; handoff notes 4.9 and 4.10 removed as stale; keep this file from growing: edit lines in place).
+Owned by the PM seat. Rules for everyone are in [`AGENTS.md`](AGENTS.md). Last updated: **2026-12-03** (REVIEW-023 recorded; public Devpost goal and docs reconciled in place; keep this file from growing: edit lines in place).
 Items marked **PROPOSED** are the PM's suggestions and are not agreed scope until the owner says so.
 
 ## 1. Snapshot
@@ -11,7 +11,7 @@ Items marked **PROPOSED** are the PM's suggestions and are not agreed scope unti
 | Teammate's original (`upstream`) | https://github.com/orapin67855-coder/pelago (we never push here) |
 | `main` | equals `origin/main` (check with `git ls-remote origin main`); moves only with the owner's go-ahead. On 2026-11-26 it was fast-forwarded from `db85230` through the refactor, the agent guides, and `ARCHITECTURE.md` + `README.md` |
 | `refactor/frontend-structure`, `docs/agent-guides`, `docs/readme-architecture` | all **merged into `main`** (the refactor branch is also kept on `origin`) |
-| Stack | static HTML/CSS/vanilla ES modules, no build, deployed as-is on Vercel |
+| Stack | static HTML/CSS/vanilla ES modules, no build; no framework migration selected |
 | Data | all FSI values and spots are DEMO DATA; live inputs are NOAA ERDDAP, NASA GIBS, Esri, Open-Meteo |
 | Team focus | backend and AI (front end is kept stable) |
 
@@ -421,7 +421,7 @@ State 2026-12-03 ~13:08 Thai: `origin/main` = `3b4341f` (F-60 merged; PM-checked
 | Claude SWE 01 | first load, 320 px, contrast, tap targets (SPEC L4, L5) | REPORTED: 31 requests, 171 kB local (imagery not measured), contrast 12.4:1 and 11.1:1, tap targets under 44 px (Low); a real phone is the owner's |
 | Claude AIE 01 | AI-3 without downloads: run record checked from the snapshot, picks worksheet, frozen-date options | DONE, merged (REVIEW-022); the owner fills section 2D of `docs/PICKS_REVIEW.md` |
 | Claude AIE 01 | AI-4 (ports and piers) | WAITING: the owner names one source (the owner's or a local fisher's list, checked against OpenStreetMap, is proposed); no coordinate before that |
-| PM | `ARCHITECTURE.md` Part B, `PRD.md`, `API.md` brought up to date with what was merged | NOT DONE (first task of 2026-12-02) |
+| PM | `ARCHITECTURE.md` Part B, `PRD.md`, `API.md` brought up to date with what was merged | DONE in `fix/docs-reconcile-architecture`; review and commit pending |
 | PM | open the red-team reviewer seat (a fresh chat) with SPEC CL-7, F-43, decision 15 (b), the F-42 test | NOT DONE; start Wed 12-02 |
 
 **Then**
