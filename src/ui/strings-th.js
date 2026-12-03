@@ -64,3 +64,10 @@ export function whySentence({ sst, depth, moonIllumination, sstAge, chlAge, chlM
   return `เหตุผล: คะแนนคิดจาก${used.join(' · ')} · ${ages}`
     + (reasons.length ? ` · ข้อจำกัดความเชื่อมั่น: ${reasons.join(' · ')}` : '');
 }
+
+// ---- Public frozen-day demo (task F1/F2). AI-written Thai, NOT yet read by a native speaker (F-47). ----
+export const WAKING_TEXT = 'กำลังปลุกระบบข้อมูล ครั้งแรกอาจใช้เวลาถึง 1 นาที กรุณารอสักครู่';
+export const frozenTitle = dateText => `ข้อมูลย้อนหลังของวันที่ ${dateText} ไม่ใช่ของวันนี้`;
+export const FROZEN_DETAIL = 'เป็นผลคำนวณที่หยุดไว้เพื่อสาธิต ไม่ใช่การพยากรณ์ของวันนี้';
+export const FROZEN_SPOTS_LABEL = 'จุดจากข้อมูลวันที่หยุดไว้';
+export const FROZEN_CHIP_NOTE = 'ข้อมูลย้อนหลัง';

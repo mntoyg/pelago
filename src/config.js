@@ -11,6 +11,10 @@ export const OPEN_METEO_FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 // exactly as before. Set it to the deployed service's origin, https only (plain http is accepted for localhost, so
 // the mock in tools/api-mock can be used). No keys or tokens belong here: the API is public and read-only.
 export const API_BASE_URL_DEFAULT = '';
+// The DEPLOYED page's frozen day (YYYY-MM-DD, area-local). Used only with the committed https URL above: the page asks the
+// API for this day and says on screen that it is a frozen run, not today's forecast. Leave '' for live behaviour.
+// The address bar can never set it; a value that is not a real date shows an error, never today's data or the demo.
+export const API_FROZEN_DATE_DEFAULT = '';
 
 // Local override without editing this file: open the page as http://localhost:8000/?api=http://127.0.0.1:8010
 // Only an http URL on a loopback host is accepted from the address bar (a link must never be able to point the page at
@@ -50,10 +54,21 @@ export const localDemoDateFromAddressBar = () => {
     return dates[0];
   } catch (e) { return null; }
 };
+// True when the page talks to the committed https API (no loopback override from the address bar).
+export const usingDeployedApi = () => apiFromAddressBar() === '' && API_BASE_URL_DEFAULT.startsWith('https://');
+
+// The frozen day for the deployed page: null = not frozen, '' = configured but invalid, otherwise YYYY-MM-DD.
+export const frozenDate = () => {
+  if (!usingDeployedApi() || API_FROZEN_DATE_DEFAULT === '') return null;
+  return isValidLocalDemoDate(API_FROZEN_DATE_DEFAULT) ? API_FROZEN_DATE_DEFAULT : '';
+};
 export const API_AREA_ID = 'th-chonburi-coast';   // the one area the API serves this week
 export const API_AREA_NODE = { country: 'th', province: 0 };   // the province in COUNTRIES that this area replaces
 export const API_BOAT_CLASS = 'small';            // decision D10: small boats only in the UI
 export const API_TIMEOUT_MS = 10000;              // a request slower than this counts as a network failure
+// The FIRST request to the deployed API only: a free host may be asleep and need tens of seconds to wake (UNVERIFIED
+// figure), so it gets one longer wait, with a loading message. No retries; every later request uses API_TIMEOUT_MS.
+export const API_FIRST_WAIT_MS = 60000;
 
 // Thai labels tied to open decisions. Each is ONE line so the owner can change it without touching logic.
 // Open question 3 (TASK.md): while legal layers are incomplete, spots are shown with this label (or withheld by the API).
