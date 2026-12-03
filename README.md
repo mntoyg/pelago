@@ -62,6 +62,9 @@ python -m http.server 8000
 
 Then open <http://localhost:8000>. Vercel deploys the folder as-is (`vercel.json`).
 
+Regression checks (no database, browser or network): `python tools/check.py`, see `AGENTS.md` section 7. The
+architecture assessment and staged plan are in `docs/ARCHITECTURE_ASSESSMENT.md`.
+
 ## Project structure
 
 ```
