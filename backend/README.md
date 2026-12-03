@@ -364,6 +364,15 @@ Before deployment, set `CORS_ALLOW_ORIGINS` to the exact browser origin of the d
 plus a non-default port if used; no path). Its default only allows the two localhost origins shown above. If the
 deployed origin is missing, the browser blocks API responses and the front end may show its labelled demo fallback.
 
+### Render Web Service draft
+
+The root `render.yaml` is an unapplied draft for one Python Web Service running this API on Render's Free compute plan.
+Free services can cold-start after inactivity. The service uses the pinned backend requirements, binds Uvicorn to
+Render's `PORT`, checks `/v1/health`, keeps one instance, and disables automatic deploys.
+It contains no secret values or browser origin. Set `DATABASE_URL` to a read-only database role and set
+`CORS_ALLOW_ORIGINS` to the exact deployed front-end origin in Render before any approved deployment. This draft has
+not been provisioned, synced, or deployed, and does not confirm that a database or public endpoint is ready.
+
 When running behind a reverse proxy, enable proxy headers and trust only the proxy's address, for example
 `--proxy-headers --forwarded-allow-ips=<proxy-address>`. Never use `--forwarded-allow-ips=*`: clients could spoof
 their `X-Forwarded-For` rate-limit key. Configure the proxy to set the forwarded address header itself.
