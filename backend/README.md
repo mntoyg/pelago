@@ -165,11 +165,10 @@ anywhere in git):
 
 | Variable | Used by | Meaning |
 | --- | --- | --- |
-| `DATABASE_URL_API` | API | connection string of the **read-only** role |
-| `DATABASE_URL_INGEST` | ingest | connection string of the write role |
+| `DATABASE_URL` | API | connection string of the **read-only** role |
+| `DATABASE_URL_INGEST` | ingest, FSI, compute | connection string of the write role |
 | `CORS_ALLOW_ORIGINS` | API | comma-separated front-end origins |
-| `LOG_LEVEL` | both | default `INFO` |
-| `SENTRY_DSN` | both, optional | error monitoring (A2 lists Sentry); leave unset to disable |
+| `LOG_LEVEL` | ingest, FSI, compute | default `INFO` |
 | `GFW_API_TOKEN` | back-test only | Global Fishing Watch token, **internal back-testing only** (licence CC BY-NC); never read by the API |
 
 Rules: no secret in a config file, a log, an error body, a test fixture or a prompt; `settings.py` never prints values;
