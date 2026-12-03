@@ -396,7 +396,7 @@ Superseded by 4.11 below, `docs/DEMO.md` (sections 2, 3, 6, 9) and the review lo
 
 ### 4.11 Work list for Tuesday 2026-12-01 and the days to the demo (PM 02, written 2026-12-01 ~10:00 Thai)
 
-State at the end of 2026-12-01: `origin/main` = `cf3f3d0` holds the local demo kit, the dated-URL print, the date override, the UI polish (data-date chip, chlorophyll wording, render-loop guard), the F-59 test, the F-35/F-41/F-42 follow-ups, `docs/DEMO.md` and `docs/PICKS_REVIEW.md`. **Not on `main`:** Codex's local `fix/f42-require-db` (F-60). **Not yet seen:** the printed dated URL in the real page (third acceptance run, the owner starts the kit). Demo: **Sunday 2026-12-06**, a local run of a frozen date; full problem list in `docs/DEMO.md` (sections 2, 3, 6, 9) and SPEC 10.2 and 10.3. Claude weekly meter 50% (ceiling 56% on day 4); the 5-hour window was near its limit and resets at 13:00 Thai. No use of a local model (Ollama) is recorded for today (Codex's last probe, 2026-11-30, failed with `fetch failed`); the owner's own aider use is not visible to the PM.
+State 2026-12-03 ~13:08 Thai: `origin/main` = `3b4341f` (F-60 merged; PM-checked after the merge: with `PELAGO_REQUIRE_DB=1` and no DSN the three lock tests error, 423 passed and 55 skipped without a database; Codex reports 478 passed on a PostGIS, OWNER-REPORTED). **New goal (owner): an internet-accessible Devpost link by 2026-12-06** (one area, one frozen day); the local demo (`docs/DEMO.md`) stays the fallback. Done by Codex, not yet in git except `origin/docs/current-architecture` `d26068d`: Supabase schema migration applied from an UNCOMMITTED file (no data loaded, role without password), `render.yaml` draft, backend env-name doc fix, C10 pilot design draft, DOF 2024 descriptive comparison. Nothing public is deployed. Claude weekly meter 72% (day-6 ceiling 84%).
 
 **Owner decisions needed today** (nothing below the line moves without them)
 
@@ -415,9 +415,9 @@ State at the end of 2026-12-01: `origin/main` = `cf3f3d0` holds the local demo k
 
 | Seat | Task | Done when |
 | --- | --- | --- |
-| Codex | `serve-web.ps1` prints the URL with the frozen date (`-Date`, or the only snapshot) | DONE, merged (REVIEW-021); open the printed URL in the real page |
-| Codex | F-60 strict DB-test gate, on a branch from current `origin/main`; no `HANDOFF.md` in commits | `fix/f60-require-db` (`04a792f`): 7 no-database gate tests pass; 3 mutations RED (strict helper, gate wiring, unconditional skip); BE 01 targeted review found no remaining findings; owner approved stage/commit/push 2026-12-03; actual DB-module collection/PostGIS not run because `psycopg` and the DSN are unavailable |
-| Claude SWE 01 | UI-1 (data-date chip), the chlorophyll-missing sentence, the `globe.js` zero-size guard | DONE, merged (REVIEW-020); sentence waits for the native reader (F-47) |
+| Codex | commit and push in separate branches, after the owner's yes: the applied Supabase migration with `schema.sql`, the env-name doc fix, `render.yaml`, the doc reconcile; C10 and DOF drafts on their own branch | PM reviews each; the migration in git equals what was applied |
+| Codex | once the owner unblocks: load the ONE frozen day into Supabase, create the API service, set `CORS_ALLOW_ORIGINS`, check health and the dated five spots on the public URL (pooler F-35 live) | the public URL answers `ok` with 5 spots for the frozen date |
+| Claude SWE 01 | `feature/public-frozen-demo`: committed default-empty frozen date for the deployed page, longer first wait for a sleeping host | assigned 2026-12-03; PM reviews; URL and date lines filled when the API exists |
 | Claude SWE 01 | first load, 320 px, contrast, tap targets (SPEC L4, L5) | REPORTED: 31 requests, 171 kB local (imagery not measured), contrast 12.4:1 and 11.1:1, tap targets under 44 px (Low); a real phone is the owner's |
 | Claude AIE 01 | AI-3 without downloads: run record checked from the snapshot, picks worksheet, frozen-date options | DONE, merged (REVIEW-022); the owner fills section 2D of `docs/PICKS_REVIEW.md` |
 | Claude AIE 01 | AI-4 (ports and piers) | WAITING: the owner names one source (the owner's or a local fisher's list, checked against OpenStreetMap, is proposed); no coordinate before that |
