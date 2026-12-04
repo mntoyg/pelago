@@ -262,7 +262,7 @@ Docs consulted: [PostGIS on Supabase](https://supabase.com/docs/guides/database/
 
 Only the daily ingest exists so far (`ingest/`, `config/areas/th-chonburi-coast.json`, `tests/`). The layout in section 2 is
 still the target for the rest. Measured facts about the sources: [`docs/ingest-dry-run.md`](docs/ingest-dry-run.md); guard
-tests proven able to fail: [`docs/ingest-mutation-log.md`](docs/ingest-mutation-log.md).
+tests proven able to fail (log removed in the 2026-12 cleanup: `git show e2933d4:backend/docs/ingest-mutation-log.md`).
 
 ```
 cd backend
@@ -303,7 +303,7 @@ cd backend
   accuracy** (no catch logs, no Global Fishing Watch token). `backtest.checks.hit_rate` follows the A9 definition and was run on
   SYNTHETIC data only. The cache of upstream values must be outside the repository (the code refuses a folder inside it).
 - Back-test HTTP uses the area's combined source-host allowlist; requests retain the fetcher's HTTPS, redirect and size limits.
-- Guard tests proven able to fail: [`docs/fsi-mutation-log.md`](docs/fsi-mutation-log.md), [`docs/backtest-mutation-log.md`](docs/backtest-mutation-log.md).
+- Guard tests proven able to fail: [`docs/fsi-mutation-log.md`](docs/fsi-mutation-log.md) (the back-test log was removed in the 2026-12 cleanup: `git show e2933d4:backend/docs/backtest-mutation-log.md`).
   Result of the one live run: [`docs/fsi-backtest-report.md`](docs/fsi-backtest-report.md).
 
 ## 11. Safety mask, pick step and the daily compute order as built (2026-11-26, branch `feature/mask-and-pick`)
@@ -337,7 +337,7 @@ cd backend
   in this demo area every border reachable from the cells is coast, so the 5 km buffer is exercised by the synthetic tests only,
   not by the real layers; the mask and pick use the `small` class by default (`--boat-class` repeats); the FSI front score still
   uses the ETOPO water proxy and has not been switched to the mask.
-- Guard tests proven able to fail: [`docs/mask-pick-mutation-log.md`](docs/mask-pick-mutation-log.md).
+- Guard tests proven able to fail (log removed in the 2026-12 cleanup: `git show e2933d4:backend/docs/mask-pick-mutation-log.md`).
 
 ## 12. Local FastAPI read API (CX-2, branch `feature/backend-api`)
 
@@ -404,4 +404,4 @@ that host's secret environment. No host, account, schedule, workflow, or credent
 those deployment choices remain open.
 
 PostGIS-backed orchestration tests and the verified failure mutations are recorded in
-[`docs/daily-job-mutation-log.md`](docs/daily-job-mutation-log.md).
+a log removed in the 2026-12 cleanup: `git show e2933d4:backend/docs/daily-job-mutation-log.md`.

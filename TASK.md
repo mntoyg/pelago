@@ -37,13 +37,13 @@ Items marked **PROPOSED** are the PM's suggestions and are not agreed scope unti
 | TASK-007 | Backend API contract, draft PostGIS schema and service layout (design only) by the first backend seat | Reviewed by the PM, see REVIEW-002. Merged into `main` on 2026-11-26 (fast-forward from `feature/backend-contract` `93b82e0`). Root `.gitignore` now ignores `.env*` and key files; new `.vercelignore` keeps `backend/` and env files out of CLI deploys |
 | TASK-008 | Backend daily ingest for `th-chonburi-coast` by the second backend seat: dry run of the public sources, area config, one fetcher per source behind a swappable interface, aggregation onto the 0.05 degree grid, writer, 101 tests, mutation log | Reviewed by the PM, see REVIEW-003. Merged into `main` on 2026-11-26 (fast-forward from `feature/backend-ingest` `73d2f00`, with the PM's review notes) |
 | TASK-009 | FSI v1 on the server and the first back-test by the AI-engineer seat (Pelago AIE 01): `backend/fsi/`, `backend/backtest/`, strict `fsi` config validation, `.gitattributes` for the config files, 115 more tests, two mutation logs, one report | Reviewed by the PM, see REVIEW-004. Merged into `main` on 2026-11-26 (fast-forward from `feature/backtest` `5e829f5`, which contains `feature/fsi-v1` `baedcde`, plus the PM's review notes) |
-| TASK-010 | Land mask, EEZ mask, sea-state rule and pick step by the mask seat: `backend/masks/`, `backend/pick/`, `backend/compute/` (order mask, fsi, pick), `backend/legal.py`, `backend/seastate.py`, 7 test files, `backend/docs/mask-pick-mutation-log.md`, `land.geojson` (Natural Earth 1:10m, public domain, 3.6 KB, clipped) and `PROVENANCE.md` | **Reviewed by the PM, see REVIEW-007: approved for merge; not yet merged (waits for the owner's word).** Branch `feature/mask-and-pick` = `3a357a2` on `origin` (MEASURED 2026-11-26 by the PM: `git ls-remote origin` = `3a357a2`; 2 commits, 29 files, all under `backend/`). The PM has not run the tests or the mutation checks. The EEZ layer (Marine Regions, CC BY 4.0) is **not committed** and is fetched at build time by `backend/masks/fetch_eez.py`; the seat's note says the owner chose build-time download. The PM did not see that approval in this chat: the owner should confirm that the Natural Earth and Marine Regions downloads were approved |
+| TASK-010 | Land mask, EEZ mask, sea-state rule and pick step by the mask seat: `backend/masks/`, `backend/pick/`, `backend/compute/` (order mask, fsi, pick), `backend/legal.py`, `backend/seastate.py`, 7 test files, `backend/docs/mask-pick-mutation-log.md` (removed later, in git history), `land.geojson` (Natural Earth 1:10m, public domain, 3.6 KB, clipped) and `PROVENANCE.md` | **Reviewed by the PM, see REVIEW-007: approved for merge; not yet merged (waits for the owner's word).** Branch `feature/mask-and-pick` = `3a357a2` on `origin` (MEASURED 2026-11-26 by the PM: `git ls-remote origin` = `3a357a2`; 2 commits, 29 files, all under `backend/`). The PM has not run the tests or the mutation checks. The EEZ layer (Marine Regions, CC BY 4.0) is **not committed** and is fetched at build time by `backend/masks/fetch_eez.py`; the seat's note says the owner chose build-time download. The PM did not see that approval in this chat: the owner should confirm that the Natural Earth and Marine Regions downloads were approved |
 | TASK-011 | Codex work package written into this file (section 4.3) and the mask work put on hold, by the PM | MEASURED 2026-11-26: `main` = `origin/main` = `34ca635` |
 | TASK-012 | The owner's nine-file documentation set (Standing Rule 3) and the project skills folder (Rule 4): added `CURSOR.md`, `PRD.md`, `API.md`, `.github/copilot-instructions.md` as short truthful skeletons, linked them from `AGENTS.md`, created `.claude/skills/` with one skill (`review-branch-by-reproduction`) and a local `.codex/skills` junction (ignored by git) | MEASURED 2026-11-27: all nine paths exist and are not empty (`Docs: 9/9`). Not yet merged; the PRD and API files are skeletons the owner should read |
 | TASK-013 | CX-1 and CX-1b (Codex): `.gitignore`, host allowlist and redirect limit in `http_get`, canonical NOAA chlorophyll ids, back-test client uses the allowlist, wording fixes | **Reviewed by the PM 2026-11-29, see REVIEW-009: code correct, not yet approved.** Branch `fix/backend-hygiene` = `af26f4b`. Must first fix F-29 (Codex wrote "PM-checked" and a REVIEW-009 block into `TASK.md` itself) and F-30 (the line that gives real ingest its allowlist has no test) |
 | TASK-014 | CX-2 (Codex): read-only FastAPI service `backend/api/` with five GET endpoints, validation, CORS, rate limit, ETag, 12 mutation checks | **Reviewed by the PM 2026-11-29, see REVIEW-010: code correct, conditional.** Branch `feature/backend-api` = `a5e84fa`. Must first fix F-32 (area-level sea state and `withheld_sea_red` have no test) and F-34 (rate-limit key behind a proxy) |
 | TASK-015 | CX-3 (Codex): daily job runner `python -m backend.jobs.run_daily` (ingest, then mask, FSI, pick), idempotent, with a pre-merge skip path | **Reviewed by the PM 2026-11-29, see REVIEW-011: not ready.** Branch `feature/daily-job` = `ed85c34`. Needs F-36 (four guards and the exit code have no test) and an owner decision on F-37 (one failed ingest variable stops the whole day, which conflicts with open question 12) |
-| TASK-016 | `SPEC.md`: the Claude-side work specification (CL-1 to CL-8) with the owner's four working principles mapped to what the repository has and lacks | MEASURED 2026-11-30: written by the PM; **PROPOSED**, waits for the owner's answers in its section 8. Gaps it states: C5 and C10 not built, the four weekly numbers not measurable, SST, depth and wave/wind have one source each, one area only |
+| TASK-016 | `docs/SPEC.md`: the Claude-side work specification (CL-1 to CL-8) with the owner's four working principles mapped to what the repository has and lacks | MEASURED 2026-11-30: written by the PM; **PROPOSED**, waits for the owner's answers in its section 8. Gaps it states: C5 and C10 not built, the four weekly numbers not measurable, SST, depth and wave/wind have one source each, one area only |
 
 ## 4. Next up
 
@@ -55,7 +55,7 @@ Foundations
 
 - [x] Fork, clone, remotes (`origin`, `upstream`); asset-path fix (TASK-000, TASK-001)
 - [x] Front-end restructure into `src/` modules, UI unchanged (TASK-002, REVIEW-001)
-- [x] Agent guides and this board (`AGENTS.md`, `CLAUDE.md`, `CODEX.md`, `TASK.md`)
+- [x] Agent guides and this board (`AGENTS.md`, `CLAUDE.md`, `docs/CODEX.md`, `TASK.md`)
 - [x] `ARCHITECTURE.md` and `README.md` from the three reference documents (TASK-006)
 - [x] Owner decisions D1 to D11 recorded (section 6)
 - [x] PM answers to the AI-engineer seat's design note (9 points and 3 additions) recorded in REVIEW-004
@@ -152,7 +152,7 @@ admin dashboard, official-warning feed, other countries. The data screen keeps s
 One Codex chair, items in order, **one branch per item, cut from `main`**, pushed to `origin` with the remote named.
 The mask and pick work is built but unreviewed on `feature/mask-and-pick` (section 2, TASK-010) and is on hold, so
 Codex does **not** touch `backend/masks/`, `backend/legal.py`, `backend/pick/`, `backend/compute/`, the pick step or
-the `recommendations` writer. Everything here is the PM's brief; read `AGENTS.md`, `CODEX.md`,
+the `recommendations` writer. Everything here is the PM's brief; read `AGENTS.md`, `docs/CODEX.md`,
 `backend/README.md` and `backend/API_CONTRACT.md` first.
 
 How the boxes work:
@@ -871,7 +871,7 @@ Verdict: **code correct and well guarded; approve after F-32 and F-34 are fixed 
 | Mutations red for the named cause | rate limit (A1), `If-None-Match` to `304` (A4), `limit` upper bound (A5), future date (A6), repeated parameter (A7), unknown boat class (A9), "no usable source is `down`" (A10), read-only transaction option (A13, red only with the database) | MEASURED 2026-11-29; hashes `main.py` `24b5f739447f`, `validation.py` `b9ae8e139208`, `repository.py` `20927779a11c` |
 | Mutations green, a real test gap | area sea state `red` on wave or wind danger (A11), status `withheld_sea_red` (A12), unknown area on `/freshness` (A15); A11 and A12 stay green with 416 tests on PostGIS | MEASURED 2026-11-29 |
 | Mutations green, equivalent or redundant | CORS wildcard check (A2: `"*"` has no scheme, so the scheme check refuses it anyway), 2048-byte target guard (A3) and more-than-8-parameters guard (A8: other checks refuse first), my 500-detail mutation (A14: the 500 body never carries detail) | MEASURED 2026-11-29; Info |
-| The branch's own 12 API mutations (`api-mutation-log.md`) | not re-run one by one; five of its guards overlap with mine (spacing, ETag, confidence source, read-only, rate limit) and behave as it says | RECORDED |
+| The branch's own 12 API mutations (`api-mutation-log.md`, removed later, in git history) | not re-run one by one; five of its guards overlap with mine (spacing, ETag, confidence source, read-only, rate limit) and behave as it says | RECORDED |
 
 Findings
 
@@ -904,7 +904,7 @@ Verdict: **not ready.** The orchestration is sound where it is tested, but four 
 | Suite on PostGIS, `PELAGO_REQUIRE_DB=1` | **383 passed, 0 skipped**, 63 s | MEASURED 2026-11-29 |
 | Mutations red for the named cause | ingest failure gate (J1), idempotence gate (J2), compute failure gate (J3), all four ingest variables required (J6, red only with the database), compute hook used when present (J10) | MEASURED 2026-11-29; hash `run_daily.py` `1521d307ac9d` |
 | Mutations green with PostGIS (real gaps) | changed config forces a rerun (J4), newer ingest forces a recompute (J5), `main()` exits non-zero on failure (J7), a failed ingest row blocks "already complete" (J8), FSI failure returns `failed` (J9) | MEASURED 2026-11-29 |
-| The branch's own two mutations (`daily-job-mutation-log.md`) | same two guards as my J1 and J2, both red | MEASURED 2026-11-29 |
+| The branch's own two mutations (`daily-job-mutation-log.md`, removed later, in git history) | same two guards as my J1 and J2, both red | MEASURED 2026-11-29 |
 | Live NOAA fetch and a host scheduler | not exercised by the branch or by me | READ |
 
 Findings
@@ -1098,7 +1098,7 @@ This is the author's own change and test, not an independent review (the red-tea
 
 Verdict: **approve for merge; the Thai wording is not approved** (nobody who knows fishing has read it, SWE 01 says so itself). Scope: `src/config.js`, `src/ui/{area-text,popup,sidebar,views}.js`, new
 `src/ui/strings-th.js` (every new Thai string in one file), `styles.css` (+77 lines, 320 px), `tools/api-mock/check-d9.mjs`, `README.md`; nothing under `backend/`. The branch was cut before the
-D12 documentation commits, so a plain diff shows `SPEC.md` and `TASK.md` as deleted; they are not touched by it.
+D12 documentation commits, so a plain diff shows `SPEC.md` (now `docs/SPEC.md`) and `TASK.md` as deleted; they are not touched by it.
 
 | Check | Result | Label |
 | --- | --- | --- |
