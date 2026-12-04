@@ -504,7 +504,7 @@ service. Anything that decides "go / don't go" must keep showing its inputs and 
 
 ## B5. Next backend and AI work
 
-The authoritative work list is `TASK.md` and `SPEC.md`. The owner’s current goal is a public Devpost link by
+The authoritative work list is `TASK.md` and `docs/SPEC.md`. The owner’s current goal is a public Devpost link by
 2026-12-06, with the local frozen-day demo as fallback. Before a public link can work, the team must reconcile and
 review the applied Supabase migration, set up the database access role and approved snapshot, configure and validate the
 API host and frontend origin, and pass HTTPS, CORS, health and dated-spots acceptance. These steps are not complete

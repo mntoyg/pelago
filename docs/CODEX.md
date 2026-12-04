@@ -1,7 +1,7 @@
 # CODEX.md — notes for Codex sessions
 
-Codex reads [`AGENTS.md`](AGENTS.md) automatically; it holds the rules, remotes, conventions, verification steps and
-report format that apply to you. Read [`TASK.md`](TASK.md) for the current plan. This file only adds what is specific
+Codex reads [`AGENTS.md`](../AGENTS.md) automatically; it holds the rules, remotes, conventions, verification steps and
+report format that apply to you. Read [`TASK.md`](../TASK.md) for the current plan. This file only adds what is specific
 to Codex.
 
 ## Environment

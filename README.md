@@ -29,7 +29,10 @@ focus is **backend and AI**.
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Target system (from the team's three reference documents) and how this prototype maps to it, with a gap analysis |
 | [`TASK.md`](TASK.md) | Current status, backlog, open questions, review log |
 | [`AGENTS.md`](AGENTS.md) | Rules for every AI agent and human working here: roles, remotes, conventions, how to verify, how to report |
-| [`CLAUDE.md`](CLAUDE.md), [`CODEX.md`](CODEX.md) | Tool-specific notes that build on `AGENTS.md` |
+| [`CLAUDE.md`](CLAUDE.md), [`CURSOR.md`](CURSOR.md), [`docs/CODEX.md`](docs/CODEX.md) | Tool-specific notes that build on `AGENTS.md` |
+| [`PRD.md`](PRD.md), [`API.md`](API.md) | Product requirements; external interfaces |
+| [`docs/SPEC.md`](docs/SPEC.md) | Work specification for the Claude seats |
+| [`PROGRESS.md`](PROGRESS.md) | Append-only work log |
 | [`LOCAL_DEMO.md`](LOCAL_DEMO.md) | Run the API, PostGIS and the page on one Windows machine from a clean copy, with a frozen data day |
 | [`docs/DEMO.md`](docs/DEMO.md) | Demo script and run sheet for 2026-12-06: what is on screen, built and not built, words to use, failure playbook |
 
@@ -61,6 +64,16 @@ python -m http.server 8000
 ```
 
 Then open <http://localhost:8000>. Vercel deploys the folder as-is (`vercel.json`).
+
+## Repository layout
+
+| Path | Holds |
+| --- | --- |
+| root | the project documents, `LOCAL_DEMO.md`, the static page (`index.html`, `styles.css`) and deploy settings |
+| `src/` | front end (ES modules, no build) |
+| `backend/` | ingest, masks, FSI, pick, API, daily job; its notes are in `backend/README.md` and `backend/docs/` |
+| `tools/` | API mock and the Windows local demo kit |
+| `docs/` | demo run sheet, picks review, specifications, tool notes and planning drafts |
 
 ## Project structure
 

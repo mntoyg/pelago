@@ -2,7 +2,7 @@
 
 Written 2026-11-30 by the PM at the owner's request. Status of every line is **PROPOSED** until the owner answers section 8. This file says what
 the Claude seats (PM, SWE 01, AIE 01, a reviewer seat) still have to do before the submission (about 2026-12-03) and how each item is judged.
-Rules for every seat are in [`AGENTS.md`](AGENTS.md); the board with status is [`TASK.md`](TASK.md); decisions are in `TASK.md` section 6.
+Rules for every seat are in [`AGENTS.md`](../AGENTS.md); the board with status is [`TASK.md`](../TASK.md); decisions are in `TASK.md` section 6.
 The Codex items (hygiene fixes, API, daily job) are in `TASK.md` 4.3 and 4.6 and are not repeated here. The owner's four working principles
 (Thai original in Appendix A) are the filter for what follows.
 

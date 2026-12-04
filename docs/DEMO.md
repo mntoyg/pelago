@@ -132,7 +132,7 @@ If the database was stopped since the last run its data is gone: remove the two 
 
 NOAA CoastWatch ERDDAP (sea-surface temperature MUR, VIIRS chlorophyll, ETOPO 2022 depth); Open-Meteo Marine and Forecast APIs (non-commercial use); Flanders Marine Institute (VLIZ) Maritime Boundaries Geodatabase from Marine Regions, CC BY 4.0; Natural Earth coastline (public domain); NASA GIBS and Esri World Imagery (Esri, Maxar, Earthstar Geographics) for the map pictures. The frozen data's own attribution text is `demo-data/th-chonburi-coast-<DATE>.attribution.md`. Redistribution of the frozen data outside the team is **not yet approved** (**[OWNER]**).
 
-## 9. Open items before the demo (see `TASK.md` 4.9 to 4.11 and `SPEC.md` section 10)
+## 9. Open items before the demo (see `TASK.md` 4.9 to 4.11 and [`SPEC.md`](SPEC.md) section 10)
 
 - **[OWNER]** frozen date; format and time of the slot; two or three local Thai testers; a fisher or someone who knows fishing to read the Thai wording; the restricted waters along the Chonburi coast that the owner knows.
 - Check the 5 spots against those restricted waters (not done).
