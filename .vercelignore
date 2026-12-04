@@ -1,5 +1,6 @@
 # Files that must not be uploaded by a CLI deploy of the static front end
 backend/
+AI/
 .env
 .env.*
 tools/
