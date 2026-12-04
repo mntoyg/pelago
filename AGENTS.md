@@ -42,6 +42,11 @@ English.** Reports to the owner are written in Thai (keep code and identifiers i
 - Name the remote in every push (`git push origin <branch>`) and prove it: `git ls-remote origin <branch>` must print
   the SHA you report.
 - Commit messages: English, imperative mood, a short subject line, a body that says *why*.
+- **Stay inside the workspace.** No agent creates any folder, clone, worktree, virtual environment, build output or
+  scratch file outside `D:\Hackathon\CodeAgis 2026\Project`. Worktrees go in `.worktrees/` or `.claude/worktrees/`;
+  local-only reference and acceptance files go in `.local/` (ignored, never committed). The one exception is a
+  directory that a tool creates and manages itself (session temp or scratch folder, shared session notes, tool
+  memory); nothing that must be kept may live only there.
 - One folder, one writer: do not edit the working tree while another agent is working in it. If you need isolation,
   use `git worktree add` in a new folder and say where it is.
 

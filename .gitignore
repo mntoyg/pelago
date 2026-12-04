@@ -24,3 +24,5 @@ __pycache__/
 
 # Codex skills folder is a Windows junction to .claude/skills; only .claude/skills is committed
 .codex/skills
+# Local-only reference and acceptance files
+/.local/
