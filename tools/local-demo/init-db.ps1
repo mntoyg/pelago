@@ -249,7 +249,8 @@ SET LOCAL lock_timeout = '5s';
 $postgisBootstrap
 $schemaBody
 
-CREATE ROLE pelago_api LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD '$apiPassword';
+-- schema.sql above already creates pelago_api, without a password, as the applied cloud migration does.
+ALTER ROLE pelago_api WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD '$apiPassword';
 CREATE ROLE pelago_ingest LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD '$ingestPassword';
 GRANT CONNECT ON DATABASE pelago TO pelago_api, pelago_ingest;
 GRANT USAGE ON SCHEMA pelago, extensions TO pelago_api, pelago_ingest;

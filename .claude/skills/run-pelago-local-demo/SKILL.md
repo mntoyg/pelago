@@ -44,6 +44,16 @@ Use for the local Windows workflow that ingests one Chonburi area/date, freezes 
 - Ctrl+C can leave a staged `web-root-<uuid>` because the PowerShell host may stop before its `finally` runs. Run `cleanup-web.ps1` after confirming the server stopped.
 - A 404 for `/favicon.ico` is expected until the project adds a favicon; check the page and module assets separately.
 
+- `backend/db/schema.sql` creates the `pelago_api` role itself (it mirrors the cloud migration). Roles belong to the
+  server, so `init-db.ps1` must only `ALTER ROLE` it. A schema change that touches roles needs a real `init-db.ps1` run;
+  tests without a database do not execute the SQL.
+- Restore only: start-db, init-db, `load-frozen.ps1 -Date`, start-api, serve-web `-Date`. A failed init rolls back, so it
+  can be rerun on the same container.
+
 ## Provenance
+
+Verified on 2026-12-04 on `main` `e2933d4` plus the `init-db.ps1` role fix: the owner restored the 2026-11-30 snapshot;
+health answered `database: ok`; spots returned five low-confidence cells (FSI 86, 85, 82, 80, 77) under a red area sea
+state; the page showed the danger and trial warnings.
 
 Verified on 2026-11-30 in the `feature/local-demo` worktree: daily ingest returned `partial` because chlorophyll had no recent data; the snapshot restored via `pelago_ingest`; API and browser showed five low-confidence Chonburi spots; the ZIP passed integrity and forbidden-path checks. Full clean-copy startup and operation with network disabled remain unverified.

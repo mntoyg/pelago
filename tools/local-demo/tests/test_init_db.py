@@ -1,3 +1,4 @@
+import re
 import shutil
 import subprocess
 import tempfile
@@ -72,6 +73,26 @@ class InitializeDatabasePlanTests(unittest.TestCase):
 
         self.assertEqual(process.returncode, 0, process.stderr)
         self.assertIn("explicitly allowed (RESTRICT only)", process.stdout)
+
+
+class InitializeDatabaseRoleTests(unittest.TestCase):
+    """init-db.ps1 sends schema.sql and its own statements to one PostgreSQL server; no database is needed here."""
+
+    SCHEMA = ROOT / "backend" / "db" / "schema.sql"
+    CREATE_ROLE = re.compile(r"^CREATE ROLE (\w+)", re.MULTILINE)
+
+    def test_init_script_never_recreates_a_role_the_schema_creates(self):
+        from_schema = set(self.CREATE_ROLE.findall(self.SCHEMA.read_text(encoding="utf-8")))
+        from_script = set(self.CREATE_ROLE.findall(SCRIPT.read_text(encoding="utf-8")))
+
+        self.assertIn("pelago_api", from_schema)
+        self.assertEqual(from_schema & from_script, set(), "a second CREATE ROLE aborts the whole initialization")
+
+    def test_every_runtime_role_is_given_its_generated_password(self):
+        script = SCRIPT.read_text(encoding="utf-8")
+        for role, variable in (("pelago_api", "apiPassword"), ("pelago_ingest", "ingestPassword")):
+            with self.subTest(role=role):
+                self.assertRegex(script, rf"(?m)^(?:CREATE|ALTER) ROLE {role} [^;]*PASSWORD '\${variable}';")
 
 
 if __name__ == "__main__":
