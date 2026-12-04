@@ -102,6 +102,8 @@ src/
 tools/api-mock/       Stand-in for the backend API (Python stdlib, ILLUSTRATIVE data only, loopback only). Not deployed.
 
 For a frozen local API snapshot, add `?date=YYYY-MM-DD` alongside an explicit loopback `api=` URL. The date is used only for `localhost`, `127.0.0.1` or `[::1]`; other API configurations keep their existing request behavior. Check it with `node tools/api-mock/check-local-date.mjs`.
+AI/                   Landing estimate model: README, notebooks, train.py; Data/ is local only (AI/README.md).
+backend/landing/      Reader, features and model used by both training and serving; model.json is local only.
 ```
 
 ### Backend API (optional)

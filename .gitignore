@@ -1,6 +1,11 @@
 .vercel
 .ai/
 .worktrees/
+
+# Landing data and the model built from it stay on this machine until their licence is confirmed
+AI/Data/
+backend/landing/model.json
+backend/landing/model.json.part
 .codex/skills
 .DS_Store
 Thumbs.db

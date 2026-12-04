@@ -464,6 +464,7 @@ File-by-file map: see "Project structure" in [`README.md`](README.md). Behavior 
 | API | Local read-only FastAPI routes expose health, areas, spots and freshness. | No public host, authentication, production rate-limit coordination or uptime promise. Reserved cells/outlook routes are not built. |
 | Front end | Static page can run browser-only or read the local API and show D9 fallback states. | No deployed API integration; local snapshot dates do not make live data. |
 | User and AI data | Pin and price lists remain local; the fish-ID screen is a mock. | No catch-log collection, verified trip dataset, trained fish-location model or production fish-ID model. |
+| Landing estimate | `backend/landing/` fits a ridge model on Department of Fisheries commercial landings and serves it only if it beats two baselines on an unseen year; the code lives under `backend/` because the deploy draft builds only that folder. | No HTTP route yet; commercial fleet only, no positions; data and model stay local until the licence is confirmed. |
 | Forecast and alerts | Wave/wind values are ingested and filtered against configured thresholds. | No official-warning feed or external alert channel. |
 
 The incomplete legal layers matter: “trial” does not mean that every local restriction is represented. The five frozen
