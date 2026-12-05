@@ -315,10 +315,13 @@ cd backend
 ../.venv/Scripts/python -m pytest -q                                                    # database tests need PELAGO_TEST_ADMIN_URL
 ```
 
-- **Layers** live in `config/layers/<area_id>/`: `land.geojson` (committed, Natural Earth, public domain) and `eez.geojson` +
-  `internal_waters.geojson` (Marine Regions, CC BY 4.0, NOT committed, fetched by `masks/fetch_eez.py`). Sources, hashes, licences
-  and limits: `config/layers/th-chonburi-coast/PROVENANCE.md`. A file that is missing or fails validation is an absent layer, and an
-  absent layer is **unknown (NULL), never recommended**. The 5 km buffer is `legal.eez_buffer_km` in the area config.
+- **Layers** live in `config/layers/<area_id>/`: `land.geojson` (committed, Natural Earth, public domain),
+  `eez.geojson` + `internal_waters.geojson` (Marine Regions, CC BY 4.0, NOT committed, fetched by `masks/fetch_eez.py`), and
+  committed `boundary.json` (the area's accepted `iso_ter1` and `pol_type` values). Water features are filtered by both configured
+  values before use; an absent or invalid selector makes both water layers absent. An empty internal-waters response is allowed,
+  but an EEZ with no matching national feature is absent. Sources, hashes, licences and limits:
+  `config/layers/th-chonburi-coast/PROVENANCE.md`. Any absent required layer is **unknown (NULL), never recommended**. The 5 km
+  buffer is `legal.eez_buffer_km` in the area config.
 - **Mask** (`masks/`, `legal.py`, `seastate.py`): the cell centre is tested by PostGIS (`masks/geo.py`): `is_water` (not on land),
   `eez_ok` (inside EEZ + internal waters and at least `eez_buffer_km` from the BORDER, geodesic; the coastline and the edges of
   small holes around islands are not a border). Disputed, protected, closed-season and boat-class-zone flags stay NULL, so

@@ -94,6 +94,7 @@ def test_a_verified_area_can_reach_high_when_every_input_is_present(db, area):
 
 
 def test_no_region_and_no_ingest_fail_without_writing_scores(db, area):
+    db.execute("DELETE FROM pelago.regions WHERE region_id = %s", (area.area_id,))
     r = run(db, area)
     assert (r.status, r.error_code) == ("failed", "no_region")
     Writer(db).ensure_region(area)

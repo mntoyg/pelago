@@ -3,10 +3,9 @@
 Set PELAGO_TEST_ADMIN_URL to a superuser URL of a disposable server (for example a postgis/postgis:16-3.7 container bound to
 127.0.0.1). Each test run creates its own database TEMPLATE template0, applies backend/db/schema.sql, and drops it again.
 Without the variable these tests are skipped; set PELAGO_REQUIRE_DB=1 to make a missing variable a failure instead.
-The URL is never printed.
+The URL is never printed. `pelago_api` is server-wide, so the fixture reuses only a role with expected flags and never drops roles.
 """
 import os
-import re
 import secrets
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -26,8 +25,21 @@ SCHEMA = Path(__file__).resolve().parent.parent / "db" / "schema.sql"
 ADMIN = os.environ.get("PELAGO_TEST_ADMIN_URL")
 UTC = timezone.utc
 RUN = date(2026, 11, 26)
+API_ROLE_STATEMENT = "CREATE ROLE pelago_api LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;"
+API_ROLE_FLAGS = (True, False, False, False, False, False, False, -1)
 
 pytestmark = pytest.mark.skipif(not ADMIN and not os.environ.get("PELAGO_REQUIRE_DB"), reason="PELAGO_TEST_ADMIN_URL not set")
+
+
+def prepare_schema_sql(schema_sql: str, api_role_flags: tuple[bool, bool, bool, bool, bool, bool, bool, int] | None) -> str:
+    """Avoid recreating the server-wide API role, while refusing a pre-existing role with weaker flags."""
+    if schema_sql.count(API_ROLE_STATEMENT) != 1:
+        raise RuntimeError("expected exactly one pelago_api role statement")
+    if api_role_flags is None:
+        return schema_sql
+    if api_role_flags != API_ROLE_FLAGS:
+        raise RuntimeError("pelago_api role has unexpected attributes")
+    return schema_sql.replace(API_ROLE_STATEMENT, "", 1)
 
 
 @pytest.fixture
@@ -35,12 +47,16 @@ def db():
     assert ADMIN, "PELAGO_REQUIRE_DB is set but PELAGO_TEST_ADMIN_URL is not"
     name = "pelago_ingest_t_" + secrets.token_hex(4)
     with psycopg.connect(ADMIN, autocommit=True) as admin:
+        api_role_flags = admin.execute("""SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolinherit, rolbypassrls,
+                                                  rolreplication, rolconnlimit
+                                          FROM pg_catalog.pg_roles WHERE rolname = 'pelago_api'""").fetchone()
+        schema_sql = prepare_schema_sql(SCHEMA.read_text(encoding="utf-8"), api_role_flags)
         admin.execute(sql.SQL("CREATE DATABASE {} TEMPLATE template0").format(sql.Identifier(name)))
     try:
         info = psycopg.conninfo.conninfo_to_dict(ADMIN)
         info["dbname"] = name
         conn = psycopg.connect(**info, autocommit=True)
-        conn.execute(SCHEMA.read_text(encoding="utf-8"))
+        conn.execute(schema_sql)
         yield conn
         conn.close()
     finally:

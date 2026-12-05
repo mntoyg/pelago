@@ -27,6 +27,15 @@ Measured on 2026-11-26 (Thai time), by the seat that built the mask step.
 | What the seat measured | `eez`: 1 feature (Thailand), 24,672 vertices, 629,966 bytes after slimming, sha256 `76f24df89c872794462c610a269e6f8a1cd4e8f5f5ce98536eea6d9fa2d71579`; `eez_internal_waters`: 1 feature ("Thai Internal Waters"), 14,314 vertices, 365,185 bytes, sha256 `8e59c21f48145ccbf08268ab65acb6dca46157b359c366bc4cd05ce57e9ccfcf`. The provider can change these; the mask run stores the sha256 of the files it used in `job_runs.detail.layer_sha256`. |
 | Why internal waters are needed | The `eez` layer does not include internal waters. The upper Gulf of Thailand, with the Chonburi coast north of about 12.65 N (Pattaya, Sriracha), is Thai internal waters, so with `eez` alone about 35 of the 100 water cells would be reported "outside the EEZ". |
 
+## boundary.json (committed selector)
+
+`backend/masks/layers.py` reads this per-area policy before either water layer. For this area it accepts only `iso_ter1` `THA`,
+`pol_type` `200NM` from the EEZ layer, and `pol_type` `Internal waters` from the internal-waters layer. Joint, overlapping,
+foreign-country, missing-property and unlisted-type features are excluded before the area-overlap check. A missing, symlinked,
+unreadable or invalid selector makes both water layers absent; a valid selector is recorded in `job_runs.detail.layer_sha256`.
+An empty internal-waters layer is permitted because this area may have no matching feature in a provider response; an empty EEZ
+layer is not. These labels are the explicit policy for this area, not a claim that the source boundaries are legally authoritative.
+
 Attribution text for any screen or document that shows results derived from these layers:
 "Marine boundaries: Flanders Marine Institute (VLIZ), Maritime Boundaries Geodatabase (Marine Regions), CC BY 4.0.
 Coastline: Natural Earth. Not a legal boundary."
