@@ -1,11 +1,12 @@
 # AGENTS.md — Pelago Asia
 
 Instructions for every AI agent (and human) working in this repository. Tool-specific notes live in
-[`CLAUDE.md`](CLAUDE.md) and [`docs/CODEX.md`](docs/CODEX.md); both assume you have read this file first.
+[`CLAUDE.md`](CLAUDE.md) and [`CODEX.md`](CODEX.md); both assume you have read this file first.
 The current work plan is in [`TASK.md`](TASK.md); the target system and how this prototype maps to it are in
 [`ARCHITECTURE.md`](ARCHITECTURE.md). Read `ARCHITECTURE.md` before designing anything for the backend or AI.
 Product requirements are in [`PRD.md`](PRD.md) and interfaces in [`API.md`](API.md) (the HTTP design is `backend/API_CONTRACT.md`).
-The Claude seats' remaining work and its "done when" boxes are in [`docs/SPEC.md`](docs/SPEC.md).
+The Claude seats' remaining work and its "done when" boxes are in [`SPEC.md`](SPEC.md).
+All tasks, hand-offs and reviews are written in [`TASK.md`](TASK.md); do not create new task files.
 Tool notes: [`CURSOR.md`](CURSOR.md), [`.github/copilot-instructions.md`](.github/copilot-instructions.md). Repeatable verified workflows are
 recorded as skills in `.claude/skills/` (`.codex/skills` is a local junction to it, not committed).
 

@@ -1,10 +1,11 @@
-# SPEC.md — Claude-side work specification (Pelago Asia)
+# SPEC.md: work specification for the Claude seats
 
-Written 2026-11-30 by the PM at the owner's request. Status of every line is **PROPOSED** until the owner answers section 8. This file says what
-the Claude seats (PM, SWE 01, AIE 01, a reviewer seat) still have to do before the submission (about 2026-12-03) and how each item is judged.
-Rules for every seat are in [`AGENTS.md`](../AGENTS.md); the board with status is [`TASK.md`](../TASK.md); decisions are in `TASK.md` section 6.
-The Codex items (hygiene fixes, API, daily job) are in `TASK.md` 4.3 and 4.6 and are not repeated here. The owner's four working principles
-(Thai original in Appendix A) are the filter for what follows.
+The PM wrote this on 2026-11-30, at the owner's request, for the submission then planned for about 2026-12-03. Every
+line was PROPOSED until the owner answered section 8, and the status below has not been updated since. Current work is
+tracked in [`TASK.md`](TASK.md); rules for every seat are in [`AGENTS.md`](AGENTS.md); decisions are in `TASK.md`
+section 6. The Codex items (hygiene fixes, API, daily job) are in `TASK.md` 4.3 and 4.6. The spec covers what the PM,
+SWE 01, AIE 01 and a reviewer seat had to do and how each item is judged, filtered through the owner's four working
+principles (Thai original in Appendix A).
 
 ## 1. The owner's four principles, and where the project stands against each
 
@@ -94,7 +95,7 @@ Principle 3. Findings, not features, for this week.
 
 - [ ] Review and merge in order: Codex hygiene, API, daily job; then CL-1, CL-2; resolve the `TASK.md` and `backend/README.md` conflicts; run the full suite on the merged tree with a real PostGIS
 - [x] Reconcile `ARCHITECTURE.md` Part B, `PRD.md`, `API.md` and the API contract to the merged local backend and demo (2026-12-03; no deployment or learned model claimed)
-- [ ] Demo script (`DEMO.md`): the loop as built (C2 to C4, API, UI), the loop as **not** built (C5, C10, tuning), the "trial" label, the data dates, the local-versus-deployed statement; a rehearsal with a timer
+- [ ] Demo script (now `TASK.md` section 8): the loop as built (C2 to C4, API, UI), the loop as **not** built (C5, C10, tuning), the "trial" label, the data dates, the local-versus-deployed statement; a rehearsal with a timer
 - [ ] Keep `TASK.md` current; one authoritative PM chat (section 8, question 3)
 
 ## 3. Order and budget

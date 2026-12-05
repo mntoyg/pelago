@@ -1,4 +1,4 @@
-"""FSI v1 model tests. Each guard has a test that must go RED when the guard is removed (docs/fsi-mutation-log.md).
+"""FSI v1 model tests. Each guard has a test that must go RED when the guard is removed.
 Expected numbers are computed in the test from the formula in ARCHITECTURE.md A4, not copied from the code."""
 import math
 from dataclasses import replace

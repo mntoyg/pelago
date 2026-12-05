@@ -1,7 +1,7 @@
 """AI-1: FSI front check (F-16) and week-to-week stability variants (open question 13), one report.
 
     python -m backtest.fsi_checks --area th-chonburi-coast --history-cache <old back-test cache> --daily-cache <new folder>
-        --end 2026-11-25 --count 52 --field-date 2026-11-26 --max-requests 80 --out backend/docs/fsi-front-and-stability.md
+        --end 2026-11-25 --count 52 --field-date 2026-11-26 --max-requests 80 --out <report path outside the repository>
 
 Both cache folders must be outside the repository. History is read from the cache only (no request); live requests are the one real
 field for F-16 (2) and the daily SST of the windows for variant (c) (2 per day), through the ingest fetcher, at most --max-requests,
