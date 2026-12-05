@@ -198,6 +198,31 @@ def test_training_reports_both_baselines_and_the_served_method(tmp_path):
     assert all(0 <= v <= 1 for v in test["top5_overlap"].values())
 
 
+@pytest.mark.parametrize("factors,winner", [
+    ({2019: 1, 2020: 3, 2021: 1, 2022: 2, 2023: 2}, "same_month_last_year"),        # the test year repeats the year before
+    ({2019: 1, 2020: 3, 2021: 1, 2022: 3, 2023: 2}, "month_mean"),                  # the test year is the mean of the past
+])
+def test_training_serves_the_baseline_when_the_model_does_not_beat_it(tmp_path, factors, winner):
+    """The release rule at training level: when a plain baseline answers the test year exactly, the ridge model must not be
+    served, and the served answer must be that baseline's number."""
+    rows = [data.LandingRow(year, month, PROVINCES[0], species, "g", float((10 + 7 * s + month) * factor), 1.0)
+            for year, factor in factors.items() for month in range(1, 13) for s, species in enumerate(SPECIES)]
+
+    doc = model.train(rows)
+
+    mae = doc["test"]["mae"]
+    assert mae[winner] == pytest.approx(0.0, abs=1e-9) and mae["ridge"] > 1.0      # otherwise this test proves nothing
+    assert all(mae[name] > 1.0 for name in mae if name != winner)
+    assert doc["chosen"] == winner and doc["method"] == "baseline"
+    model.save_model(doc, tmp_path / "model.json")
+    answer = model.load_model(tmp_path / "model.json").estimate(PROVINCES[0], 4)
+    top = answer["species"][0]
+    assert answer["method"] == "baseline" and top["name_th"] == SPECIES[-1]
+    base = 10 + 7 * (len(SPECIES) - 1) + 4
+    expected = factors[2023] if winner == "same_month_last_year" else sum(factors.values()) / len(factors)
+    assert top["tonnes_estimate"] == pytest.approx(base * expected, abs=0.05)
+
+
 @pytest.mark.parametrize("chosen", ["ridge", "same_month_last_year", "month_mean"])
 def test_estimates_are_ranked_finite_non_negative_and_at_most_five(tmp_path, chosen):
     doc = model.train(synthetic(tmp_path))
