@@ -2,7 +2,7 @@
 
     FSI = 100 * sum(w_i * a_i * S_i) / sum(w_i * a_i)        over the inputs that have a score S_i and a_i > 0
 
-Rules this module enforces (each one has a test that goes red when the guard is removed, see docs/fsi-mutation-log.md):
+Rules this module enforces (each one has a test that goes red when the guard is removed):
   * no SST (missing, invalid, expired, future-dated) = no score: fsi is None, never 0;
   * a missing, invalid or expired input gets weight 0 and a reason code; it is never scored as 0;
   * confidence is low unless every data input is present and fresh, and never "high" while the area is not verified.

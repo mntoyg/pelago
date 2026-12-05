@@ -47,7 +47,7 @@ class PackageSafetyTests(unittest.TestCase):
     def _create_package_fixture(self, project):
         required_paths = (
             "AGENTS.md", "ARCHITECTURE.md", "API.md", "CLAUDE.md", "CURSOR.md", "PRD.md", "README.md",
-            "TASK.md", ".github/copilot-instructions.md", "index.html", "styles.css", "LOCAL_DEMO.md",
+            "TASK.md", ".github/copilot-instructions.md", "index.html", "styles.css",
             "tools/local-demo/.gitignore", "tools/local-demo/common.ps1", "tools/local-demo/start-db.ps1",
             "tools/local-demo/init-db.ps1", "tools/local-demo/run-day.ps1", "tools/local-demo/freeze.ps1",
             "tools/local-demo/load-frozen.ps1", "tools/local-demo/start-api.ps1", "tools/local-demo/stop-api.ps1",

@@ -78,7 +78,7 @@ class LocalServicePlanTests(unittest.TestCase):
         self.assertIn("URL: http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000&date=2026-11-28", process.stdout)
 
     def test_init_step_documents_postgis_extension_reset_preconditions(self):
-        guide = (ROOT / "LOCAL_DEMO.md").read_text(encoding="utf-8")
+        guide = (ROOT / "README.md").read_text(encoding="utf-8")
         init_step = next(line for line in guide.splitlines() if line.startswith("2. Initialize schema"))
         self.assertIn("init-db.ps1 -RecreatePostgisExtension", init_step)
         self.assertIn("empty, disposable database", init_step)
@@ -88,18 +88,18 @@ class LocalServicePlanTests(unittest.TestCase):
         self.assertIn("never uses `CASCADE`", init_step)
 
     def test_demo_guides_describe_the_printed_snapshot_url(self):
-        guide = (ROOT / "LOCAL_DEMO.md").read_text(encoding="utf-8")
+        guide = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("serve-web.ps1 [-Date YYYY-MM-DD]", guide)
         self.assertIn("Open the URL printed by `serve-web.ps1`", guide)
         self.assertIn("pass the same date used with `load-frozen.ps1`", guide)
         self.assertNotIn("This needs the date-override change", guide)
 
-        demo = (ROOT / "docs" / "DEMO.md").read_text(encoding="utf-8")
+        demo = (ROOT / "TASK.md").read_text(encoding="utf-8").split("## 8. Demo script and run sheet")[1]
         self.assertNotIn("serve-web.ps1` prints the URL **without** the date", demo)
         self.assertNotIn("Make `serve-web.ps1` print the URL with the date", demo)
 
     def test_restart_rehearsal_documents_fresh_database_restore(self):
-        guide = (ROOT / "LOCAL_DEMO.md").read_text(encoding="utf-8")
+        guide = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("container and its data are gone", guide)
         self.assertIn("tools/local-demo/.local/postgres.env", guide)
         self.assertIn("tools/local-demo/.local/database.env", guide)

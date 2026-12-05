@@ -1,25 +1,25 @@
 # Pelago Asia
 
-Pelago Asia is a Thai-language web prototype for a platform that tells small-scale fishers, every morning, **where fish
-are likely to be, whether the sea is safe, and what the trip will cost in fuel**, using public satellite data. The
-long-term goal is a service that works across Asia and reaches fishers through the chat app they already use (LINE,
-Zalo, WhatsApp, Messenger, Telegram, Viber). It is being built for a hackathon (CodeAegis 2026); the current work
-focus is **backend and AI**.
+Pelago Asia is a Thai-language prototype, built for the CodeAegis 2026 hackathon, of a platform that tells small-scale
+fishers each morning where fish are likely to be, whether the sea is safe and what the trip will cost in fuel, using
+public satellite data. The long-term goal is a service across Asia that reaches fishers in the chat app they already use
+(LINE, Zalo, WhatsApp, Messenger, Telegram, Viber). Current work is on the backend and AI.
 
-> **Status: front-end prototype.** This repository is a static web demo of the interface and the idea. It has no
-> backend, no database, no chat integration, no legal/no-go zone filtering and no AI model. Spot positions, starting
-> FSI values and the catch-journal rows are **demo data**, and the UI says so. It must not be used to decide where or
-> whether to go to sea.
+> Status: prototype. The page runs on its own as a browser demo, and `backend/` holds an ingest, masking, FSI and API
+> pipeline for one area that the page can read when `API_BASE_URL` is set. There is no chat integration, the legal and
+> no-go layers are incomplete, and the fish ID screen is a mock-up. In the browser demo, spot positions, starting FSI
+> values and catch-journal rows are demo data, and the UI says so. Do not use it to decide where or whether to go to sea.
 
 ## What is in the prototype
 
-- A satellite globe (NASA GIBS and Esri imagery) with drill-down: country → province → fishing spot, and layer toggles.
-- A fish-suitability index (**FSI**, 0–100) per demo spot, computed in the browser from live NOAA ocean data (sea
+- A satellite globe (NASA GIBS and Esri imagery) with layer toggles and drill-down from country to province to
+  fishing spot.
+- A fish-suitability index (FSI, 0 to 100) per demo spot, computed in the browser from live NOAA ocean data (sea
   surface temperature, chlorophyll, depth) plus the moon phase. Starting weights are untuned.
 - Twelve workspace screens: survey map, trip route, sea conditions and 7-day outlook, fuel cost calculator, catch
   journal, fish ID (mock-up), satellite data status, go / don't go, fish price at the landing, bloom warning (explainer),
   my pins, SOS (shows and copies coordinates only).
-- Honest labelling: confidence labels, "trial" wording, and a data screen that shows which sources are really connected
+- Labels that say what is real: confidence labels, "trial" wording, and a data screen that shows which sources are really connected
   (for example the official weather agency feed is not).
 
 ## Documentation
@@ -29,12 +29,10 @@ focus is **backend and AI**.
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Target system (from the team's three reference documents) and how this prototype maps to it, with a gap analysis |
 | [`TASK.md`](TASK.md) | Current status, backlog, open questions, review log |
 | [`AGENTS.md`](AGENTS.md) | Rules for every AI agent and human working here: roles, remotes, conventions, how to verify, how to report |
-| [`CLAUDE.md`](CLAUDE.md), [`CURSOR.md`](CURSOR.md), [`docs/CODEX.md`](docs/CODEX.md) | Tool-specific notes that build on `AGENTS.md` |
+| [`CLAUDE.md`](CLAUDE.md), [`CODEX.md`](CODEX.md), [`CURSOR.md`](CURSOR.md) | Notes for each AI tool, on top of `AGENTS.md` |
 | [`PRD.md`](PRD.md), [`API.md`](API.md) | Product requirements; external interfaces |
-| [`docs/SPEC.md`](docs/SPEC.md) | Work specification for the Claude seats |
+| [`SPEC.md`](SPEC.md) | Work specification of 2026-11-30 for the Claude seats |
 | [`PROGRESS.md`](PROGRESS.md) | Append-only work log |
-| [`LOCAL_DEMO.md`](LOCAL_DEMO.md) | Run the API, PostGIS and the page on one Windows machine from a clean copy, with a frozen data day |
-| [`docs/DEMO.md`](docs/DEMO.md) | Demo script and run sheet for 2026-12-06: what is on screen, built and not built, words to use, failure playbook |
 
 ## Where the product intent comes from
 
@@ -69,11 +67,10 @@ Then open <http://localhost:8000>. Vercel deploys the folder as-is (`vercel.json
 
 | Path | Holds |
 | --- | --- |
-| root | the project documents, `LOCAL_DEMO.md`, the static page (`index.html`, `styles.css`) and deploy settings |
+| root | the project documents, the static page (`index.html`, `styles.css`) and deploy settings |
 | `src/` | front end (ES modules, no build) |
-| `backend/` | ingest, masks, FSI, pick, API, daily job; its notes are in `backend/README.md` and `backend/docs/` |
+| `backend/` | ingest, masks, FSI, pick, API and daily job; notes in `backend/README.md` |
 | `tools/` | API mock and the Windows local demo kit |
-| `docs/` | demo run sheet, picks review, specifications, tool notes and planning drafts |
 
 ## Project structure
 
@@ -122,8 +119,8 @@ backend/landing/      Reader, features and model used by both training and servi
 
 ### Backend API (optional)
 
-Set `API_BASE_URL` in `src/config.js` to the service origin (https; plain http only for localhost). With it **empty,
-the page behaves exactly as the browser-only demo**. With it set, the Chonburi province (`th-chonburi-coast`, boat class
+Set `API_BASE_URL` in `src/config.js` to the service origin (https; plain http only for localhost). With it empty,
+the page behaves exactly as the browser-only demo. With it set, the Chonburi province (`th-chonburi-coast`, boat class
 `small`) shows the API's spots instead of the demo spots (`src/services/api.js`, `src/services/area-spots.js`):
 
 - A `200` is never a reason to use the demo. `status` other than `ok` shows the Thai reason and no spots; a body that
@@ -134,7 +131,7 @@ the page behaves exactly as the browser-only demo**. With it set, the Chonburi p
 - One confidence value (the API's) in the popup and the sidebar; the fallback shows "demo". Without an API URL the two
   old in-browser rules are unchanged.
 - Spots with `legal_status: incomplete` carry `LEGAL_INCOMPLETE_LABEL` (open question 3, one line in `src/config.js`).
-- **Deployed frozen-day demo:** set two lines in `src/config.js`: `API_BASE_URL_DEFAULT` (the https origin) and
+- For a deployed frozen-day demo, set two lines in `src/config.js`: `API_BASE_URL_DEFAULT` (the https origin) and
   `API_FROZEN_DATE_DEFAULT` (the day, `YYYY-MM-DD`). The page then asks the API for that day, the header shows the date
   of the data, and the area screen says it is a frozen run, not today's forecast. An invalid date shows an error (never
   today's data, never the demo); an answer for another day is refused. Both lines are empty in the repository, and the
@@ -160,6 +157,105 @@ the page behaves exactly as the browser-only demo**. With it set, the Chonburi p
   (`fetchSpotSignal`) and `src/services/weather.js` (`loadWeekForecast`).
 - This is a public repository: no API keys, tokens, `.env` files or personal data, ever. A future backend keeps its keys
   in environment variables on the server.
+
+## Local demo (Windows)
+
+This runs the API, PostGIS and the page on one Windows machine, bound to loopback. The page still needs internet access for its map tiles. Frozen recommendations are labelled as a trial and are not fishing or safety advice.
+
+### Prerequisites
+
+- Windows PowerShell 7 (`pwsh`)
+- Python 3.11 or newer
+- Docker Desktop
+- A clean project checkout with the backend requirements installed in `backend/.venv`
+
+To prepare the backend environment:
+
+1. `python -m venv backend/.venv`
+2. `backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt`
+
+### Start from an existing frozen snapshot (offline data path)
+
+Open three PowerShell terminals at the project root:
+
+1. Start the database: `pwsh -File tools/local-demo/start-db.ps1`
+2. Initialize schema, area and roles: `pwsh -File tools/local-demo/init-db.ps1 -RecreatePostgisExtension`. Use this switch only with an empty, disposable database. It may run `DROP EXTENSION postgis_topology RESTRICT` and `DROP EXTENSION postgis RESTRICT`; it uses `RESTRICT` only and never uses `CASCADE`.
+3. Restore the selected snapshot into empty run tables: `pwsh -File tools/local-demo/load-frozen.ps1 -Date YYYY-MM-DD`
+4. In terminal two, start the API: `pwsh -File tools/local-demo/start-api.ps1`
+5. In terminal three, serve the web page: `pwsh -File tools/local-demo/serve-web.ps1 [-Date YYYY-MM-DD]`. With one frozen Chonburi snapshot, the script prints the URL with that snapshot's date. If there are multiple snapshots, pass `-Date` to select one.
+6. Open the URL printed by `serve-web.ps1`. If no frozen snapshot is found, the script prints the URL without a date and says the page will ask the API for today's data. An explicit `-Date` must be a valid `YYYY-MM-DD` date. The page's date override is honored only with an explicit loopback API URL; invalid or repeated URL `date` values produce an API error and never trigger demo fallback.
+7. Stop the API with `pwsh -File tools/local-demo/stop-api.ps1`; press Ctrl+C in the web-server terminal, then run `pwsh -File tools/local-demo/cleanup-web.ps1` to remove any interrupted-run staging directory. The cleanup script refuses while port 9000 is occupied. Stop the disposable database with `docker stop pelago-local-demo-postgis` after the demo.
+
+### Restart / rehearsal after stopping PostGIS
+
+The database starts with Docker's `--rm` option. After `docker stop pelago-local-demo-postgis`, the container and its data are gone. For the next rehearsal, when no container with that name exists, remove only the stale local credential files before starting a new empty database:
+
+```powershell
+Remove-Item -LiteralPath tools/local-demo/.local/postgres.env -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath tools/local-demo/.local/database.env -ErrorAction SilentlyContinue
+pwsh -File tools/local-demo/start-db.ps1
+pwsh -File tools/local-demo/init-db.ps1 -RecreatePostgisExtension
+pwsh -File tools/local-demo/load-frozen.ps1 -Date YYYY-MM-DD
+```
+
+Use the date of the frozen snapshot. The restore loads it into the new empty database; it does not recover the rows from the stopped container.
+
+After loading, `serve-web.ps1` selects the only frozen Chonburi snapshot automatically. If the package contains more than one, pass the same date used with `load-frozen.ps1` via `serve-web.ps1 -Date YYYY-MM-DD`.
+
+The API uses the read-only database role. Runtime credentials live only in ignored `tools/local-demo/.local/`; never copy them into logs, archives or chat. A failed health check should be treated as no recommendation, not replaced with demo spots.
+
+The web launcher works from both a Git checkout and an unzipped package. It stages only `index.html`, `styles.css` and files under `src/`; the archive path does not require Git metadata.
+
+Some PostGIS images preinstall extensions in `public`, while the Pelago schema expects `extensions.geometry`. If initialization reports that mismatch, stop and review the initializer's `-RecreatePostgisExtension` mode; it can only reset empty extension tables with `RESTRICT`, and requires explicit approval for that disposable database.
+
+The package is a local trial only: no user accounts, chat delivery, deployment or accuracy validation are included. Map tiles still require internet access.
+
+### Create a frozen snapshot (maintainer workflow)
+
+A fresh checkout has no real recommendations. Generating them needs a real ingest and external datasets. Review `backend/config/areas/th-chonburi-coast.json` and the source licence notes in `backend/README.md`; the owner must separately approve each live NOAA, Open-Meteo or Marine Regions request.
+
+After that approval and successful initialization:
+
+1. `pwsh -File tools/local-demo/run-day.ps1 -Date YYYY-MM-DD -AllowEezDownload` (the switch allows an EEZ download; it does not replace the owner's approval).
+2. Review the job outcome and selected date.
+3. `pwsh -File tools/local-demo/freeze.ps1 -Date YYYY-MM-DD`.
+4. Validate offline restore and API response on an empty disposable database.
+5. Create a package with `pwsh -File tools/local-demo/package.ps1 -Date YYYY-MM-DD`.
+
+`freeze.ps1` refuses multiple areas/dates and missing output stages. The sidecar records the data hash and a source-attribution reminder. Source terms and commercial-use permissions remain unverified until a maintainer checks the providers' current terms. Never include raw upstream responses.
+
+`run-day.ps1` may complete with status `partial` when a configured source has no recent data. The API reports source freshness and confidence reasons; keep those warnings visible. The 2026-11-30 local validation snapshot has no recent chlorophyll data, so all five returned spots have low confidence. It is suitable only for a clearly labelled trial, not a complete-input example or fishing/safety guidance.
+
+### When a data source is unavailable
+
+Do not describe a failed or incomplete ingest as live data. Use a previously validated frozen snapshot and display its date. If no snapshot exists, the local demo has no real recommendations; do not create synthetic rows that appear real.
+
+## API mock and front-end checks
+
+`tools/api-mock/` is a stand-in for the backend ([`backend/API_CONTRACT.md`](backend/API_CONTRACT.md) section 4) that
+needs only the Python standard library. Everything it returns is ILLUSTRATIVE: not real data, model output or advice.
+It listens on loopback only and is listed in `.vercelignore`; never point a public page at it.
+
+```
+python tools/api-mock/server.py --list
+python tools/api-mock/server.py --scenario ok --port 8010
+```
+
+To use it in a browser, set `API_BASE_URL = 'http://127.0.0.1:8010'` in `src/config.js` (do not commit that edit) and
+serve the site with `python -m http.server 8000`. Scenarios cover 200 ok, 200 empty for each `status`, 304, 4xx, 500/503,
+malformed bodies, a dropped connection and a slow answer. `GET /__requests` lists the last requests the mock saw.
+
+The checks run with `node tools/api-mock/<name>.mjs`, without a network or `package.json` (Node 22 or newer):
+
+| Script | What it checks |
+| --- | --- |
+| `check-d9.mjs` | only a network error, timeout or 5xx falls back to the labelled demo; exits 1 on the first violation |
+| `check-local-date.mjs` | `?date=` is sent only with a loopback `api=` URL; a bad date is an error, never today |
+| `check-data-date.mjs` | the header date chip shows the date of the data only for a loopback `api=` and an `ok` answer |
+| `check-frozen-demo.mjs` | the public frozen-day demo rules and the single long first wait |
+| `check-reason-sentence.mjs` | the spot sentence says when chlorophyll is missing |
+| `check-confidence-reasons.mjs` | an unknown confidence reason is ignored |
+| `check-zero-size.mjs` | a hidden or 0 x 0 map does not break the render loop |
 
 ## Data sources and attribution
 

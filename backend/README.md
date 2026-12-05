@@ -261,7 +261,7 @@ Docs consulted: [PostGIS on Supabase](https://supabase.com/docs/guides/database/
 ## 9. Ingest as built (2026-11-26, branch `feature/backend-ingest`)
 
 Only the daily ingest exists so far (`ingest/`, `config/areas/th-chonburi-coast.json`, `tests/`). The layout in section 2 is
-still the target for the rest. Measured facts about the sources: [`docs/ingest-dry-run.md`](docs/ingest-dry-run.md); guard
+still the target for the rest. Measured facts about the sources: the dry-run notes below (full text: `git show aaac912:backend/docs/ingest-dry-run.md`); guard
 tests proven able to fail (log removed in the 2026-12 cleanup: `git show e2933d4:backend/docs/ingest-mutation-log.md`).
 
 ```
@@ -278,6 +278,10 @@ the ingest also stores `sst_grad_c_per_km` because only the ingest sees the full
 file holds fetch-only settings (the API's config loader must accept or ignore it). The weather timestamp returned as
 `issued_at` is the retrieval time; Open-Meteo does not provide a forecast issue time. Carry-forward (latest stored value with its own
 age) applies to SST, chlorophyll and depth, never to wave/wind. Not built here: API, FSI, masks, scheduling.
+
+**Dry-run notes** (MEASURED 2026-11-26). Open-Meteo is asked on a 0.1 degree lattice with centres at x.x5 (50 points
+per variable, one request per endpoint); each lattice point is the centre of a 2 x 2 block of cells. For the 126 water
+cells the model point used was a median 5.4 km from the cell centre, at most 10.6 km (waves) and 15.9 km (wind).
 
 ## 10. FSI v1 and the back-test as built (2026-11-26, branches `feature/fsi-v1`, `feature/backtest`)
 
@@ -303,8 +307,19 @@ cd backend
   accuracy** (no catch logs, no Global Fishing Watch token). `backtest.checks.hit_rate` follows the A9 definition and was run on
   SYNTHETIC data only. The cache of upstream values must be outside the repository (the code refuses a folder inside it).
 - Back-test HTTP uses the area's combined source-host allowlist; requests retain the fetcher's HTTPS, redirect and size limits.
-- Guard tests proven able to fail: [`docs/fsi-mutation-log.md`](docs/fsi-mutation-log.md) (the back-test log was removed in the 2026-12 cleanup: `git show e2933d4:backend/docs/backtest-mutation-log.md`).
-  Result of the one live run: [`docs/fsi-backtest-report.md`](docs/fsi-backtest-report.md).
+- Guard tests proven able to fail: the FSI log was removed on 2026-12-05: `git show aaac912:backend/docs/fsi-mutation-log.md` (the back-test log was removed in the 2026-12 cleanup: `git show e2933d4:backend/docs/backtest-mutation-log.md`).
+  Result of the one live run (full texts: `git show aaac912:backend/docs/fsi-backtest-report.md` and
+  `git show aaac912:backend/docs/fsi-front-and-stability.md`), summarised below.
+
+**What the back-test showed** (MEASURED 2026-11-26/27 on 41 weekly dates, 11 of 52 never fetched). It is **not
+evidence of accuracy**: every statement is about the formula, none about fish.
+
+- The temperature front reorders the cells most. Week-to-week Spearman is 0.19 at weight 0.20, 0.31 at 0.10 and 0.47
+  at 0; the top 20% kept is 25% against 20% for a random map.
+- The front matches an independent calculation but is weak (median 0.022 degC per km on the field checked) and its map
+  agrees 0.56 one day apart and 0.03 seven days apart.
+- FSI is compressed (median 73.5, p10 61, p90 84): a score, not a probability.
+- With all chlorophyll removed the ranking stays 0.95 correlated and keeps 89% of the top 20%.
 
 ## 11. Safety mask, pick step and the daily compute order as built (2026-11-26, branch `feature/mask-and-pick`)
 

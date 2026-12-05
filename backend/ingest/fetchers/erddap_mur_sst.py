@@ -1,6 +1,6 @@
 """SST: NASA JPL MUR via NOAA ERDDAP, dataset jplMURSST41, variable analysed_sst (degree_C, 0.01 degree).
 
-Axis order is time, latitude (ascending), longitude (MEASURED 2026-11-26, backend/docs/ingest-dry-run.md). Per cell:
+Axis order is time, latitude (ascending), longitude (MEASURED 2026-11-26, backend/README.md section 9). Per cell:
 mean of the valid 0.01 degree pixels (all 25 pixels, not a strided sample) when at least min_valid_fraction of them
 are valid, plus the mean SST gradient (the front input) computed from the full-resolution field.
 """

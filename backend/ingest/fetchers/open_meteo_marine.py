@@ -1,7 +1,7 @@
 """Waves and wind: Open-Meteo (Marine API `wave_height`, Forecast API `wind_speed_10m`). ROUTE A ONLY: Open-Meteo is free
 for non-commercial use only (ARCHITECTURE.md A7). The registry refuses it on licence route B.
 
-These are POINT forecasts, so (decision, backend/docs/ingest-dry-run.md section 3): ask for a lattice of points
+These are POINT forecasts, so (decision, backend/README.md section 9): ask for a lattice of points
 (step lattice_step_deg, centred on blocks of cells; 50 points for Chonburi), take the maximum over the area's sea window
 of its local date at each point (timezone=GMT is requested and the window is converted with zoneinfo), then give each
 cell the value of the NEAREST lattice point whose whole window is present, if it is within max_snap_km; else None.
