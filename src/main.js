@@ -18,6 +18,7 @@ import { renderSelection, toggleLayer } from './ui/sidebar.js';
 import { prefetchSignals } from './ui/popup.js';
 import { fuelInputs, renderFuelResult } from './ui/views.js';
 import { show, mountBottomBar, addPrice, addPin, delPin, doSos } from './ui/workspace.js';
+import { mountLandingAi } from './ui/landing-ai.js';
 
 // Re-render everything that depends on the area's data after each load (the header date chip follows the data date).
 const refreshScreen = () => { renderSelection(); renderOverview(); };
@@ -47,6 +48,7 @@ refreshImagery();
 setInterval(refreshImagery, REFRESH_INTERVAL_MS);
 loadWeekForecast();
 mountBottomBar();
+mountLandingAi();   // no-op unless a backend API is configured
 
 // Re-fetch live sea data for every spot (and the backend's spots, if configured) every 30 minutes.
 setInterval(() => {

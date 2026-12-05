@@ -107,6 +107,7 @@ src/
   ui/                 DOM rendering.
     sidebar.js        Sidebar, headline, breadcrumb, layer toggles (renderSelection).
     popup.js          Floating info card and live-data prefetch.
+    landing-ai.js     "AI: landed seafood" panel (only with a backend API); client in services/landing-api.js, check: node tools/api-mock/check-landing.mjs.
     area-text.js      Thai wording for the backend-driven area: no-spots reasons, the single confidence value, data age.
     overview.js       Date chip and time-of-day strip.
     layout.js         Workspace shell, page header, static tile map.

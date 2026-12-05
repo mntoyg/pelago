@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
 import os
 import re
@@ -24,12 +25,14 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from ingest.config import CONFIG_DIR, AreaConfig, ConfigError, load_area
 from ingest.timeutil import local_date_of, local_today
 from fsi.moon import moon_for_local_date
+from landing.model import ModelError, load_model
 
 from .repository import DatabaseUnavailable, PostgresRepository
-from .validation import ValidationProblem, validate_area_id, validate_spots_query
+from .validation import ValidationProblem, validate_area_id, validate_landing_query, validate_spots_query
 
 API_VERSION = "1.0"
 SERVICE_VERSION = "0.1.0"
+LANDING_MODEL_PATH = Path(__file__).resolve().parents[1] / "landing" / "model.json"  # local only, see AI/README.md
 AREA_ID_RE = re.compile(r"^[a-z]{2}(-[a-z0-9]+)+$")
 DATASET_IDS = {
     "erddap_mur_sst": "jplMURSST41",
@@ -405,10 +408,16 @@ def _filter_spots(rows: list[dict[str, Any]], area: AreaConfig,
     return picked
 
 
-def create_app(repository=None, *, cors_origins: tuple[str, ...] | None = None, rate_limit: int = 60) -> FastAPI:
+def create_app(repository=None, *, cors_origins: tuple[str, ...] | None = None, rate_limit: int = 60,
+               landing_model_path: Path | None = None) -> FastAPI:
     app = FastAPI(title="Pelago Asia API", version=SERVICE_VERSION, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.repository = repository or PostgresRepository()
     app.state.limiter = RateLimiter(limit=rate_limit)
+    try:
+        app.state.landing = load_model(landing_model_path or LANDING_MODEL_PATH)
+    except ModelError as exc:
+        logging.getLogger(__name__).warning("landing model ignored: %s", type(exc).__name__)
+        app.state.landing = None
     origins = cors_origins if cors_origins is not None else tuple(
         origin.strip() for origin in os.environ.get(
             "CORS_ALLOW_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000"
@@ -500,6 +509,27 @@ def create_app(repository=None, *, cors_origins: tuple[str, ...] | None = None, 
             "time": datetime.now(UTC).replace(microsecond=0),
             "checks": {"database": "ok"},
         }, "no-store")
+
+    def landing_model():
+        if app.state.landing is None:
+            raise APIProblem(503, "model_unavailable", "Model unavailable", "The landing model is not available on this server.")
+        return app.state.landing
+
+    @app.api_route("/v1/landings/provinces", methods=["GET", "HEAD"])
+    async def landing_provinces(request: Request):
+        if request.query_params:
+            raise ValidationProblem("unknown_parameter", "query", "this route takes no query parameters")
+        model = landing_model()
+        return _response(request, {"provinces": model.provinces(), "data_years": list(model.data_years())},
+                         "public, max-age=3600")
+
+    @app.api_route("/v1/landings/estimate", methods=["GET", "HEAD"])
+    async def landing_estimate(request: Request):
+        province, month = validate_landing_query(list(request.query_params.multi_items()))
+        answer = landing_model().estimate(province, month)
+        if answer is None:
+            raise APIProblem(404, "province_not_found", "Invalid input", "invalid input: the model has no data for this province.")
+        return _response(request, answer, "public, max-age=3600")
 
     @app.api_route("/v1/areas", methods=["GET", "HEAD"])
     async def areas(request: Request):

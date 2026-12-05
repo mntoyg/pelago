@@ -643,3 +643,16 @@ the ones that affect a spot's meaning so the UI cannot forget them.
     is empty.
 11. With route `B`, the Open-Meteo fetcher is not enabled and `wave_wind` degrades to `never` rather than being
     replaced silently.
+
+## 13. Landing estimate routes (built 2026-12-04, local only)
+
+Read-only, no database. The model file `backend/landing/model.json` is loaded once at start.
+
+| Route | Query | 200 body |
+| --- | --- | --- |
+| `GET`/`HEAD /v1/landings/provinces` | none | `{"provinces": [...], "data_years": [first, last]}` |
+| `GET`/`HEAD /v1/landings/estimate` | exactly `province` (1..64 characters) and `month` (digits, 1..12), each once | `{"province", "month", "method": "ridge"\|"baseline", "basis", "species": [{"name_th", "tonnes_estimate", "tonnes_min", "tonnes_max", "price_baht_per_kg", "price_year"}] (at most 5), "test": {"year", "mae_model", "mae_baseline", "top5_overlap"}, "limits": [...]}` |
+
+Errors use the problem format of section 5: 422 `validation_error` (bad, missing, repeated or extra parameter), 404
+`province_not_found` (the input is never echoed), 503 `model_unavailable` (no file, or a file that cannot be trusted).
+`Cache-Control: public, max-age=3600` on 200. Tests: `tests/test_api_landing.py`.

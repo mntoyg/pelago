@@ -409,6 +409,7 @@ a log removed in the 2026-12 cleanup: `git show e2933d4:backend/docs/daily-job-m
 ## 14. Landing estimate model (branch `feature/landing-model`)
 
 `landing/data.py` reads the landing files, `landing/features.py` builds the one feature row used in training and
-serving, `landing/model.py` fits, measures, saves, loads and answers. Train with `AI/train.py` (see `AI/README.md`).
-`landing/model.json` and `AI/Data/` are ignored by git. Tests: `tests/test_landing.py` (synthetic rows only). No HTTP
-route exists yet.
+serving, `landing/model.py` fits, measures, saves, loads and answers; `landing/ask.py` refuses invalid input. Train with `AI/train.py` (see `AI/README.md`).
+`landing/model.json` and `AI/Data/` are ignored by git. The API serves it on `/v1/landings/*` (`API_CONTRACT.md`
+section 13) and answers 503 without a model file. Tests: `tests/test_landing.py`, `tests/test_api_landing.py`
+(synthetic rows only).

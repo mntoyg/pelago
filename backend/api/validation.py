@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 AREA_ID = re.compile(r"^[a-z]{2}(-[a-z0-9]+)+$")
 BOAT_CLASS = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 _ALLOWED_SPOTS_QUERY = {"date", "boat_class", "limit"}
+_ALLOWED_LANDING_QUERY = {"province", "month"}
 
 
 class ValidationProblem(ValueError):
@@ -23,6 +24,25 @@ def validate_area_id(value: str) -> str:
     if not isinstance(value, str) or len(value) > 40 or not AREA_ID.fullmatch(value):
         raise ValidationProblem("invalid_format", "area_id", "area_id has an invalid format")
     return value
+
+
+def validate_landing_query(pairs: list[tuple[str, str]]) -> tuple[str, int]:
+    """Exactly `province` (1..64 characters) and `month` (digits, 1..12), each once."""
+    values: dict[str, str] = {}
+    for key, value in pairs:
+        if key not in _ALLOWED_LANDING_QUERY:
+            raise ValidationProblem("unknown_parameter", key[:32], "unknown query parameter")
+        if key in values:
+            raise ValidationProblem("invalid_format", key, "query parameter must appear once")
+        values[key] = value
+    raw_province = values.get("province", "")
+    province = " ".join(raw_province.split())
+    if not province or len(raw_province) > 64:
+        raise ValidationProblem("invalid_format", "province", "invalid input: province is required, at most 64 characters")
+    raw_month = values.get("month", "")
+    if not re.fullmatch(r"[0-9]{1,2}", raw_month) or not 1 <= int(raw_month) <= 12:
+        raise ValidationProblem("invalid_format", "month", "invalid input: month must be a number from 1 to 12")
+    return province, int(raw_month)
 
 
 def validate_spots_query(

@@ -39,6 +39,17 @@ python -X utf8 AI/train.py --data AI/Data --out backend/landing/model.json
 It prints the rows per year, the served method and, for the model and both baselines, the error on the test year. In
 Colab: clone the repository, put the files in `AI/Data/`, then run `notebooks/02_train.ipynb`.
 
+## Ask
+
+```powershell
+python -X utf8 AI/ask.py ชลบุรี 12
+```
+
+It takes exactly a province name as written in the files and a month number from 1 to 12. Anything else, including a
+question that is not about fish landings, gets `"error": "invalid input"` with a reason (`province_missing`,
+`unknown_province`, `month_not_1_to_12`, `expected_a_province_and_a_month`) and exit code 2. The input is checked, not
+understood: there is no free-text chat. `backend/landing/ask.py` holds the same check for a future HTTP route.
+
 ## How it works
 
 - Target: `log(1 + tonnes)` per province, species and month, summed over gear. A month with no record counts as 0.

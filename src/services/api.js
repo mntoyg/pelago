@@ -14,7 +14,7 @@ const CONFIDENCES = ['high', 'medium', 'low'];
 const SEA_LEVELS = ['green', 'yellow', 'red'];
 
 // The base URL must be https, or http on a loopback host (for the local mock). Anything else is ignored with an error.
-function configuredBase() {
+export function configuredBase() {
   if (!API_BASE_URL) return null;
   try {
     const u = new URL(API_BASE_URL);

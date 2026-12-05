@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape
 import numpy as np
 import pytest
 
-from landing import data, features, model
+from landing import ask, data, features, model
 
 ROOT = Path(__file__).resolve().parents[2]
 PROVINCES = ("จังหวัดก", "จังหวัดข")
@@ -325,3 +325,63 @@ def test_landing_data_stays_out_of_git_and_out_of_a_cli_deploy():
 
     assert "AI/Data/" in ignored and "backend/landing/model.json" in ignored
     assert "AI/" in not_uploaded and "backend/" in not_uploaded
+
+
+@pytest.mark.parametrize("folder", [".worktrees/", ".claude/", ".local/"])
+def test_agent_folders_stay_out_of_a_cli_deploy(folder):
+    assert folder in (ROOT / ".vercelignore").read_text(encoding="utf-8").split()
+
+
+@pytest.fixture(scope="module")
+def trained(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("ask")
+    path = folder / "model.json"
+    model.save_model(model.train(synthetic(folder)), path)
+    return path
+
+
+@pytest.mark.parametrize("province,reason", [
+    ("", "province_missing"), ("   ", "province_missing"), (None, "province_missing"), (5, "province_missing"),
+    ([PROVINCES[0]], "province_missing"), ("Bangkok noodle recipe", "unknown_province"),
+    ("what is the weather today", "unknown_province"), (PROVINCES[0] + "'; DROP TABLE cells;--", "unknown_province"),
+    (PROVINCES[0] + "\x00", "unknown_province"), ("ก" * 100_000, "unknown_province")])
+def test_ask_calls_a_bad_province_invalid_input_without_echoing_it(trained, province, reason):
+    answer = ask.ask(model.load_model(trained), province, 3)
+
+    assert answer["ok"] is False and answer["error"] == "invalid input" and answer["reason"] == reason
+    assert "species" not in answer and len(json.dumps(answer, ensure_ascii=False)) < 400
+
+
+@pytest.mark.parametrize("month", [0, 13, -1, 1.5, True, None, "", "abc", "1.5", "+3", "1_2", "-1", "999999999999",
+                                   "march", "๓"])
+def test_ask_calls_a_bad_month_invalid_input(trained, month):
+    answer = ask.ask(model.load_model(trained), PROVINCES[0], month)
+
+    assert answer["ok"] is False and answer["error"] == "invalid input" and answer["reason"] == "month_not_1_to_12"
+
+
+@pytest.mark.parametrize("province,month", [(PROVINCES[0], 3), (f"  {PROVINCES[1]} ", " 12 "), (PROVINCES[0], "01")])
+def test_ask_answers_a_known_province_and_month(trained, province, month):
+    answer = ask.ask(model.load_model(trained), province, month)
+
+    assert answer["ok"] is True and answer["province"] == province.strip() and answer["month"] == int(month)
+    assert answer["species"] and answer["limits"]
+
+
+@pytest.mark.parametrize("words,code,expected", [
+    ([PROVINCES[0], "3"], 0, '"ok": true'), ([], 2, "invalid input"), (["how", "do", "I", "cook", "rice"], 2, "invalid input"),
+    (["how do I cook rice"], 2, "invalid input"), ([PROVINCES[0], "13"], 2, "invalid input"),
+    ([PROVINCES[0], "3", "--recipe"], 2, "invalid input")])
+def test_ask_script_says_invalid_input_for_anything_but_a_province_and_a_month(trained, words, code, expected):
+    done = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "AI" / "ask.py"), "--model", str(trained), *words],
+                          capture_output=True, text=True, encoding="utf-8", timeout=60)
+
+    assert done.returncode == code, done.stdout + done.stderr
+    assert expected in done.stdout and "Traceback" not in done.stderr
+
+
+def test_ask_script_without_a_model_says_so(tmp_path):
+    done = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "AI" / "ask.py"), "--model", str(tmp_path / "no.json"),
+                           PROVINCES[0], "3"], capture_output=True, text=True, encoding="utf-8", timeout=60)
+
+    assert done.returncode == 1 and "model is not trained" in done.stderr

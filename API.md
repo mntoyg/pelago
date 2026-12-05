@@ -43,6 +43,15 @@ Taken from `backend/README.md` and exercised by the reviews in `TASK.md` section
 The back-test client uses the same configured source-host allowlist and bounded redirect handling as ingest. Its reports measure coverage and
 sanity checks; they are not evidence that FSI predicts catches.
 
+Landing estimate model. HTTP: `GET /v1/landings/provinces` and `GET /v1/landings/estimate?province=<Thai name>&month=1..12`
+(`backend/API_CONTRACT.md` section 13; 422 or 404 for invalid input, 503 without a model). Command line (run from the
+repository root; no network, no database):
+
+| Command | Input | Output and errors |
+| --- | --- | --- |
+| `python -X utf8 AI/train.py` | landing files in `AI/Data/` (local only) | writes `backend/landing/model.json` (local only), prints the measurement; exit 1 on bad data |
+| `python -X utf8 AI/ask.py <province> <month>` | a province name as in the files, a month 1 to 12 | JSON with `"ok": true` and at most five species; anything else is `"error": "invalid input"` with a `reason`, exit 2; exit 1 without a usable model |
+
 ## 3. External services the project calls (not ours)
 
 NASA GIBS (map tiles), Esri (base map), NOAA ERDDAP (temperature, chlorophyll, depth), Open-Meteo (waves and wind, non-commercial plan), Marine
