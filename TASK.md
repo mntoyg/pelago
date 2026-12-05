@@ -500,15 +500,27 @@ no other area is ready (one configuration and one layer set, the page fixes `API
 provinces only, one 29 C sea-temperature target). The invalid-input answer, the landing routes, the page panel and the
 A-1 fix are built; SWE 01 and AIE 01 reviewed them on 2026-12-05. IDs are used in the hand-offs.
 
+Update 2026-12-05 (SWE 01, branch `test/swe-d1-demo-ready` from `1b9b9c8`; the owner ran the Docker steps). MEASURED:
+backend suite on a throwaway PostGIS: `1b9b9c8` alone 529 passed, 54 errors (all `role "pelago_api" already exists` in
+`tests/test_db_roundtrip.py`); `1b9b9c8` plus the uncommitted F-63 backend changes (scratch copy) 610 passed, 0 skipped.
+The frozen day 2026-11-30 was restored; health, spots (FSI 86, 85, 82, 80, 77, red `wind_danger`), the landing estimate,
+the 422 and 404 answers and CORS passed before and after an API restart; the page and the AI panel were checked in a
+desktop browser pane. Not tested: a rehearsal from the package, with the network cut, or timed; the database stopping
+mid-demo; an API restart after a new `init-db`. The owner deferred the page fixes (N1, N8, N11, N12): not yet.
+
 | ID | Sev | Open item | Seat, when |
 | --- | --- | --- | --- |
-| P2 | High | F-63 filter approved but not committed (`.worktrees/f63-national-waters`) | owner, Codex; before any other area |
-| P3, P4 | High | Restore the demo database; run the database tests on the combined code; live check; full rehearsal | SWE 01, owner runs Docker; before the demo |
+| P2 | High | F-63 filter approved but not committed (`.worktrees/f63-national-waters`). The combined code needs it: without its test changes the database suite fails on `1b9b9c8` | owner, Codex; before the demo |
+| P3, P4 | High | Database restored and live check done (above). Left: rerun the database tests on the commit that holds F-63; full rehearsal | SWE 01, owner runs Docker; before the demo |
 | DEMO | - | Picks checked against restricted waters; backup video; Thai testers; try the demo zip if it is used | owner; before the demo |
-| N1 | Medium | The panel shows the all-province test result under one province's answer | SWE 01; before the demo |
+| N1 | Medium | The panel shows the all-province test result under one province's answer (seen on screen 2026-12-05) | SWE 01; deferred by the owner 2026-12-05 |
+| N11 | Medium | An API spot's card shows two different moon values: the reason sentence uses the data day, the moon row uses today (`src/ui/popup.js:75`, `moonText()`) | SWE 01; deferred by the owner 2026-12-05 |
+| N12 | Medium | A frozen local run is worded as current: "today's" spot list (`src/ui/sidebar.js:43`), "latest data" date chip (`src/ui/overview.js:22`), against section 8.1; the sidebar footnote (`src/ui/sidebar.js:61`) calls the FSI values examples although the area's spots come from the backend | SWE 01, owner approves the wording; deferred 2026-12-05 |
 | A3 | Medium | The mixed feed-fish category is often listed first and is not explained | owner chooses the presentation; before the demo |
 | N2 | Medium | The rule "serve the model only when it beats the baselines" has no training-level test | AIE 01 |
-| N8 | Low | A late failure of the province list overwrites an answer in the panel | SWE 01 |
+| N8 | Low | A late failure of the province list overwrites an answer in the panel, and the error stays after a later successful load | SWE 01; deferred by the owner 2026-12-05 |
+| N13 | Low | The spots answer is cached for 1 h, so a reloaded page still shows five spots after the API has stopped: open `/v1/health` before showing the page | presenter; no code change proposed |
+| N14 | Low | Run sheet is stale: 8.2 says the date chip shows today (it shows the data date); 8.9 points to removed sections and still lists UI-1 | PM |
 | N3-N6 | Low | Missing leak-guard tests; `load_model` accepts implausible values; a missing year trains silently; 0.0 tonne rows | AIE 01; after the demo |
 | N7, N9, N10 | Low | Page checks do not cover the panel; the client accepts month 99; the packaging test fails under a long path | SWE 01; after |
 | P6, P7 | Medium, Low | F-34: one rate-limit key behind a proxy; a database connection per query; no load test | before a public link |
@@ -1562,5 +1574,10 @@ NOAA CoastWatch ERDDAP (sea-surface temperature MUR, VIIRS chlorophyll, ETOPO 20
 
 | # | Date | Who | Network cut? | Time (min) | What went wrong | Fixed? |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | | | | | | |
+| 1 | 2026-12-05 | Claude SWE 01 (partial: from the `swe-d1` worktree, not from the package; desktop browser pane) | no | not timed | N11 two moon values on spot 1; N12 "today" and "latest" wording; N1 on the AI panel; the data screen was opened by script, so its click path is not confirmed | no |
 | 2 | | | | | | |
+
+Say or avoid, from rehearsal 1: the satellite data screen reports the NOAA sources as not connected (the browser's own
+live request is blocked by CORS; the recommendations come from the backend's frozen run); the same screen says FSI is
+evaluated "with AI", but FSI is a fixed score, so do not repeat that; the lower cards (waves, wind) are sample values and
+sit next to the red wind warning, so call them samples; on a short screen scroll the AI panel to show its limits.
