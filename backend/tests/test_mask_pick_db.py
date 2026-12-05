@@ -20,7 +20,7 @@ from masks.pipeline import run_mask
 from pick.db import PickStore
 from pick.pipeline import run_pick
 from compute.pipeline import run_compute
-from tests.mask_helpers import RUN, cell_lon_lat, rect, seed_grid, sphere_km, write_layer
+from tests.mask_helpers import RUN, cell_lon_lat, rect, seed_grid, sphere_km, write_boundary, write_layer
 from tests.test_db_roundtrip import ADMIN, db, one  # noqa: F401  (db is a pytest fixture)
 
 pytestmark = pytest.mark.skipif(not ADMIN and not os.environ.get("PELAGO_REQUIRE_DB"), reason="PELAGO_TEST_ADMIN_URL not set")
@@ -39,6 +39,7 @@ def layers(tmp_path):
     write_layer(f, "land.geojson", [rect(101.10, 11.5, 102.0, 14.0)])
     write_layer(f, "eez.geojson", [rect(100.7435, 12.0, 101.098, 12.8)])
     write_layer(f, "internal_waters.geojson", [rect(100.7435, 12.8, 101.098, 13.5)])
+    write_boundary(f)
     return d
 
 
@@ -171,6 +172,24 @@ def test_eez_layer_not_loaded_means_unknown_and_no_spot(db, area, layers):
     assert one(db, "SELECT count(*) FROM pelago.recommendations") == 0 and r.pick.error_code == "no_picks"
 
 
+def test_a_neighbours_waters_are_never_national(db, area, layers):
+    import json
+
+    eez_path = layers / AREA / "eez.geojson"
+    document = json.loads(eez_path.read_text(encoding="utf-8"))
+    document["features"].append({"type": "Feature", "properties": {"iso_ter1": "XXX", "pol_type": "200NM"},
+                                 "geometry": {"type": "Polygon", "coordinates": rect(100.70, 12.0, 100.7435, 13.5)}})
+    eez_path.write_text(json.dumps(document), encoding="utf-8")
+    seed_world(db, area)
+    guarded_cells = classes(area)["outside"] | classes(area)["buffer"]
+
+    run_compute(area, RUN, db, layers_dir=layers)
+
+    masks = {row[0]: row[1] for row in db.execute("SELECT cell_id, eez_ok FROM pelago.cell_mask_daily")}
+    assert all(masks[cid] is False for cid in guarded_cells)
+    assert guarded_cells.isdisjoint({row[0] for row in picks(db)})
+
+
 def test_land_layer_not_loaded_means_no_cell_is_known_to_be_water(db, area, layers):
     (layers / AREA / "land.geojson").unlink()
     seed_world(db, area)
@@ -232,7 +251,7 @@ def test_every_step_has_a_job_run_and_rerunning_is_idempotent(db, area, layers):
     assert runs == [("fsi", 1, "success", None), ("fsi", 2, "success", None), ("mask", 1, "success", None),
                     ("mask", 2, "success", None), ("pick", 1, "success", None), ("pick", 2, "success", None)]
     d = db.execute("SELECT detail FROM pelago.job_runs WHERE job_kind = 'mask' AND attempt = 1").fetchone()[0]
-    assert set(d["layer_sha256"]) == {"land", "eez", "internal_waters"} and d["layers_missing"] == []
+    assert set(d["layer_sha256"]) == {"boundary", "land", "eez", "internal_waters"} and d["layers_missing"] == []
     assert "http" not in str(d) and one(db, "SELECT count(*) FROM pelago.job_runs WHERE run_id IN (SELECT run_id FROM pelago.recommendations)") == 1
 
 
@@ -263,6 +282,7 @@ def test_a_failed_mask_skips_the_later_steps_and_says_so(db, area, layers):
 
 
 def test_no_region_row_fails_without_touching_anything(db, area, layers):
+    db.execute("DELETE FROM pelago.regions WHERE region_id = %s", (area.area_id,))
     r = run_compute(area, RUN, db, layers_dir=layers)
     assert (r.mask.status, r.mask.error_code, r.status) == ("failed", "no_region", "failed")
     assert one(db, "SELECT count(*) FROM pelago.job_runs") == 0                # job_runs has a foreign key to regions

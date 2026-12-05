@@ -6,7 +6,7 @@ import pytest
 
 from masks import build_land, fetch_eez
 from masks.layers import LayerError, load_layers, read_layer_file
-from tests.mask_helpers import rect, write_layer
+from tests.mask_helpers import rect, write_boundary, write_layer
 
 BBOX = (100.7, 12.2, 101.2, 13.2)
 SQUARE = rect(100.0, 12.0, 101.5, 13.5)
@@ -16,19 +16,139 @@ def layer_dir(tmp_path, **files):
     d = tmp_path / "layers"
     for name, polys in files.items():
         write_layer(d / "th-chonburi-coast", name + ".geojson", polys)
+    write_boundary(d / "th-chonburi-coast")
     return d
 
 
 def test_good_files_load_with_hashes_and_all_three_layers(tmp_path):
     d = layer_dir(tmp_path, land=[SQUARE], eez=[SQUARE], internal_waters=[SQUARE])
     L = load_layers("th-chonburi-coast", BBOX, d)
-    assert L.problems == {} and set(L.sha256) == {"land", "eez", "internal_waters"}
+    assert L.problems == {} and set(L.sha256) == {"land", "eez", "internal_waters", "boundary"}
     assert L.land and L.eez and len(L.eez) == 2          # eez = EEZ + internal waters together
 
 
 def test_missing_files_are_absent_layers_with_a_code_not_an_exception(tmp_path):
     L = load_layers("th-chonburi-coast", BBOX, layer_dir(tmp_path, land=[SQUARE], eez=[SQUARE]))
     assert L.problems == {"internal_waters": "missing"} and L.eez is None and L.land
+
+
+def _collection(features):
+    return {"type": "FeatureCollection", "features": features}
+
+
+def _feature(polygon, properties):
+    return {"type": "Feature", "properties": properties,
+            "geometry": {"type": "Polygon", "coordinates": polygon}}
+
+
+def test_only_features_of_the_declared_country_and_type_are_kept(tmp_path):
+    d = layer_dir(tmp_path, land=[SQUARE], internal_waters=[SQUARE])
+    folder = d / "th-chonburi-coast"
+    own = _feature(SQUARE, {"iso_ter1": "THA", "pol_type": "200NM"})
+    foreign = _feature(SQUARE, {"iso_ter1": "XXX", "pol_type": "200NM"})
+    overlapping_claim = _feature(SQUARE, {"iso_ter1": "THA", "pol_type": "Overlapping claim"})
+    missing_properties = {"type": "Feature", "geometry": own["geometry"]}
+    null_properties = {"type": "Feature", "properties": None, "geometry": own["geometry"]}
+    incomplete_properties = _feature(SQUARE, {"iso_ter1": "THA"})
+    (folder / "eez.geojson").write_text(
+        json.dumps(_collection([own, foreign, overlapping_claim, missing_properties, null_properties, incomplete_properties])),
+        encoding="utf-8",
+    )
+
+    loaded = load_layers("th-chonburi-coast", BBOX, d)
+
+    assert loaded.problems == {}
+    assert loaded.geoms["eez"] == [json.dumps(own["geometry"], separators=(",", ":"))]
+
+
+def test_without_a_boundary_file_both_water_layers_are_absent(tmp_path):
+    d = layer_dir(tmp_path, land=[SQUARE], eez=[SQUARE], internal_waters=[SQUARE])
+    (d / "th-chonburi-coast" / "boundary.json").unlink()
+
+    loaded = load_layers("th-chonburi-coast", BBOX, d)
+
+    assert loaded.problems == {"eez": "boundary_missing", "internal_waters": "boundary_missing"}
+    assert loaded.eez is None and loaded.land
+
+
+@pytest.mark.parametrize("doc", [
+    "{not-json",
+    '{"iso_ter1":"THA","iso_ter1":"XXX","accept":{"eez":["200NM"],"internal_waters":["Internal waters"]}}',
+    "[" * 1200 + "0" + "]" * 1200,
+    {"iso_ter1": "tha", "accept": {"eez": ["200NM"], "internal_waters": ["Internal waters"]}},
+    {"iso_ter1": "TH", "accept": {"eez": ["200NM"], "internal_waters": ["Internal waters"]}},
+    {"iso_ter1": "T1A", "accept": {"eez": ["200NM"], "internal_waters": ["Internal waters"]}},
+    {"iso_ter1": "THA"},
+    {"iso_ter1": "THA", "accept": {"eez": ["200NM"], "internal_waters": ["Internal waters"]}, "extra": True},
+    {"iso_ter1": "THA", "accept": {"eez": ["200NM"], "internal_waters": ["Internal waters"], "disputed": ["x"]}},
+    {"iso_ter1": "THA", "accept": {"eez": ["200NM"]}},
+    {"iso_ter1": "THA", "accept": {"eez": [], "internal_waters": ["Internal waters"]}},
+    {"iso_ter1": "THA", "accept": {"eez": ["200NM"], "internal_waters": [4]}},
+    {"iso_ter1": "THA", "accept": {"eez": ["200NM"], "internal_waters": [" "]}},
+])
+def test_a_bad_boundary_file_is_refused(tmp_path, doc):
+    d = layer_dir(tmp_path, land=[SQUARE], eez=[SQUARE], internal_waters=[SQUARE])
+    path = d / "th-chonburi-coast" / "boundary.json"
+    path.write_text(doc if isinstance(doc, str) else json.dumps(doc), encoding="utf-8")
+
+    loaded = load_layers("th-chonburi-coast", BBOX, d)
+
+    assert loaded.problems == {"eez": "boundary_invalid", "internal_waters": "boundary_invalid"}
+    assert loaded.eez is None and loaded.land
+    assert "boundary" not in loaded.sha256
+
+
+def test_an_oversized_boundary_file_is_refused(tmp_path):
+    d = layer_dir(tmp_path, land=[SQUARE], eez=[SQUARE], internal_waters=[SQUARE])
+    path = d / "th-chonburi-coast" / "boundary.json"
+    path.write_bytes(b" " * 4097)
+
+    loaded = load_layers("th-chonburi-coast", BBOX, d)
+
+    assert loaded.problems["eez"] == loaded.problems["internal_waters"] == "boundary_invalid"
+
+
+def test_a_symlinked_boundary_is_treated_as_missing(tmp_path):
+    d = layer_dir(tmp_path, land=[SQUARE], eez=[SQUARE], internal_waters=[SQUARE])
+    folder = d / "th-chonburi-coast"
+    outside = tmp_path / "outside.json"
+    outside.write_text(json.dumps({"iso_ter1": "THA", "accept": {"eez": ["200NM"], "internal_waters": ["Internal waters"]}}), encoding="utf-8")
+    boundary = folder / "boundary.json"
+    boundary.unlink()
+    try:
+        boundary.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks need a privilege on this machine")
+
+    loaded = load_layers("th-chonburi-coast", BBOX, d)
+
+    assert loaded.problems == {"eez": "boundary_missing", "internal_waters": "boundary_missing"}
+    assert loaded.eez is None
+
+
+def test_an_eez_with_only_foreign_features_is_absent(tmp_path):
+    d = layer_dir(tmp_path, land=[SQUARE], internal_waters=[SQUARE])
+    folder = d / "th-chonburi-coast"
+    foreign = _feature(SQUARE, {"iso_ter1": "XXX", "pol_type": "200NM"})
+    (folder / "eez.geojson").write_text(json.dumps(_collection([foreign])), encoding="utf-8")
+
+    loaded = load_layers("th-chonburi-coast", BBOX, d)
+
+    assert loaded.problems["eez"] == "no_national_feature"
+    assert loaded.eez is None and loaded.land
+
+
+@pytest.mark.parametrize("features", [[], [_feature(SQUARE, {"iso_ter1": "XXX", "pol_type": "Internal waters"})]])
+def test_internal_waters_may_be_empty_or_all_foreign(tmp_path, features):
+    d = layer_dir(tmp_path, land=[SQUARE], eez=[SQUARE])
+    folder = d / "th-chonburi-coast"
+    (folder / "internal_waters.geojson").write_text(json.dumps(_collection(features)), encoding="utf-8")
+
+    loaded = load_layers("th-chonburi-coast", BBOX, d)
+
+    assert loaded.problems == {}
+    assert len(loaded.eez) == 1
+    assert loaded.geoms["internal_waters"] == []
 
 
 def _file(tmp_path, text):
@@ -177,6 +297,13 @@ def test_fetched_collections_are_checked_before_anything_is_written():
                                                                          "coordinates": [[[0, 0], [1, 0], [1, float("nan")], [0, 0]]]}}]}):
         with pytest.raises(ValueError):
             fetch_eez.check_collection(bad)
+
+
+def test_an_empty_collection_is_allowed_only_on_request():
+    empty = {"type": "FeatureCollection", "features": []}
+    with pytest.raises(ValueError):
+        fetch_eez.check_collection(empty)
+    assert fetch_eez.check_collection(empty, allow_empty=True) == 0
 
 
 def test_the_fetch_never_follows_a_redirect_to_another_host():

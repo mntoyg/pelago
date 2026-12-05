@@ -43,12 +43,27 @@ def rect(x0, y0, x1, y1):
     return [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]]
 
 
-def write_layer(folder: Path, name: str, polygons) -> None:
-    """polygons: list of GeoJSON Polygon coordinate lists (rings). Written as a FeatureCollection."""
+def write_layer(folder: Path, name: str, polygons, props=None) -> None:
+    """polygons: Polygon coordinates; props defaults to the synthetic national layer identity."""
+    if props is None:
+        if name == "eez.geojson":
+            props = {"iso_ter1": "THA", "pol_type": "200NM"}
+        elif name == "internal_waters.geojson":
+            props = {"iso_ter1": "THA", "pol_type": "Internal waters"}
+        else:
+            props = {}
     doc = {"type": "FeatureCollection",
-           "features": [{"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": p}} for p in polygons]}
+           "features": [{"type": "Feature", "properties": props, "geometry": {"type": "Polygon", "coordinates": p}} for p in polygons]}
     folder.mkdir(parents=True, exist_ok=True)
     (folder / name).write_text(json.dumps(doc), encoding="utf-8")
+
+
+def write_boundary(folder: Path, doc=None) -> None:
+    """Write the synthetic national-water selector used by mask tests."""
+    if doc is None:
+        doc = {"iso_ter1": "THA", "accept": {"eez": ["200NM"], "internal_waters": ["Internal waters"]}}
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "boundary.json").write_text(json.dumps(doc), encoding="utf-8")
 
 
 def seed_grid(db, area, run_date=RUN, sst=lambda i, cid: 29.0, no_sst=(), wave=lambda i, cid: 0.4, wind=lambda i, cid: 15.0,

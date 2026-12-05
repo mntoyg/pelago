@@ -510,14 +510,14 @@ mid-demo; an API restart after a new `init-db`. The owner deferred the page fixe
 
 | ID | Sev | Open item | Seat, when |
 | --- | --- | --- | --- |
-| P2 | High | F-63 filter approved but not committed (`.worktrees/f63-national-waters`). The combined code needs it: without its test changes the database suite fails on `1b9b9c8` | owner, Codex; before the demo |
-| P3, P4 | High | Database restored and live check done (above). Left: rerun the database tests on the commit that holds F-63; full rehearsal | SWE 01, owner runs Docker; before the demo |
+| P2 | High | F-63 filter: committed and merged into local `main` on 2026-12-05; not pushed | done |
+| P3, P4 | High | Database restored and live check done (above). Left: rerun the database tests on the new `main`, which holds F-63; full rehearsal | SWE 01, owner runs Docker; before the demo |
 | DEMO | - | Picks checked against restricted waters; backup video; Thai testers; try the demo zip if it is used | owner; before the demo |
 | N1 | Medium | The panel shows the all-province test result under one province's answer (seen on screen 2026-12-05) | SWE 01; deferred by the owner 2026-12-05 |
 | N11 | Medium | An API spot's card shows two different moon values: the reason sentence uses the data day, the moon row uses today (`src/ui/popup.js:75`, `moonText()`) | SWE 01; deferred by the owner 2026-12-05 |
 | N12 | Medium | A frozen local run is worded as current: "today's" spot list (`src/ui/sidebar.js:43`), "latest data" date chip (`src/ui/overview.js:22`), against section 8.1; the sidebar footnote (`src/ui/sidebar.js:61`) calls the FSI values examples although the area's spots come from the backend | SWE 01, owner approves the wording; deferred 2026-12-05 |
 | A3 | Medium | The mixed feed-fish category is often listed first and is not explained | owner chooses the presentation; before the demo |
-| N2 | Medium | The rule "serve the model only when it beats the baselines" has no training-level test | AIE 01 |
+| N2 | Medium | Training-level test of the release rule: added by AIE 01, merged 2026-12-05 | done |
 | N8 | Low | A late failure of the province list overwrites an answer in the panel, and the error stays after a later successful load | SWE 01; deferred by the owner 2026-12-05 |
 | N13 | Low | The spots answer is cached for 1 h, so a reloaded page still shows five spots after the API has stopped: open `/v1/health` before showing the page | presenter; no code change proposed |
 | N14 | Low | Run sheet is stale: 8.2 says the date chip shows today (it shows the data date); 8.9 points to removed sections and still lists UI-1 | PM |
@@ -1452,6 +1452,9 @@ The honesty rule for the whole demo: say what the system **can** show and what i
 | "Local run on this laptop" | "Deployed", "online" |
 | "Confidence is low because satellite chlorophyll is missing" | "Accurate", "validated" |
 | "The system shows the sea state first; red means do not go" | Any wording that reads as a go-ahead |
+| "In a typical month, commercial boats in this province usually land these animals" (AI panel) | "This year's forecast", "what you will catch", "where to fish" |
+| "Across all provinces the model's error is a little lower than a plain average, and still large; in some provinces the plain average does as well" | "The AI is N% accurate", "better everywhere" |
+| "The fish index (FSI) is a fixed scoring rule; the landing estimate is a small trained model" | "AI scores the spots", "works for any country" |
 
 ### 8.2 What is on the screen (measured 2026-12-01, frozen date 2026-11-30)
 
@@ -1466,7 +1469,9 @@ The honesty rule for the whole demo: say what the system **can** show and what i
 | Each spot's own sea state | yellow (wind caution); no spot lies in a red cell | MEASURED |
 | Legal label | "ทดลอง: ข้อมูลกฎหมายยังไม่ครบ ไม่ใช่สำหรับใช้จริง"; fishing bans, closed seasons and protected zones are not checked | MEASURED |
 | Place names | none: the page says a spot is a grid cell of about 5 km with no place name and no distance to a port | MEASURED |
-| Header date chip | shows today's date, **not** the data date (open task UI-1); read the data date from the spot card | MEASURED |
+| Header date chip | in the frozen local run it shows the data date, worded as the latest data: say it is the frozen day (N12 in `TASK.md` 5.2) | REPORTED SWE 01 12-05 |
+| AI panel (button "AI ปลาขึ้นท่า") | a Thai province name and a month 1 to 12 give at most five species with typical-month tonnes and price; anything else shows "ข้อมูลไม่ถูกต้อง (invalid input)"; needs `backend/landing/model.json` | MEASURED 12-04, API re-checked 12-05 |
+| Moon on a spot card | two different values can show on one card (N11): do not point at the moon row | REPORTED SWE 01 12-05 |
 | Sample values on the page | waves and wind, fuel price, tide on the lower cards are labelled sample values, not data | MEASURED |
 
 **[OWNER]** The frozen day is a day with dangerous wind and no chlorophyll, so the page opens with "do not go out" and low confidence everywhere. Decide before the freeze on Fri 2026-12-04:
@@ -1479,6 +1484,7 @@ The honesty rule for the whole demo: say what the system **can** show and what i
 - Daily job for one area: ingest (sea-surface temperature, chlorophyll with a second satellite as fallback, depth, waves and wind), mask (land, the national sea zone (EEZ), sea state, forecast present), fish-suitability index v1 (FSI), pick of the top 5 spots 10 km apart.
 - Read-only API (FastAPI) in front of PostGIS; every response carries the data date, the confidence and the reason, the sources, and the caveats.
 - Front end that reads the API; if the API is unreachable (network error or a server error) it shows a labelled demo path, never after a normal answer.
+- Landing estimate panel and its two API routes, on this laptop only: commercial landings per province and month, learned from Department of Fisheries files whose source page and licence are not confirmed.
 - Local kit: start the database, load a frozen day, start the API and the page, build a zip. Measured from an unzipped folder: about 80 seconds of tool time plus a one-time package install (37 to 59 s, needs the internet).
 
 **Not built, and said so**
@@ -1504,6 +1510,7 @@ The honesty rule for the whole demo: say what the system **can** show and what i
 - [ ] Ports 8000, 9000 and 55432 are free; no old container named `pelago-local-demo-postgis`.
 - [ ] Full rehearsal done **with the network cut** (only the map pictures may be missing) and timed; second rehearsal done.
 - [ ] A backup recording of a good run exists on the laptop and on a phone.
+- [ ] For the AI panel in the unzipped copy: copy `backend/landing/model.json` into the copy's `backend/landing/` (it is never in git or in the zip; train it once with `python -X utf8 AI/train.py` where the data files are), then ask the panel once.
 
 #### 4.2 Thirty minutes before (from the project root of the unzipped copy, each in PowerShell 7)
 
@@ -1513,6 +1520,7 @@ The honesty rule for the whole demo: say what the system **can** show and what i
 4. `pwsh -File tools/local-demo/start-api.ps1` (about 2 s)
 5. In a second terminal: `pwsh -File tools/local-demo/serve-web.ps1` (leave it open)
 6. Open `http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000&date=<DATE>` and click through to "ชายฝั่งชลบุรี"; confirm 5 spots, the red box and the legal label. Leave the tab open.
+7. Before showing the page, open `http://127.0.0.1:8000/v1/health` and expect `database: ok`: a cached page can look live after the API has stopped.
 
 If the database was stopped since the last run its data is gone: remove the two stale files `tools/local-demo/.local/postgres.env` and `tools/local-demo/.local/database.env`, then repeat steps 1 to 3 (see "Restart / rehearsal" in "Local demo" in `README.md`).
 
@@ -1531,6 +1539,7 @@ If the database was stopped since the last run its data is gone: remove the two 
 | 2:15 | Point at the legal label | Trial: the legal layers are incomplete. We do not yet know fishing bans, closed seasons or protected zones. We say that on the screen. |
 | 2:45 | Click spot 1 | FSI 86 out of 100, confidence low. Why: satellite chlorophyll is missing today. Sea temperature is one day old. Computed on <DATE>. The spot is a 5 km grid cell with no place name. |
 | 3:30 | Show the satellite-data screen with the credits (confirm the menu item in the rehearsal) | Data: NOAA CoastWatch (sea temperature, chlorophyll, depth), Open-Meteo (waves, wind), Marine Regions sea boundaries (CC BY 4.0), Natural Earth coast. Open-Meteo is free for non-commercial use only. |
+| 3:45 | Open "AI ปลาขึ้นท่า", ask ชลบุรี month 12, then month 13 | A typical month from past commercial landings, by landing province, not a fishing spot and not this year's forecast. The test line under it is the all-province average. ปลาเป็ด is a mixed category in the statistics, not one species (confirm the wording with a fisher). A wrong input is refused, never guessed. |
 | 4:00 | Say what is not built | No catch log yet, no morning message to a phone, the index is not tuned or checked against catches, one area only, Thai wording not yet read by a fisher. |
 | 4:30 | Close | Next: legal layers, place names and ports, a catch log so the system can learn, a native-speaker review, then a deployed service. |
 
@@ -1549,6 +1558,7 @@ If the database was stopped since the last run its data is gone: remove the two 
 ### 8.7 Questions people will ask, and honest answers
 
 - **Is this live?** No. It is a frozen run of <DATE>. A daily job exists, but as far as we know it has been run end to end on real data only once (2026-11-30).
+- **How accurate is the AI?** It is a small trained model on commercial landing statistics. Its error is still large; across all provinces it is a little lower than a plain monthly average, in some provinces it is not. We do not quote an accuracy percentage and we make no catch claim.
 - **Does it tell me where the fish are?** No. It ranks sea conditions that fish are often associated with. There is no catch log, so nothing has been checked against catches.
 - **Can I go fishing where it says?** No claim of any kind. The legal layers are incomplete, and the 5 spots have not been checked against restricted waters.
 - **Why is everything low confidence?** Satellite chlorophyll is missing for the day, and the API lowers the confidence for that (reason `chl_missing`). A back-test showed that dropping chlorophyll changes the ranking little (Spearman 0.95), but we show the low confidence honestly instead of hiding it.
@@ -1562,11 +1572,11 @@ If the database was stopped since the last run its data is gone: remove the two 
 
 NOAA CoastWatch ERDDAP (sea-surface temperature MUR, VIIRS chlorophyll, ETOPO 2022 depth); Open-Meteo Marine and Forecast APIs (non-commercial use); Flanders Marine Institute (VLIZ) Maritime Boundaries Geodatabase from Marine Regions, CC BY 4.0; Natural Earth coastline (public domain); NASA GIBS and Esri World Imagery (Esri, Maxar, Earthstar Geographics) for the map pictures. The frozen data's own attribution text is `demo-data/th-chonburi-coast-<DATE>.attribution.md`. Redistribution of the frozen data outside the team is **not yet approved** (**[OWNER]**).
 
-### 8.9 Open items before the demo (see `TASK.md` 4.9 to 4.11 and [`SPEC.md`](SPEC.md) section 10)
+### 8.9 Open items before the demo (see `TASK.md` 5.2 and [`SPEC.md`](SPEC.md) section 10)
 
 - **[OWNER]** frozen date; format and time of the slot; two or three local Thai testers; a fisher or someone who knows fishing to read the Thai wording; the restricted waters along the Chonburi coast that the owner knows.
 - Check the 5 spots against those restricted waters (not done).
-- Show the data date in the header chip (UI-1).
+- Page wording and panel fixes N1, N8, N11 and N12: deferred by the owner on 2026-12-05 (`TASK.md` 5.2).
 - Measure the first load on a mid-range phone, 320 px layout, contrast; run once with the network cut.
 - Red-team pass by a reviewer who did not write the code.
 

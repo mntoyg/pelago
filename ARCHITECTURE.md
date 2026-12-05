@@ -442,8 +442,9 @@ File-by-file map: see "Project structure" in [`README.md`](README.md). Behavior 
    wave/wind through fetcher interfaces and stores per-cell values, source metadata and job records in PostGIS. The
    local runner is a command; this repository does not configure a scheduler.
 3. `backend/compute/pipeline.py` runs mask, FSI and pick. The mask uses the committed Natural Earth land layer and
-   build-time Marine Regions EEZ layer. FSI v1 stores per-cell scores, sub-scores and confidence. Pick stores up to
-   five spaced cells that satisfy configured eligibility and sea-state checks.
+   build-time Marine Regions EEZ layer, filtered by the area's committed `boundary.json` country/type allowlist so foreign
+   or unlisted waters cannot enter the national mask. FSI v1 stores per-cell scores, sub-scores and confidence. Pick stores
+   up to five spaced cells that satisfy configured eligibility and sea-state checks.
 4. `backend/api/main.py` serves read-only health, area, spots and freshness routes. API database queries run read-only.
    The API has no authentication and is not deployed publicly.
 5. The front end defaults to the browser-only path. A local API can be selected by an explicit loopback `api=` URL;

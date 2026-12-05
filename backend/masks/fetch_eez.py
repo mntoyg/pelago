@@ -1,7 +1,7 @@
 """Build-time download of the Marine Regions EEZ and Internal Waters polygons for one area (untrusted external data).
 
 Standalone (standard library only) so it can run with -I:
-    python -I backend/masks/fetch_eez.py --bbox 100.7 12.2 101.2 13.2 --out-dir backend/config/layers/th-chonburi-coast
+    python -I backend/masks/fetch_eez.py --bbox <MIN_LON> <MIN_LAT> <MAX_LON> <MAX_LAT> --out-dir <layer-folder>
 
 Source: Marine Regions public WFS, layers `eez` (v12, 2023) and `eez_internal_waters` (v4, 2023), licence CC BY 4.0
 (Flanders Marine Institute, VLIZ). The provider asks users not to re-publish its downloads, so the output files are listed in
@@ -40,11 +40,11 @@ def request_url(layer: str, bbox) -> str:
     return f"https://{HOST}{PATH}?{urllib.parse.urlencode(q, safe=':,')}"
 
 
-def check_collection(doc) -> int:
-    """Raise ValueError unless doc is a non-empty FeatureCollection of finite Polygon/MultiPolygon coordinates in range."""
+def check_collection(doc, allow_empty: bool = False) -> int:
+    """Raise ValueError unless doc is a valid FeatureCollection of finite Polygon/MultiPolygon coordinates in range."""
     if not isinstance(doc, dict) or doc.get("type") != "FeatureCollection" or not isinstance(doc.get("features"), list):
         raise ValueError("not a FeatureCollection")
-    if not doc["features"]:
+    if not doc["features"] and not allow_empty:
         raise ValueError("no feature overlaps the area (empty layer)")
     n = 0
     for f in doc["features"]:
@@ -110,7 +110,7 @@ def main(argv=None) -> int:
     for layer, name in LAYERS.items():
         try:
             doc = json.loads(fetch(layer, bbox).decode("utf-8"))
-            vertices = check_collection(doc)
+            vertices = check_collection(doc, allow_empty=layer == "eez_internal_waters")
         except (OSError, ValueError, UnicodeDecodeError) as exc:
             print(f"{layer}: failed ({type(exc).__name__}): {exc}", file=sys.stderr)
             return 1
