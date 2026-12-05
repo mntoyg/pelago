@@ -49,8 +49,20 @@ Use for the local Windows workflow that ingests one Chonburi area/date, freezes 
   tests without a database do not execute the SQL.
 - Restore only: start-db, init-db, `load-frozen.ps1 -Date`, start-api, serve-web `-Date`. A failed init rolls back, so it
   can be rerun on the same container.
+- A new worktree needs three git-ignored inputs: `backend/.venv` (the owner creates it or a junction), the frozen
+  snapshot and its sidecar in `demo-data/` (compare SHA-256), and `backend/landing/model.json`
+  (`python -X utf8 AI/train.py --data <folder with the landing files>`).
+- The spots answer is sent with `Cache-Control: public, max-age=3600`, so a reloaded page can still show five spots
+  after the API has stopped. Before a demo, open `/v1/health`; a page that looks right proves nothing about the API.
+- Database tests need `PELAGO_TEST_ADMIN_URL` on a throwaway server and `PELAGO_REQUIRE_DB=1`. On `1b9b9c8` they end
+  with 54 errors (`role "pelago_api" already exists`); the same tree with the F-63 test changes passed them all.
 
 ## Provenance
+
+Verified on 2026-12-05 from a new worktree at `1b9b9c8` (database restored by the owner): health `database: ok`; five
+spots (FSI 86, 85, 82, 80, 77) under a red area sea state; landing estimate, 422 and 404 answers; page and panel checked
+in a browser. Backend suite with a database: `1b9b9c8` 529 passed, 54 errors; with the then uncommitted F-63 on a
+scratch copy 610 passed, 0 skipped. Rehearsal from a package, with the network cut, remains unverified.
 
 Verified on 2026-12-04 on `main` `e2933d4` plus the `init-db.ps1` role fix: the owner restored the 2026-11-30 snapshot;
 health answered `database: ok`; spots returned five low-confidence cells (FSI 86, 85, 82, 80, 77) under a red area sea
