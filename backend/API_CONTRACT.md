@@ -221,7 +221,7 @@ item 3). **A spot with `legal_status: "incomplete"` is a trial output, "not for 
 
 | Field | Type | Unit | Null | Meaning |
 | --- | --- | --- | --- | --- |
-| `level` | `"green"`\|`"yellow"`\|`"red"` | | no | the **worst** level over the area's water cells for this boat class (conservative: one red corner makes the area red) |
+| `level` | `"green"`\|`"yellow"`\|`"red"` | | no | the **worst** level over the area's water cells for this boat class (conservative: one red corner makes the area red). A water cell without a usable forecast counts as yellow, so the area is never green while `share_no_forecast` > 0 (reason `forecast_missing` unless a measured caution or danger applies) |
 | `reason_code` | string | enum in 4.5 | no | |
 | `reason` | string | English | no | one line, e.g. "Waves up to 1.7 m, above the 1.5 m limit for small boats" |
 | `share_red` | number | fraction 0-1 | no | share of water cells that are red |

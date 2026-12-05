@@ -576,9 +576,8 @@ def create_app(repository=None, *, cors_origins: tuple[str, ...] | None = None, 
         elif yellow_wave or yellow_wind:
             level = "yellow"
             reason_code = "wave_wind_caution" if yellow_wave and yellow_wind else "wave_caution" if yellow_wave else "wind_caution"
-        elif bundle["no_forecast"] == bundle["water"] and bundle["water"] > 0:
-            level, reason_code = "yellow", "forecast_missing"
-        elif bundle["water"] == 0:
+        elif bundle["water"] == 0 or bundle["no_forecast"] > 0:
+            # a cell without a usable forecast is itself yellow, so the worst level over the water cells cannot be green
             level, reason_code = "yellow", "forecast_missing"
         else:
             level, reason_code = "green", "calm"

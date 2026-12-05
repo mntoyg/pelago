@@ -175,6 +175,23 @@ def test_spots_expose_area_sea_state_and_withhold_red(wave, wind, level, reason,
     assert body["area_sea_state"]["reason_code"] == reason
 
 
+@pytest.mark.parametrize("water,no_forecast,wave,wind,level,reason", [
+    (10, 1, 0.4, 15, "yellow", "forecast_missing"),     # one cell unknown, the rest calm: never green
+    (10, 9, 0.4, 15, "yellow", "forecast_missing"),
+    (10, 10, None, None, "yellow", "forecast_missing"),
+    (0, 0, None, None, "yellow", "forecast_missing"),
+    (10, 3, 0.4, 25, "yellow", "wind_caution"),         # a measured caution keeps its own reason
+    (10, 3, 1.7, 15, "red", "wave_danger"),             # a measured danger is never softened
+    (10, 0, 0.4, 15, "green", "calm"),
+])
+def test_area_sea_state_is_never_green_while_a_water_cell_has_no_usable_forecast(water, no_forecast, wave, wind, level, reason):
+    bundle = {"status": "success", "job": None, "scored": 1, "eligible": 0, "water": water, "red": int(level == "red"),
+              "yellow": no_forecast, "no_forecast": no_forecast, "max_wave_m": wave, "max_wind_kmh": wind,
+              "config_sha256": None, "sources": [], "spots": []}
+    sea = client(repository=SpotsRepository(bundle)).get("/v1/areas/th-chonburi-coast/spots").json()["area_sea_state"]
+    assert (sea["level"], sea["reason_code"]) == (level, reason)
+
+
 def test_spots_report_no_eligible_cells_when_mask_has_no_eligible_rows():
     bundle = {"status": "success", "job": None, "scored": 1, "eligible": 0, "water": 1, "red": 0,
               "yellow": 0, "no_forecast": 0, "max_wave_m": 0.4, "max_wind_kmh": 15,
