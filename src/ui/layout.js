@@ -1,33 +1,35 @@
 // Building blocks shared by the full-screen workspace views: sidebar shell, page header, static satellite map.
 import { DEG } from '../utils.js';
 import { ESRI_IMAGERY_TILE_URL } from '../config.js';
+import { t } from './i18n.js';
 
 // Workspace screens in sidebar order: [view key, label]. Keys match the view renderers in views.js.
 const WORKSPACE_TABS = [
-  ['survey', 'สำรวจแหล่งปลา'],
-  ['route', 'วางแผนเส้นทาง'],
-  ['sea', 'สภาพทะเลและระดับน้ำ'],
-  ['fuel', 'คำนวณน้ำมัน'],
-  ['log', 'สมุดบันทึกการจับ'],
-  ['fish', 'จำแนกปลา AI'],
-  ['data', 'ศูนย์ข้อมูลดาวเทียม'],
-  ['go', 'ออกหรือไม่ออก'],
-  ['price', 'ราคาปลาที่ท่า'],
-  ['bloom', 'เตือนน้ำเสีย'],
-  ['pins', 'จุดของฉัน'],
-  ['sos', 'ปุ่ม SOS'],
+  ['survey', 'ws.survey'],
+  ['route', 'ws.route'],
+  ['sea', 'ws.sea'],
+  ['fuel', 'ws.fuel'],
+  ['log', 'ws.log'],
+  ['fish', 'ws.fish'],
+  ['data', 'ws.data'],
+  ['go', 'ws.go'],
+  ['price', 'ws.price'],
+  ['bloom', 'ws.bloom'],
+  ['pins', 'ws.pins'],
+  ['sos', 'ws.sos'],
+  ['admin', 'ws.admin'],
 ];
 
 // Wraps a view body in the workspace layout (left navigation + content). `active` is the current view key.
 export const shell = (active, body) =>
-  `<aside class=ws><div class=st><div class=eb>PELAGO WORKSPACE</div><h2>พร้อมสำหรับทะเล</h2><p>เครื่องมือสำหรับชาวประมง</p><div class="card pd area">พื้นที่ของคุณ<b>สัตหีบ, ชลบุรี</b>ประเทศไทย · เรือเล็ก 8 เมตร</div></div>` +
-  `<div class=nv>${WORKSPACE_TABS.map(([key, name], i) => `<button class="${key === active ? 'on' : ''}" onclick="show('${key}')"><i>0${i + 1}</i>${name}</button>`).join('')}</div>` +
-  `<div class=sb><div class=wn style="color:var(--ac);border-color:#1f4a45;background:#0f2e2c"><b style="font-size:12px;color:var(--ac)">ข้อมูลของคุณ เป็นของคุณ</b>จุดปักหมุดและบันทึกการจับไม่เปิดเผยต่อผู้ใช้อื่น</div><p style="color:#f5c451">● โหมดต้นแบบ ไม่มีข้อมูลพยากรณ์ระดับจริง</p></div></aside>` +
+  `<aside class=ws><div class=st><div class=eb>${t('ws.kicker')}</div><h2>${t('ws.ready')}</h2><p>${t('ws.tools')}</p><div class="card pd area">${t('ws.area')}<b>${t('ws.areaValue')}</b>${t('ws.areaMeta')}</div></div>` +
+  `<div class=nv>${WORKSPACE_TABS.map(([key, name], i) => `<button class="${key === active ? 'on' : ''}" onclick="show('${key}')"><i>${String(i + 1).padStart(2, '0')}</i>${t(name)}</button>`).join('')}</div>` +
+  `<div class=sb><div class=wn><b>${t('ws.privateTitle')}</b> ${t('ws.privateBody')}</div><p class="amber">● ${t('ws.prototype')}</p></div></aside>` +
   `<div class=wb>${body}</div>`;
 
 // Page header with an eyebrow, title, subtitle and one action button that opens another view.
 export const pageHeader = (eyebrow, title, subtitle, buttonLabel, targetView) =>
-  `<div class=hd><div><div class=eb>${eyebrow}</div><h1 class=vt>${title}</h1><p class=vs>${subtitle}</p></div><button class=btn onclick="show('${targetView}')">${buttonLabel}</button></div>`;
+  `<div class=hd><div><div class=eb>${t(eyebrow)}</div><h1 class=vt>${t(title)}</h1><p class=vs>${t(subtitle)}</p></div><button class=btn onclick="show('${targetView}')">${t(buttonLabel)}</button></div>`;
 
 // Static satellite map made of Esri tiles (no canvas). `points` = [[lon, lat, label], ...]; `showLine` joins them.
 export function tileMap(lon, lat, z, height, points, showLine) {

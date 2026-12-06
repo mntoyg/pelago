@@ -7,7 +7,7 @@ import { viewport } from './canvas.js';
 // Camera position for the current selection: whole of Asia, a country, a province, or a single spot.
 export function goalForSelection() {
   const w = Math.max(viewport.w, 520), s = Math.min(viewport.w, viewport.h);
-  if (!selection.country) return { lo: 102, la: 12, R: s * 0.7 };
+  if (!selection.country) return { lo: 100, la: 15, R: s * 0.64 };
   const country = COUNTRIES[selection.country];
   if (selection.province == null) return { lo: country.center[0], la: country.center[1], R: w / (country.span * DEG) };
   const province = country.provinces[selection.province];

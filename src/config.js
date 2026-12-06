@@ -88,7 +88,9 @@ export const REFRESH_INTERVAL_MS = 18e5;
 // UNVERIFIED layer ids / tile-matrix sets: confirm against GIBS WMTSCapabilities.xml before relying on them
 export const TILE_LAYERS = {
   img: { template: GIBS_BASE + 'BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg', maxZoom: 8, alpha: 1 },
-  chl: { template: GIBS_BASE + 'VIIRS_SNPP_L2_Chlorophyll_A/default/{date}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png', maxZoom: 7, alpha: 0.75 },
+  // NASA MODIS Aqua L2 chlorophyll. A Level-7 tile over the Gulf returns HTTP 200.
+  // OCI_PACE_Chlorophyll_a on the same path returns HTTP 400, so it is not the layer drawn.
+  chl: { template: GIBS_BASE + 'MODIS_Aqua_L2_Chlorophyll_A/default/{date}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png', maxZoom: 7, alpha: 0.72 },
   sst: { template: GIBS_BASE + 'GHRSST_L4_MUR_Sea_Surface_Temperature/default/{date}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png', maxZoom: 7, alpha: 0.75 },
   // layer id UNVERIFIED; daily swath gaps are black, hence 'lighten' blending
   liv: { template: GIBS_BASE + 'VIIRS_SNPP_CorrectedReflectance_TrueColor/default/{date}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg', maxZoom: 9, alpha: 0.9 },

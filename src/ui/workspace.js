@@ -2,13 +2,13 @@
 import { $ } from '../utils.js';
 import { loadList, saveList, getPosition } from '../services/device.js';
 import { VIEWS, renderFuelResult } from './views.js';
+import { t } from './i18n.js';
 
-// Phone bottom bar: [view key, icon, label]
-const BOTTOM_BAR = [['go', '🧭', 'ออกไหม'], ['survey', '🗺️', 'แผนที่'], ['sea', '🌊', 'ทะเล'], ['log', '📒', 'บันทึก'], ['sos', '🆘', 'SOS']];
-// Desktop top nav: [view key, label]
-const TOP_NAV = [['survey', 'สำรวจแหล่งปลา'], ['route', 'วางแผนเส้นทาง'], ['log', 'บันทึกการจับ'], ['fish', 'จำแนกปลา AI']];
+const BOTTOM_BAR = [['go', '🧭', 'bar.go'], ['survey', '🗺️', 'bar.survey'], ['sea', '🌊', 'bar.sea'], ['log', '📒', 'bar.log'], ['sos', '🆘', 'bar.sos']];
+const TOP_NAV = [['survey', 'nav.survey'], ['route', 'nav.route'], ['log', 'nav.log'], ['fish', 'nav.fish']];
 
 let firstShow = true;
+export let currentView = 'survey';
 
 // Adds the (CSS-hidden on desktop) phone bottom bar container.
 export function mountBottomBar() {
@@ -22,17 +22,19 @@ export function show(key) {
     firstShow = false;
     if (innerWidth < 820 && key === 'survey') key = 'go';
   }
+  currentView = key;
   const view = $('#view');
   view.hidden = key === 'survey';
-  $('#nav').innerHTML = TOP_NAV.map(([k, name]) => `<span class="${k === key ? 'on' : ''}" onclick="show('${k}')">${name}</span>`).join('');
-  $('#bar').innerHTML = BOTTOM_BAR.map(b => `<button class="${b[0] === key ? 'on' : ''}" onclick="show('${b[0]}')"><b>${b[1]}</b>${b[2]}</button>`).join('');
+  $('#nav').innerHTML = TOP_NAV.map(([k, name]) => `<button type="button" class="${k === key ? 'on' : ''}" onclick="show('${k}')">${t(name)}</button>`).join('');
+  const bar = $('#bar');
+  if (bar) bar.innerHTML = BOTTOM_BAR.map(b => `<button type="button" class="${b[0] === key ? 'on' : ''}" onclick="show('${b[0]}')"><b>${b[1]}</b>${t(b[2])}</button>`).join('');
   if (key === 'survey') return;
   view.innerHTML = VIEWS[key]();
   view.scrollTop = 0;
   if (key === 'fuel') renderFuelResult();
 }
 
-const shortDate = () => new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+const shortDate = () => new Date().toLocaleDateString(document.documentElement.lang === 'en' ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short' });
 
 // Saves a fish price report (kept on this device only). Ignores empty or out-of-range prices.
 export function addPrice() {
@@ -46,10 +48,10 @@ export function addPrice() {
 
 // Saves the current GPS position as a private pin (kept on this device only).
 export function addPin() {
-  const name = $('#pn').value || 'จุดของฉัน';
-  $('#pm').textContent = 'กำลังหาตำแหน่ง...';
+  const name = $('#pn').value || t('pins.default');
+  $('#pm').textContent = t('pins.finding');
   getPosition((err, coords) => {
-    if (err) { $('#pm').textContent = 'ไม่ได้ตำแหน่ง: เปิด GPS และอนุญาตให้เว็บใช้ตำแหน่ง'; return; }
+    if (err) { $('#pm').textContent = t('pins.fail'); return; }
     const pins = loadList('pins');
     pins.unshift([name, coords.latitude.toFixed(5), coords.longitude.toFixed(5), shortDate()]);
     saveList('pins', pins.slice(0, 100));
@@ -66,11 +68,11 @@ export function delPin(index) {
 
 // SOS: shows the current coordinates and copies them to the clipboard. It does not message anyone.
 export function doSos() {
-  $('#sm').textContent = 'กำลังหาตำแหน่ง...';
+  $('#sm').textContent = t('sos.finding');
   getPosition((err, coords) => {
-    if (err) { $('#sm').textContent = 'ไม่ได้ตำแหน่ง: เปิด GPS และอนุญาตให้เว็บใช้ตำแหน่ง'; return; }
+    if (err) { $('#sm').textContent = t('sos.fail'); return; }
     const text = coords.latitude.toFixed(5) + ', ' + coords.longitude.toFixed(5);
-    $('#sm').innerHTML = 'ตำแหน่งของคุณ: <b style="color:var(--tx)">' + text + '</b> (±' + Math.round(coords.accuracy) + ' ม.) คัดลอกแล้ว — ส่งต่อให้คนที่ไว้ใจหรือแจ้งหน่วยกู้ภัย';
+    $('#sm').textContent = t('sos.got', { pos: text });
     try { navigator.clipboard.writeText(text); } catch (e) { /* clipboard unavailable */ }
   });
 }

@@ -1,18 +1,12 @@
-// Live sea data per spot (NOAA ERDDAP: SST, chlorophyll, depth) plus the local moon phase, combined into the
-// FSI v1 score. This is the data-access seam: to move FSI to a backend, replace fetchSpotSignal() so it resolves
-// the same { sst, sstT, chl, chlT, depth, moon } object (and still sets spot.fsi / spot.signal).
-import { ERDDAP_BASE, FSI_WEIGHTS, FSI_TARGETS } from '../config.js';
+// Live sea data per spot. Sea-surface temperature comes from Open-Meteo Marine (15-minute current value).
+// Chlorophyll is the NASA MODIS Aqua layer on the map; this request does not invent a point chlorophyll number.
+// NOAA ERDDAP does not answer from the browser here, so it is not used for the score.
+import { OPEN_METEO_MARINE_URL, FSI_WEIGHTS, FSI_TARGETS } from '../config.js';
 import { sourceStatus } from './source-status.js';
-
-// Rows of an ERDDAP .json table; throws on HTTP errors.
-async function fetchRows(url) {
-  const r = await fetch(url);
-  if (!r.ok) throw 0;
-  return (await r.json()).table.rows;
-}
+import { ALL_SPOTS } from '../data/spots.js';
 
 // Moon phase from the date: { ph: 0..1 through the cycle, age: days, ill: illuminated fraction }.
-function moonPhase(d = new Date()) {
+export function moonPhase(d = new Date()) {
   const synodic = 29.530588853, k = (d.getTime() / 864e5 - 10962.76) / synodic, ph = ((k % 1) + 1) % 1;
   return { ph, age: ph * synodic, ill: (1 - Math.cos(2 * Math.PI * ph)) / 2 };
 }
@@ -28,16 +22,24 @@ export function moonText() {
 
 // FSI v1 (0-100) from an observation { sst, sstT, chl, chlT, depth, moon }. Each factor is scored 0..1 and weighted
 // by how fresh its observation is. Returns null when there is no sea data at all.
+function sstTarget(lat) {
+  const a = Math.abs(lat);
+  if (a <= 18) return 28.8;
+  if (a <= 26) return 26.5;
+  if (a <= 35) return 21;
+  return 14.5;
+}
+
 function computeFsi(o) {
   const ageDays = t => t ? Math.max(0, (Date.now() - new Date(t)) / 864e5) : 9;
   const freshness = t => Math.exp(-Math.max(0, ageDays(t) - 1) / 3);
   const T = FSI_TARGETS;
   const score = {
-    sst: o.sst != null ? Math.exp(-(((o.sst - T.sst) / T.sw) ** 2) / 2) : 0,
+    sst: o.sst != null ? Math.exp(-(((o.sst - (o.sstTarget ?? T.sst)) / T.sw) ** 2) / 2) : 0,
     chl: o.chl != null ? (o.chl > T.bloom ? 0 : Math.exp(-((Math.log10(o.chl) - T.lc) ** 2) / (2 * T.lw ** 2))) : 0,
     depth: o.depth != null ? Math.max(0, Math.min(1, Math.min(o.depth / 10, (200 - o.depth) / 120))) : 0,
     moon: 1 - o.moon.ill * 0.6,
-    season: 0.5,
+    season: o.seasonFit != null ? o.seasonFit : 0.5,
   };
   const confidence = {
     sst: o.sst != null ? freshness(o.sstT) : 0,
@@ -55,38 +57,69 @@ function computeFsi(o) {
   return 100 * num / den;
 }
 
-// Starts (once per spot) the three NOAA requests for the spot's position and resolves the observation object.
-// On success it overwrites spot.fsi and sets spot.signal. Each source reports its status in sourceStatus.
+// Starts (once per spot) the live temperature request and resolves the observation object.
+// On success it overwrites spot.fsi and sets spot.signal.
 export function fetchSpotSignal(spot) {
   if (spot.api) return Promise.resolve(spot.signal);   // backend spots carry their own observations and FSI
   if (spot.signalPromise) return spot.signalPromise;
-  const lat = spot.coord[1], lon = spot.coord[0], o = { moon: moonPhase() };
+  const lat = spot.coord[1], lon = spot.coord[0];
+  const o = {
+    moon: moonPhase(),
+    lat,
+    sstTarget: sstTarget(lat),
+    seasonFit: spot.factors && spot.factors.seasonFit != null ? spot.factors.seasonFit : null,
+  };
   spot.signalPromise = (async () => {
     try {
-      const rows = await fetchRows(ERDDAP_BASE + `jplMURSST41.json?analysed_sst[(last)][(${lat})][(${lon})]`);
-      if (rows[0][3] != null) { o.sst = rows[0][3]; o.sstT = rows[0][0]; }
+      const url = OPEN_METEO_MARINE_URL + `?latitude=${lat}&longitude=${lon}&current=sea_surface_temperature,ocean_current_velocity`;
+      const r = await fetch(url);
+      if (!r.ok) throw 0;
+      const current = (await r.json()).current || {};
+      if (current.sea_surface_temperature != null) {
+        o.sst = current.sea_surface_temperature;
+        o.sstT = current.time;
+        o.currentKmh = current.ocean_current_velocity;
+      }
       sourceStatus.sst = 1;
     } catch (e) { if (sourceStatus.sst !== 1) sourceStatus.sst = -1; }
-    try {
-      let rows;
-      try {
-        rows = await fetchRows(ERDDAP_BASE + `nesdisVHNchlaDaily.json?chlor_a[last-3:1:last][0:1:0][(${lat})][(${lon})]`);
-      } catch (e) {
-        // Some chlorophyll grids have no altitude axis: retry without it.
-        rows = await fetchRows(ERDDAP_BASE + `nesdisVHNchlaDaily.json?chlor_a[last-3:1:last][(${lat})][(${lon})]`);
-      }
-      const latest = rows.filter(row => row[row.length - 1] != null).pop();   // newest cloud-free day
-      if (latest) { o.chl = latest[latest.length - 1]; o.chlT = latest[0]; }
-      sourceStatus.chl = 1;
-    } catch (e) { if (sourceStatus.chl !== 1) sourceStatus.chl = -1; }
-    try {
-      const rows = await fetchRows(ERDDAP_BASE + `ETOPO_2022_v1_15s.json?z[(${lat})][(${lon})]`);
-      if (rows[0][2] != null) o.depth = Math.max(0, -rows[0][2]);
-      sourceStatus.depth = 1;
-    } catch (e) { if (sourceStatus.depth !== 1) sourceStatus.depth = -1; }
     const fsi = computeFsi(o);
     if (fsi != null) { spot.fsi = Math.round(fsi); spot.signal = o; }
+    else spot.liveMiss = true;
     return o;
   })();
   return spot.signalPromise;
+}
+
+export const hasLiveSignal = spot => {
+  const signal = spot && spot.signal;
+  return !!(signal && (signal.sst != null || signal.chl != null || signal.depth != null));
+};
+
+// Latest live readings. done/ok advance as each spot's temperature request finishes.
+export const liveProgress = { done: 0, total: 0, ok: 0 };
+let pumping = false;
+
+// Walks every catalog spot in small batches so a phone is not asked for hundreds of requests at once.
+// onBatch(batch) runs after each batch. A later call waits until the current walk finishes.
+export function pumpLiveSignals(onBatch) {
+  if (pumping) return;
+  pumping = true;
+  const queue = ALL_SPOTS.slice();
+  liveProgress.total = queue.length;
+  liveProgress.done = 0;
+  liveProgress.ok = 0;
+  let index = 0;
+  const step = () => {
+    const batch = queue.slice(index, index + 4);
+    index += batch.length;
+    if (!batch.length) { pumping = false; if (onBatch) onBatch([]); return; }
+    Promise.all(batch.map(entry => fetchSpotSignal(entry.spot).then(observation => {
+      liveProgress.done += 1;
+      if (observation && (observation.sst != null || observation.chl != null || observation.depth != null)) liveProgress.ok += 1;
+    }).catch(() => { liveProgress.done += 1; }))).then(() => {
+      if (onBatch) onBatch(batch);
+      setTimeout(step, 200);
+    });
+  };
+  step();
 }

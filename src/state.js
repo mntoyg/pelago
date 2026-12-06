@@ -6,12 +6,13 @@ export const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)').match
 // What the user has drilled into: country key, then province index, then spot index (null = not chosen).
 export const selection = { country: null, province: null, spot: null };
 
-// Camera. lo/la = centre longitude/latitude in degrees, R = globe radius in px (zoom).
+// Camera. lo/la = centre longitude/latitude in degrees, R = mercator scale in px per radian.
 export const view = { lo: 100, la: 14, R: 400 };   // what is drawn this frame
 export const target = { ...view };                 // where the camera is easing to
 
-// Raster layers currently switched on (see TILE_LAYERS in config.js).
-export const layers = { img: true, chl: false, sst: false, liv: true };
+// Raster layers. img is the flat base map. chl is NASA chlorophyll, on because that is the plankton layer.
+// liv (daily true-color swath) stays off: it is heavy and gaps, which stutters phones.
+export const layers = { img: true, chl: true, sst: false, liv: false };
 
 // Per-frame / interaction state.
 export const runtime = {
@@ -21,13 +22,11 @@ export const runtime = {
   drag: null,   // active pointer drag { x, y, m } or null
 };
 
-// Markers shown at the current drill level: best spot per country, best per province, or every spot in the province.
+// Markers shown at the current drill level: one signal per country, every spot in the country, or every spot in the province.
 export function markersInScope() {
   const { country, province } = selection;
   // A level can have no spots (a province the backend returned nothing for), hence the filter(Boolean).
   if (!country) return Object.keys(COUNTRIES).map(k => bestSpot(ALL_SPOTS.filter(o => o.countryKey === k))).filter(Boolean);
-  if (province == null) {
-    return COUNTRIES[country].provinces.map((p, pi) => bestSpot(ALL_SPOTS.filter(o => o.countryKey === country && o.provinceIndex === pi))).filter(Boolean);
-  }
+  if (province == null) return ALL_SPOTS.filter(o => o.countryKey === country);
   return ALL_SPOTS.filter(o => o.countryKey === country && o.provinceIndex === province);
 }

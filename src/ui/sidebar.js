@@ -6,13 +6,15 @@ import { renderPopup, prefetchSignals } from './popup.js';
 import { isFallbackMarker, isInAreaNode } from '../services/area-spots.js';
 import { frozenDate } from '../config.js';
 import { FROZEN_SPOTS_LABEL } from './strings-th.js';
-import { noSpotsNotice, seaStateBox, legalBox, howToReadBox, frozenBox, wakingBox, confidenceText, CONFIDENCE_DEMO, DEMO_FALLBACK_LABEL } from './area-text.js';
+import { hasLiveSignal, liveProgress } from '../services/marine-data.js';
+import { noSpotsNotice, seaStateBox, legalBox, howToReadBox, frozenBox, wakingBox } from './area-text.js';
+import { t, latin } from './i18n.js';
 
 const chevron = '<span style="color:var(--mu)">›</span>';
 
 // Map-layer checkboxes. Only the chlorophyll layer is switchable for now (the others are display-only).
 function layerToggles() {
-  return [['fsi', 'ดัชนีแหล่งปลา (FSI)', 1], ['chl', 'คลอโรฟิลล์ / แพลงก์ตอน', layers.chl], ['zone', 'เขตอนุรักษ์และพื้นที่ห้ามจับ', 0]]
+  return [['fsi', t('side.layerLive'), 1], ['chl', t('side.layerChl'), layers.chl], ['zone', t('side.layerZone'), 0]]
     .map(([key, name, on]) => `<div class="ck ${on ? '' : 'off'}" onclick="tg('${key}')" style="cursor:pointer"><span></span>${name}</div>`)
     .join('');
 }
@@ -30,45 +32,53 @@ export function renderSelection() {
   // For the backend area the safety banners come FIRST (before the headline and the selects, so they are not buried on a phone).
   let h = wakingBox();
   if (province && isInAreaNode()) h += frozenBox() + (province.spots.length ? seaStateBox() + legalBox(province.spots[0]) : '');
+  const cname = country ? latin(country.name, country.short) : '';
+  const pname = province ? latin(province.name, t('place.coast') + ' ' + (selection.province + 1)) : '';
   h += '<div class=eb>OCEAN INTELLIGENCE</div>';
-  h += !country ? '<h2>วันนี้ ปลาอยู่ที่ไหน?</h2><p>มองจากอวกาศ แล้วค่อยซูมลงไปหาแหล่งปลาใกล้บ้าน</p>'
-    : !province ? '<h2>สำรวจน่านน้ำ' + country.name.replace('ประเทศ', '') + '</h2><p>เลือกจังหวัดเพื่อดูแหล่งปลา</p>'
-    : '<h2>แหล่งปลา' + province.name + '</h2><p>' + province.area + '</p>';
-  h += '<label>ประเทศ</label><select onchange="pickC(this.value)"><option value="">เลือกประเทศ</option>' +
-    Object.keys(COUNTRIES).map(k => `<option value=${k} ${k === selection.country ? 'selected' : ''}>${COUNTRIES[k].name}</option>`).join('') + '</select>';
+  h += !country ? `<h2>${t('side.ask')}</h2><p>${t('side.askSub')}</p>`
+    : !province ? `<h2>${t('side.countryTitle', { name: cname })}</h2><p>${t('side.countrySub')}</p>`
+    : `<h2>${t('side.provinceTitle', { name: pname })}</h2><p>${latin(province.area, cname)}</p>`;
+  h += `<label>${t('side.pickCountry')}</label><select onchange="pickC(this.value)"><option value="">${t('side.anyCountry')}</option>` +
+    Object.keys(COUNTRIES).map(k => `<option value=${k} ${k === selection.country ? 'selected' : ''}>${latin(COUNTRIES[k].name, COUNTRIES[k].short)}</option>`).join('') + '</select>';
   if (country) {
-    h += '<label>จังหวัด</label><select onchange="pickP(this.value)"><option value="">เลือกจังหวัด</option>' +
-      country.provinces.map((q, i) => `<option value=${i} ${i === selection.province ? 'selected' : ''}>${q.name}</option>`).join('') + '</select>';
+    h += `<label>${t('side.pickProvince')}</label><select onchange="pickP(this.value)"><option value="">${t('side.anyProvince')}</option>` +
+      country.provinces.map((q, i) => `<option value=${i} ${i === selection.province ? 'selected' : ''}>${latin(q.name, t('place.coast') + ' ' + (i + 1))}</option>`).join('') + '</select>';
   }
-  h += '<label>' + (!country ? 'เริ่มสำรวจประเทศ' : !province ? 'จังหวัดแนะนำ' : isInAreaNode() && frozenDate() ? FROZEN_SPOTS_LABEL : 'จุดคาดการณ์วันนี้') + '</label>';
+  h += '<label>' + (!country ? t('side.start') : !province ? t('side.coasts') : isInAreaNode() && frozenDate() ? latin(FROZEN_SPOTS_LABEL, t('date.latest')) : t('side.pointsToday')) + '</label>';
+  h += '<nav id="map-list" aria-label="' + t('a11y.spots') + '">';
   if (!country) {
-    h += Object.keys(COUNTRIES).map(k => `<button class=it onclick="go('${k}')"><span><b>${COUNTRIES[k].name}</b><i>${COUNTRIES[k].label}</i></span>${chevron}</button>`).join('');
+    h += `<div class=note>${t('side.legal')}</div>`;
+    h += Object.keys(COUNTRIES).map(k => {
+      const count = COUNTRIES[k].provinces.reduce((sum, q) => sum + q.spots.length, 0);
+      const shown = latin(COUNTRIES[k].name, COUNTRIES[k].short);
+      const sub = shown === COUNTRIES[k].short ? t('unit.spots', { n: count }) : `${COUNTRIES[k].short} · ${t('unit.spots', { n: count })}`;
+      return `<button type="button" class=it onclick="go('${k}')"><span><b>${shown}</b><i>${sub}</i></span>${chevron}</button>`;
+    }).join('');
   } else if (!province) {
-    h += country.provinces.map((q, i) => `<button class=it onclick="go('${selection.country}',${i})"><span><b>${q.name}</b><i>${q.area}</i></span>${chevron}</button>`).join('');
+    h += country.provinces.map((q, i) => `<button type="button" class=it onclick="go('${selection.country}',${i})"><span><b>${latin(q.name, t('place.coast') + ' ' + (i + 1))}</b><i>${latin(q.area, t('place.coast'))} · ${t('unit.spots', { n: q.spots.length })}</i></span>${chevron}</button>`).join('');
   } else {
     const notice = noSpotsNotice();
-    if (notice && !province.spots.length) h += `<div class=note style="margin-top:0">${notice.text}</div>`;
+    if (notice && !province.spots.length) h += `<div class=note style="margin-top:0">${latin(notice.title, t('net.failed'))} ${latin(notice.text, t('net.failed'))}</div>`;
     h += province.spots.map((q, i) => {
-      const marker = { countryKey: selection.country, provinceIndex: selection.province, spot: q };
-      const confidence = confidenceText(marker, q.fsi >= 75 ? 'กลาง' : 'ต่ำ');
-      return `<button class="it ${i === selection.spot ? 'on' : ''}" onclick="go('${selection.country}',${selection.province},${i})"><span><b>${String(i + 1).padStart(2, '0')} ${q.name}</b><i>FSI ${q.fsi} · ความเชื่อมั่น${confidence === CONFIDENCE_DEMO ? ' ' : ''}${confidence}</i></span>${chevron}</button>`;
+      const live = hasLiveSignal(q);
+      const score = live ? t('side.live', { n: q.fsi }) : (q.liveMiss ? t('side.miss') : t('side.wait'));
+      return `<button type="button" class="it ${i === selection.spot ? 'on' : ''}" onclick="go('${selection.country}',${selection.province},${i})"><span><b>${String(i + 1).padStart(2, '0')} ${latin(q.name, t('spot.point'))}</b><i><span class="trial">${t('trial.badge')}</span> ${score}</i></span>${chevron}</button>`;
     }).join('');
-    // One label for the whole list: demo fallback, or backend spots whose legal layers are incomplete.
-    if (province.spots.length && isFallbackMarker({ countryKey: selection.country, provinceIndex: selection.province })) h += `<div class=note style="margin-top:0">${DEMO_FALLBACK_LABEL}</div>`;
+    if (province.spots.length && isFallbackMarker({ countryKey: selection.country, provinceIndex: selection.province })) h += `<div class=note style="margin-top:0">${t('demo.fallback')}</div>`;
     if (province.spots.length && province.spots[0].api) h += howToReadBox();
   }
-  h += '<label class=dsk>ชั้นข้อมูลแผนที่</label>' + layerToggles() + '';
-  h += '<div class=note>ทดลอง · ค่า FSI ในหน้านี้เป็นตัวอย่างเพื่อออกแบบ ยังไม่ใช่ผลจากโมเดลหรือข้อมูลดาวเทียมจริง</div>';
+  h += '</nav>';
+  h += `<label class=dsk>${t('side.layers')}</label>` + layerToggles() + '';
+  h += `<div class=note>${t('side.note')}</div>`;
   $('#side').innerHTML = h;
 
   // headline and breadcrumb over the map
-  $('#h1').textContent = !country ? 'ทุกทะเล เชื่อมถึงกัน' : !province ? country.name : 'ชายฝั่ง' + province.name;
-  $('#sub').textContent = !country ? 'ค้นหาพื้นที่ที่ดัชนีสูง แล้วเลือกประเทศ จังหวัด และจุด'
-    : !province ? 'จากพรมแดนประเทศ สู่พื้นที่ทะเลใกล้คุณ' : 'ดูภาพรวมและจุดคาดการณ์ก่อนออกเรือ';
+  $('#h1').textContent = !country ? t('head.asia') : !province ? cname : t('head.province', { name: pname });
+  $('#sub').textContent = !country ? t('head.asiaSub') : !province ? t('head.countrySub') : t('head.provinceSub');
   $('#bc').innerHTML = [
-    '<button onclick="go()">เอเชีย</button>',
-    country ? `<button onclick="go('${selection.country}')">${country.name}</button>` : '',
-    province ? `<button onclick="go('${selection.country}',${selection.province})">${province.name}</button>` : '',
+    `<button type="button" onclick="go()">${t('crumb.asia')}</button>`,
+    country ? `<button type="button" onclick="go('${selection.country}')">${cname}</button>` : '',
+    province ? `<button type="button" onclick="go('${selection.country}',${selection.province})">${pname}</button>` : '',
   ].join('');
   // restart the headline's fade-up animation
   const headline = $('#h1');
@@ -77,7 +87,7 @@ export function renderSelection() {
   headline.style.animation = 'up .8s .5s both';
 
   $('#sig').style.display = country ? 'none' : 'block';
-  $('#pill').textContent = (country ? '● ภาพถ่ายดาวเทียม' : '● โลกจากภาพดาวเทียม') + ' / FSI';
+  $('#pill').textContent = t('pill', { ok: liveProgress.ok, total: liveProgress.total || 0 });
   renderPopup();
   prefetchSignals();
 }
