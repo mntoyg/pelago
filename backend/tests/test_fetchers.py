@@ -272,6 +272,16 @@ def test_http_empty_allowlist_is_refused_before_request(monkeypatch):
     assert calls == []
 
 
+@pytest.mark.parametrize("allowed", ["example.test.attacker.invalid", ["example.test"]])
+def test_http_allowlist_that_is_not_a_tuple_is_refused_before_request(monkeypatch, allowed):
+    # a string would turn the membership check into a substring match
+    calls = []
+    monkeypatch.setattr(requests, "get", lambda *a, **k: calls.append(a) or None)
+    with pytest.raises(FetchError) as e:
+        http_get("https://example.test/x", 1, allowed_hosts=allowed)
+    assert e.value.code == "bad_config" and calls == []
+
+
 @pytest.mark.parametrize("url", ["https://user:dummy@allowed.test/x", "https://allowed.test:8443/x"])
 def test_http_userinfo_and_nonstandard_port_are_refused(monkeypatch, url):
     calls = []

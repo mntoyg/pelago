@@ -67,14 +67,12 @@ $archive = Join-Path $packageDir "pelago-local-demo-$Date.zip"
 if (Test-Path -LiteralPath $archive) { throw 'Package output exists; refusing to overwrite.' }
 $staging = Join-Path $state ("package-stage-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $staging | Out-Null
-$sourceArchive = Join-Path $state ("package-source-" + [guid]::NewGuid().ToString('N') + '.tar')
+$sourceArchive = Join-Path $state ("package-source-" + [guid]::NewGuid().ToString('N') + '.zip')
 try {
-    & git -C $root archive --format=tar "--output=$sourceArchive" HEAD -- frontend/src backend
+    # git and the extraction must both accept paths past 260 characters; System32 tar.exe cannot change into one
+    & git -c core.longpaths=true -C $root archive --format=zip "--output=$sourceArchive" HEAD -- frontend/src backend
     if ($LASTEXITCODE -ne 0) { throw 'Could not create the tracked source archive.' }
-    $tar = "$env:SystemRoot\System32\tar.exe"
-    if ([string]::IsNullOrWhiteSpace($env:SystemRoot) -or -not (Test-Path -LiteralPath $tar -PathType Leaf)) { throw 'Windows System32 tar.exe is required to unpack the tracked source archive.' }
-    & $tar -xf $sourceArchive -C $staging
-    if ($LASTEXITCODE -ne 0) { throw 'Could not extract the tracked source archive into package staging.' }
+    [IO.Compression.ZipFile]::ExtractToDirectory($sourceArchive, $staging)
     foreach ($file in $files) {
         $source = Join-Path $root $file
         Assert-NoReparsePath $root $file

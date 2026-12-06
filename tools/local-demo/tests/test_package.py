@@ -14,11 +14,33 @@ POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
 
 @unittest.skipUnless(POWERSHELL, "PowerShell is required for the local demo scripts")
 class PackageSafetyTests(unittest.TestCase):
-    def test_package_uses_windows_system_tar_executable(self):
+    def test_package_extracts_without_an_external_tar(self):
         source = SCRIPT.read_text(encoding="utf-8")
-        self.assertIn('$env:SystemRoot\\System32\\tar.exe', source)
-        self.assertIn('& $tar -xf $sourceArchive -C $staging', source)
-        self.assertNotIn('Get-Command tar', source)
+        self.assertIn("[IO.Compression.ZipFile]::ExtractToDirectory($sourceArchive, $staging)", source)
+        self.assertNotIn("tar.exe -", source)
+        self.assertNotIn("Get-Command tar", source)
+
+    def test_package_succeeds_under_a_long_project_path(self):
+        # At 190 characters the temporary archive and staging paths pass 260; the fixture's own files stay below it.
+        state_root = ROOT / "tools" / "local-demo" / ".local"
+        state_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="long-", dir=state_root) as temp:
+            padding = 190 - len(temp) - len("project") - 2
+            if padding < 1:
+                self.skipTest("the checkout path is already too long to build this fixture")
+            project = Path(temp) / ("p" * padding) / "project"
+            self._create_package_fixture(project)
+            process = subprocess.run(
+                [POWERSHELL, "-NoProfile", "-File", str(project / "tools" / "local-demo" / "package.ps1"),
+                 "-Date", "2001-02-03"],
+                cwd=project, capture_output=True, text=True, timeout=90, check=False,
+            )
+
+            self.assertEqual(process.returncode, 0, process.stderr)
+            archive = project / "tools" / "local-demo" / ".local" / "package" / "pelago-local-demo-2001-02-03.zip"
+            with zipfile.ZipFile(archive) as package:
+                entries = {name.replace("\\", "/") for name in package.namelist()}
+            self.assertTrue({"frontend/index.html", "frontend/src/main.js", "backend/api/main.py"} <= entries, sorted(entries))
 
     def test_package_archive_contains_root_page_and_stylesheet(self):
         state_root = ROOT / "tools" / "local-demo" / ".local"
