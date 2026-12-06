@@ -1,0 +1,11 @@
+{
+  "name": "pelago-asia",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:i18n": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}
