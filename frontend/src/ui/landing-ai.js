@@ -3,7 +3,21 @@
 // it does not touch the screens in views.js. Nothing from a response or from the user reaches innerHTML.
 import { askLanding, landingProvinces } from '../services/landing-api.js';
 import { isApiConfigured } from '../services/api.js';
-import { LANDING_TEXT as T } from './strings-th.js';
+import { S } from './strings.js';
+import { lang } from './i18n.js';
+import { PROVINCE_EN, SPECIES_EN, SPECIES_UNKNOWN } from './strings-en.js';
+
+// The wording follows the language switch (Thai is the source of truth, English is the twin in strings-en.js).
+const T = () => S().LANDING_TEXT;
+const en = () => lang() === 'en';
+// The landing API only knows Thai province names: an English name picked or typed in English mode is sent as its Thai name.
+const toThai = value => {
+  const typed = value.trim().toLowerCase();
+  return Object.keys(PROVINCE_EN).find(thai => PROVINCE_EN[thai].toLowerCase() === typed) || value;
+};
+const shownProvince = thai => (en() ? PROVINCE_EN[thai] || 'The selected' : thai);
+const shownSpecies = nameTh => (en() ? SPECIES_EN[nameTh] || SPECIES_UNKNOWN : nameTh);
+const shownYear = year => (en() ? year : year + 543);
 
 const CSS = `
 .lai-open{margin-left:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--ac);background:var(--ac);color:var(--on-accent);font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
@@ -29,61 +43,75 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 const para = (text, className = '') => el('p', { textContent: text, className });
-const number = v => v.toLocaleString('th-TH', { maximumFractionDigits: 1 });
+const number = v => v.toLocaleString(en() ? 'en-GB' : 'th-TH', { maximumFractionDigits: 1 });
 
 function render(box, result, years) {
   if (result.kind === 'invalid') {
-    box.replaceChildren(el('div', { className: 'bad' }, el('strong', { textContent: T.invalidTitle }), para(T.invalid[result.param]), para(T.scope, 'mu')));
+    box.replaceChildren(el('div', { className: 'bad' }, el('strong', { textContent: T().invalidTitle }), para(T().invalid[result.param]), para(T().scope, 'mu')));
     return;
   }
-  if (result.kind !== 'ok') { box.replaceChildren(para(T[result.kind])); return; }
+  if (result.kind !== 'ok') { box.replaceChildren(para(T()[result.kind])); return; }
   const { answer } = result, t = answer.test;
   const items = answer.species.map(s => el('li', {},
-    el('strong', { textContent: s.name_th }),
-    el('div', { textContent: T.amount(number(s.tonnes_estimate), number(s.tonnes_min), number(s.tonnes_max)) }),
-    el('div', { className: 'mu', textContent: T.price(number(s.price_baht_per_kg), s.price_year + 543) })));
+    el('strong', { textContent: shownSpecies(s.name_th) }),
+    el('div', { textContent: T().amount(number(s.tonnes_estimate), number(s.tonnes_min), number(s.tonnes_max)) }),
+    el('div', { className: 'mu', textContent: T().price(number(s.price_baht_per_kg), shownYear(s.price_year)) })));
   box.replaceChildren(
-    para(T.heading(answer.province, T.months[answer.month - 1])),
-    para(T.basis(years ? years.map(y => y + 543).join('–') : ''), 'mu'),
+    para(T().heading(shownProvince(answer.province), T().months[answer.month - 1])),
+    para(T().basis(years ? years.map(shownYear).join('–') : ''), 'mu'),
     el('ol', {}, ...items),
-    para(T.measured(t.year + 543, number(t.mae_model), number(t.mae_baseline), Math.round(t.top5_overlap * 100)), 'mu'),
-    ...(answer.method === 'baseline' ? [para(T.baseline, 'mu')] : []),
-    para(T.limits, 'mu'));
+    para(T().measured(shownYear(t.year), number(t.mae_model), number(t.mae_baseline), Math.round(t.top5_overlap * 100)), 'mu'),
+    ...(answer.method === 'baseline' ? [para(T().baseline, 'mu')] : []),
+    para(T().limits, 'mu'));
 }
 
 export function mountLandingAi() {
   const header = document.querySelector('header');
   if (!header || !isApiConfigured()) return;
 
-  const province = el('input', { name: 'province', autocomplete: 'off', placeholder: T.provinceHint });
+  const province = el('input', { name: 'province', autocomplete: 'off' });
   province.setAttribute('list', 'lai-provinces');
   const month = el('input', { name: 'month', autocomplete: 'off', inputMode: 'numeric', placeholder: '1–12' });
   const list = el('datalist', { id: 'lai-provinces' });
   const output = el('div');
   output.setAttribute('aria-live', 'polite');
-  const submit = el('button', { type: 'submit', textContent: T.ask });
-  const form = el('form', { noValidate: true }, el('label', { textContent: T.province }, province), el('label', { textContent: T.month }, month), submit, list);
-  const close = el('button', { type: 'button', textContent: T.close });
-  const dialog = el('dialog', { className: 'lai' }, el('h2', { id: 'lai-title', textContent: T.title }), para(T.scope, 'mu'), form, output, close);
+  const submit = el('button', { type: 'submit' });
+  const provinceText = document.createTextNode(''), monthText = document.createTextNode('');
+  const provinceLabel = el('label', {}, provinceText, province), monthLabel = el('label', {}, monthText, month);
+  const form = el('form', { noValidate: true }, provinceLabel, monthLabel, submit, list);
+  const close = el('button', { type: 'button' });
+  const title = el('h2', { id: 'lai-title' }), scope = para('', 'mu');
+  const dialog = el('dialog', { className: 'lai' }, title, scope, form, output, close);
   dialog.setAttribute('aria-labelledby', 'lai-title');
-  const open = el('button', { type: 'button', className: 'lai-open', textContent: T.open });
+  const open = el('button', { type: 'button', className: 'lai-open' });
 
-  let years = null, latest = 0;
+  let years = null, latest = 0, known = null;
+  // Texts of the panel in the current language; runs once now and again when the language switch changes <html lang>.
+  const paint = () => {
+    open.textContent = T().open; title.textContent = T().title; scope.textContent = T().scope;
+    provinceText.textContent = T().province; monthText.textContent = T().month;
+    province.placeholder = T().provinceHint; submit.textContent = T().ask; close.textContent = T().close;
+    if (known) list.replaceChildren(...known.provinces.filter(value => !en() || Object.hasOwn(PROVINCE_EN, value)).map(value => el('option', { value: shownProvince(value) })));
+    output.replaceChildren();
+  };
+  paint();
+  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   open.addEventListener('click', async () => {
     dialog.showModal();
     if (years) return;
-    const known = await landingProvinces();
-    if (known.kind !== 'ok') { render(output, known); return; }
-    years = known.years;
-    list.replaceChildren(...known.provinces.map(value => el('option', { value })));
+    const answer = await landingProvinces();
+    if (answer.kind !== 'ok') { render(output, answer); return; }
+    known = answer;
+    years = answer.years;
+    paint();
   });
   close.addEventListener('click', () => dialog.close());
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const turn = ++latest;
     submit.disabled = true;
-    output.replaceChildren(para(T.loading));
-    const result = await askLanding(province.value, month.value.trim());
+    output.replaceChildren(para(T().loading));
+    const result = await askLanding(toThai(province.value), month.value.trim());
     submit.disabled = false;
     if (turn === latest) render(output, result, years);
   });

@@ -1,8 +1,8 @@
 // Static overlays on the map: today's date chip and the (sample) time-of-day strip.
 import { $ } from '../utils.js';
 import { apiFromAddressBar, frozenDate } from '../config.js';
-import { thaiDate } from '../utils.js';
-import { FROZEN_CHIP_NOTE } from './strings-th.js';
+import { dataDateText } from './area-text.js';
+import { S } from './strings.js';
 import { areaSpots } from '../services/area-spots.js';
 import { COUNTRIES, ALL_SPOTS } from '../data/spots.js';
 import { t, lang } from './i18n.js';
@@ -20,8 +20,8 @@ export function dataDateForChip() {
 
 export function renderOverview() {
   const dataDate = dataDateForChip();
-  const label = dataDate ? thaiDate(dataDate) : new Date().toLocaleDateString(lang() === 'en' ? 'en-GB' : 'th-TH-u-ca-buddhist', DATE_OPTIONS);
-  $('#date').innerHTML = label + '<em>' + (dataDate && frozenDate() ? FROZEN_CHIP_NOTE : t('date.latest')) + '</em>';
+  const label = dataDate ? dataDateText(dataDate) : new Date().toLocaleDateString(lang() === 'en' ? 'en-GB' : 'th-TH-u-ca-buddhist', DATE_OPTIONS);
+  $('#date').innerHTML = label + '<em>' + (dataDate && frozenDate() ? S().FROZEN_CHIP_NOTE : t('date.latest')) + '</em>';
   const sig = $('#sig');
   if (sig) {
     sig.innerHTML = '<h4>' + t('sig.title') + '</h4><p>' + t('sig.body') + '</p><div><span><b>'

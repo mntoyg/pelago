@@ -2,6 +2,7 @@
 import { EN, SEA_EN } from './i18n-en.js';
 import { TH } from './i18n-th.js';
 import { moonPhase } from '../services/marine-data.js';
+import { PROVINCE_EN } from './strings-en.js';
 
 const THAI = /[\u0E00-\u0E7F]/;
 let current = 'th';
@@ -28,6 +29,7 @@ export function latin(text, fallback) {
   if (text == null) return '';
   const s = String(text);
   if (current === 'th' || !THAI.test(s)) return s;
+  if (Object.hasOwn(PROVINCE_EN, s)) return PROVINCE_EN[s];   // a Thai coastal province has an English name
   return fallback == null ? t('place.local') : fallback;
 }
 

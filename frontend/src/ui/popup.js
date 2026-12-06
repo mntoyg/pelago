@@ -8,8 +8,8 @@ import { fetchSpotSignal, hasLiveSignal } from '../services/marine-data.js';
 import { t, latin, moonLine } from './i18n.js';
 import { sourceStatus } from '../services/source-status.js';
 import { areaSpots, isFallbackMarker } from '../services/area-spots.js';
-import { noSpotsNotice, frozenBox, seaStateBox, seaStateNotice, legalBox, spotSentence, DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL } from './area-text.js';
-import { NO_PLACE_NAME, frozenTitle } from './strings-th.js';
+import { noSpotsNotice, frozenBox, seaStateBox, seaStateNotice, legalBox, spotSentence, confidenceText, frozenTitleText } from './area-text.js';
+import { S } from './strings.js';
 import { frozenDate } from '../config.js';
 import { thaiDate } from '../utils.js';
 
@@ -85,6 +85,7 @@ export function renderPopup() {
     const feedDown = !liveNow && sourceStatus.sst === -1;
     const age = signal.sstT ? String(signal.sstT).slice(0, 16).replace('T', ' ') : '';
     const metric = (label, value) => `<div class="metric"><span>${label}</span><b>${value}</b></div>`;
+    const allLive = signal.sst != null && signal.chl != null && signal.depth != null;
     el.innerHTML = (spot.api ? frozenBox() + seaStateBox() + legalBox(spot) : '') +
       `<p class="trial">${t('trial.badge')}</p>` +
       `<span class=tag>${t('card.point', { n: String(marker.spotIndex + 1).padStart(2, '0'), place: latin(COUNTRIES[marker.countryKey].name, COUNTRIES[marker.countryKey].short) })}</span>` +
@@ -93,6 +94,7 @@ export function renderPopup() {
       (liveNow || spot.api
         ? `<div class="score"><span class=fsi>${spot.fsi}</span><small>/100</small></div>`
         : `<p>${t('card.need')}</p>`) +
+      `<p class="status-line">${t('card.confidence', { value: confidenceText(marker, allLive ? 'medium' : 'low') })}</p>` +
       (feedDown
         ? `<p class="net fail"><b>${t('net.failed')}</b> <button type="button" class="retry" onclick="retryLive()">${t('net.retry')}</button></p>`
         : `<p class="status-line">${spot.api ? t('card.api') : liveNow ? t('card.live') : (spot.liveMiss ? t('card.miss') : t('card.loading'))}</p>`) +
@@ -105,7 +107,7 @@ export function renderPopup() {
       metric(t('card.depth'), signal.depth != null ? metrics[2] + ' ' + t('unit.m') : t('card.depthUnset')) +
       metric(t('card.moon'), moonLine()) +
       `</div>` +
-      (spot.api ? `<p>${latin(NO_PLACE_NAME, t('place.local'))}</p>` : `<div class=mt>${t('card.range')}<b>${metrics[3]} ${t('unit.nm')}</b></div>`) +
+      (spot.api ? `<p>${S().NO_PLACE_NAME}</p>` : `<div class=mt>${t('card.range')}<b>${metrics[3]} ${t('unit.nm')}</b></div>`) +
       factorBlock +
       (fx ? `<p class="muted">${t('card.factors')}</p>` : '') +
       (spot.api
@@ -120,5 +122,5 @@ export function renderPopup() {
   const coast = country ? latin(country.provinces[marker.provinceIndex].name, t('place.coast')) : '';
   el.innerHTML = !selection.country
     ? `<span class=tag>${t('pop.tag')}</span><h3>${latin(COUNTRIES[marker.countryKey].waters, place + ' ' + t('place.waters'))}</h3><p>${hasLiveSignal(spot) ? t('pop.live', { n: spot.fsi }) : t('pop.wait')}</p><a onclick="go('${marker.countryKey}')">${t('pop.openCountry', { name: place })}</a>`
-    : `<span class=tag>${t('pop.latest')}</span><h3>${coast}</h3><p>${t('pop.count', { n: country.provinces[marker.provinceIndex].spots.length })}${marker.spot.api ? '<br>' + latin(seaStateNotice() && seaStateNotice().text, t('place.local')) : ''}${marker.spot.api && frozenDate() ? '<br><b>' + latin(frozenTitle(thaiDate(frozenDate())), t('date.latest')) + '</b>' : ''}${isFallbackMarker(marker) ? '<br>' + t('demo.fallback') : marker.spot.api && marker.spot.api.legalStatus === 'incomplete' ? '<br>' + t('legal.incomplete') : ''}</p><a onclick="go('${marker.countryKey}',${marker.provinceIndex})">${t('pop.openCoast', { name: coast })}</a>`;
+    : `<span class=tag>${t('pop.latest')}</span><h3>${coast}</h3><p>${t('pop.count', { n: country.provinces[marker.provinceIndex].spots.length })}${marker.spot.api ? '<br>' + latin(seaStateNotice() && seaStateNotice().text, t('place.local')) : ''}${marker.spot.api && frozenDate() ? '<br><b>' + frozenTitleText(frozenDate()) + '</b>' : ''}${isFallbackMarker(marker) ? '<br>' + t('demo.fallback') : marker.spot.api && marker.spot.api.legalStatus === 'incomplete' ? '<br>' + t('legal.incomplete') : ''}</p><a onclick="go('${marker.countryKey}',${marker.provinceIndex})">${t('pop.openCoast', { name: coast })}</a>`;
 }

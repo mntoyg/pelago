@@ -33,7 +33,7 @@ export const HOW_TO_READ = {
 };
 
 // Confidence reasons from the API are translated here; unknown codes are ignored instead of shown as API text.
-const CONFIDENCE_REASON_TH = {
+export const CONFIDENCE_REASON_TH = {
   sst_missing: 'ไม่มีข้อมูลอุณหภูมิผิวน้ำ',
   sst_stale: 'ข้อมูลอุณหภูมิผิวน้ำเก่าเกินไป',
   sst_invalid: 'ข้อมูลอุณหภูมิผิวน้ำไม่ผ่านการตรวจสอบ',

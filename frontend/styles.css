@@ -160,6 +160,23 @@ select {
   background: var(--active-bg);
   border-color: var(--active-border);
 }
+/* The sidebar list is a <nav> for screen readers, but must lay out as the plain column it used to be: the global
+   header rules `nav` (flex row) and `nav span` (padding) would put every country button in one 4000 px row. */
+#map-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-left: 0;
+  white-space: normal;
+  overflow: visible;
+}
+#map-list .it > span {
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+  color: inherit;
+  cursor: inherit;
+}
 .ck {
   display: flex;
   gap: 8px;

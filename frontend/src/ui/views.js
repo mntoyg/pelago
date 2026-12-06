@@ -6,7 +6,8 @@ import { sourceStatus } from '../services/source-status.js';
 import { loadList } from '../services/device.js';
 import { shell, pageHeader, tileMap } from './layout.js';
 import { DATA_ATTRIBUTION } from './strings-th.js';
-import { seaStateBox, frozenBox } from './area-text.js';
+import { seaStateBox, seaStateNotice, frozenBox } from './area-text.js';
+import { combineSea, areaLimits } from '../services/sea-verdict.js';
 import { t, latin, moonLine, netLine, lang } from './i18n.js';
 
 export const fuelInputs = { km: 80, rate: 0.35, price: 30, res: 20 };
@@ -67,21 +68,28 @@ export const VIEWS = {
 
   sea() {
     const state = wxState();
+    // When the area sea state is red (or amber), today's general forecast must not print a green word of its own: numbers
+    // and date only, labelled as the general forecast and not the area state (see services/sea-verdict.js).
+    const area = seaStateNotice();
+    const level = area ? area.level : null;
+    const hideWord = code => level === 'red' || (level === 'yellow' && code === 'ok');
+    const generalNote = level === 'red' || level === 'yellow' ? `<p class="muted">${t('sea.general')}</p>` : '';
     const days = [...Array(7)].map((_, i) => new Date(Date.now() + i * 864e5).toLocaleDateString(lang() === 'en' ? 'en-GB' : 'th-TH', { weekday: 'short', day: 'numeric' }));
     const week = state === 'live'
       ? `<div class="g g7">${days.map((label, i) => {
         const code = seaCode(weekForecast.wave[i], weekForecast.wind[i]);
-        return `<div class=card style="padding:10px">${label}<b>${weekForecast.wave[i]} ${t('unit.m')}</b>${t('sea.wind')} ${weekForecast.wind[i]} ${t('unit.kmh')}<br><span style="color:${seaColor(code)}">${seaWord(code)}</span></div>`;
+        return `<div class=card style="padding:10px">${label}<b>${weekForecast.wave[i]} ${t('unit.m')}</b>${t('sea.wind')} ${weekForecast.wind[i]} ${t('unit.kmh')}${hideWord(code) ? '' : `<br><span style="color:${seaColor(code)}">${seaWord(code)}</span>`}</div>`;
       }).join('')}</div><p>${t('sea.liveNote')}</p>`
       : netLine(state, forecastAt);
     return shell('sea', pageHeader('sea.eyebrow', 'sea.title', 'sea.sub', 'sea.route', 'route') +
+      frozenBox() + seaStateBox() + generalNote +
       `<div class="g g4"><div class="card pd">${t('sea.wave')}<b>${state === 'live' ? weekForecast.wave[0] + ' ' + t('unit.m') : '—'}</b>${netLine(state, forecastAt)}</div>` +
       `<div class="card pd">${t('sea.wind')}<b>${state === 'live' ? weekForecast.wind[0] + ' ' + t('unit.kmh') : '—'}</b><span class="muted">${t('sea.windDir')}</span></div>` +
       `<div class="card pd">${t('sea.rain')}<b>—</b>${netLine('unset')}</div>` +
       `<div class="card pd">${t('sea.sst')}<b>—</b>${netLine('unset')}</div></div>` +
       `<div class="g g2"><div class="card pd"><h3>${t('sea.hourly')}</h3>${netLine('unset')}<p class="muted">${t('sea.unsetHour')}</p></div>` +
       `<div class="card pd"><h3>${t('sea.tide')}</h3>${netLine('unset')}<p class="muted">${t('sea.unsetTide')}</p></div></div>` +
-      `<div class="card pd"><h3>${t('sea.week')}</h3>${week}</div>`);
+      `<div class="card pd"><h3>${t('sea.week')}</h3>${generalNote}${week}</div>`);
   },
 
   fuel() {
@@ -160,24 +168,35 @@ export const VIEWS = {
     const state = wxState();
     const wave = state === 'live' ? weekForecast.wave[0] : null;
     const wind = state === 'live' ? weekForecast.wind[0] : null;
-    const code = state === 'live' ? seaCode(wave, wind) : 'wait';
-    const word = state === 'live' ? seaWord(code) : t('go.wait');
-    const color = state === 'live' ? seaColor(code) : '#9fb4bc';
-    const reason = state === 'live' ? t('go.reasonLive', { wave, wind, time: forecastAt }) : state === 'failed' ? t('go.reasonFail') : t('go.reasonLoad');
+    const liveCode = state === 'live' ? seaCode(wave, wind) : 'wait';
+    // The verdict is never better than the area sea-state banner above it (see services/sea-verdict.js).
+    const area = seaStateNotice();
+    const level = area ? area.level : null;
+    const verdict = combineSea(level, liveCode);
+    const code = verdict === 'normal' ? 'ok' : verdict;
+    const decided = code !== 'wait';
+    const word = decided ? seaWord(code) : t('go.wait');
+    const color = decided ? seaColor(code) : '#9fb4bc';
+    const liveReason = state === 'live' ? t('go.reasonLive', { wave, wind, time: forecastAt }) : state === 'failed' ? t('go.reasonFail') : t('go.reasonLoad');
+    const byArea = areaLimits(level, liveCode);
+    // Area limits the verdict: say the area state first, then today's forecast as a neutral secondary line.
+    const reason = byArea ? area.text : liveReason;
+    const general = byArea && state === 'live' ? `<p class="muted">${t('go.general', { wave, wind, time: forecastAt })}</p>` : '';
     const next = state === 'failed'
       ? `<button class="btn next" onclick="retryWx()">${t('go.nextRetry')}</button>`
       : `<button class="btn next" onclick="show('survey')">${t('go.nextMap')}</button>`;
     const f = fuelEstimate();
-    const spoken = state !== 'live' ? reason
-      : code === 'stop' ? word + '. ' + reason
+    // The spoken text follows the combined verdict, the same words as the screen.
+    const spoken = !decided ? reason
+      : byArea ? [word, reason, general && t('go.general', { wave, wind, time: forecastAt })].filter(Boolean).join('. ')
       : word + '. ' + reason;
     return shell('go', pageHeader('go.eyebrow', 'go.title', 'go.sub', 'go.nextMap', 'survey') +
       frozenBox() + seaStateBox() +
       `<section class="verdict" style="border-color:${color}">` +
       `<p class="trial">${t('trial.badge')}</p>` +
       `<h2 class="huge" style="color:${color}">${word}</h2>` +
-      `<p class="reason">${reason}</p>${next}</section>` +
-      (state === 'live' && code !== 'stop' ? `<div class="g g3"><div class="card pd">${t('go.km')}<b>${fuelInputs.km} ${t('unit.km')}</b></div><div class="card pd">${t('go.cost')}<b>${t('unit.thb')} ${fm(f.totalCost)}</b></div><div class="card pd">${t('go.profit')}<b class="small">${t('go.profitUnset')}</b></div></div>` : '') +
+      `<p class="reason">${reason}</p>${general}${next}</section>` +
+      (state === 'live' && code !== 'stop' ?`<div class="g g3"><div class="card pd">${t('go.km')}<b>${fuelInputs.km} ${t('unit.km')}</b></div><div class="card pd">${t('go.cost')}<b>${t('unit.thb')} ${fm(f.totalCost)}</b></div><div class="card pd">${t('go.profit')}<b class="small">${t('go.profitUnset')}</b></div></div>` : '') +
       (code === 'caution' ? `<div class=wn>${t('go.cautionNote')}</div>` : '') +
       `<div class="card pd">${t('go.moon')}<b class="small">${moonLine()}</b></div>` +
       `<button class="btn ghost" onclick="say(this.dataset.t)" data-t="${spoken.replace(/"/g, '')}">${t('go.listen')}</button>` +
