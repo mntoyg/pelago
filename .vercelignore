@@ -4,6 +4,15 @@ AI/
 .env
 .env.*
 tools/
+scripts/
+node_modules/
+tests/
+package.json
+package-lock.json
+playwright.config.js
+test-results/
+playwright-report/
 .local/
 .worktrees/
 .claude/
+_extract/
