@@ -1483,7 +1483,7 @@ frozen snapshot of **2026-11-30**; if the frozen date changes, re-measure sectio
 
 ### 8.0 What this demo is
 
-- A **local run on one machine, not a deployment**: PostGIS in a container, the read-only API on `127.0.0.1:8000`, the static page on `127.0.0.1:9000`. Nobody else can open it from another device.
+- A **local run on one machine, not a deployment**: PostGIS in a container, the read-only API on `127.0.0.1:8000` (default; `8500` when Windows reserves 8000, see 8.4), the static page on `127.0.0.1:9000`. Nobody else can open it from another device.
 - It shows **real, filtered, dated recommendations** for one area, `th-chonburi-coast`, from a **frozen run of one past date** (so a NOAA outage on the day cannot break it).
 - Only the map pictures (NASA, Esri) need the internet. The recommendations do not.
 - Everything is labelled **trial**: the legal layers are incomplete and the model has never been checked against real catches.
@@ -1508,7 +1508,8 @@ The honesty rule for the whole demo: say what the system **can** show and what i
 
 | Item | Value | Label |
 | --- | --- | --- |
-| Page URL | `http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000&date=2026-11-30` (**the `date` part is required**, see section 8.6) | MEASURED |
+| Page URL | `http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000&date=2026-11-30` (**the `date` part is required**, see section 8.6); with the API on 8500 replace `8000` by `8500` | MEASURED |
+| API port | `8000` by default. On 2026-12-07 Windows reserved TCP 7933-8032 after the database container started (`netsh interface ipv4 show excludedportrange protocol=tcp`), so nothing could bind 8000. Use `start-api.ps1 -Port 8500` and `serve-web.ps1 -ApiPort 8500`; both refuse ports below 1024 and the web (9000) and database (55432) ports | MEASURED |
 | Path in the page | left menu "สำรวจแหล่งปลา" (explore) → country "ประเทศไทย" → province "ชลบุรี" → "ชายฝั่งชลบุรี" | MEASURED in a narrow pane; confirm on the demo screen |
 | Spots | 5, ranks 1 to 5, FSI 86, 85, 82, 80, 77, all drawn on the satellite map | MEASURED |
 | Spot 1 | 12.575° N, 100.875° E, "ความเชื่อมั่น: ต่ำ", "SST 2026-11-29 · คลอโรฟิลล์ ไม่มี (เมฆบัง)", "คำนวณเมื่อ 2026-11-30" | MEASURED |
@@ -1556,6 +1557,7 @@ The honesty rule for the whole demo: say what the system **can** show and what i
 - [ ] Machine has Docker Desktop running, PowerShell 7 (`pwsh`), Python 3.11 or newer, a clean unzipped copy of the package (not the development checkout).
 - [ ] One-time setup done with the internet on: `python -m venv backend/.venv` and `backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt`.
 - [ ] Ports 8000, 9000 and 55432 are free; no old container named `pelago-local-demo-postgis`.
+- [ ] Run `netsh interface ipv4 show excludedportrange protocol=tcp` **after step 1** (the range can appear once the database container runs). If 8000 lies inside a listed range, use API port 8500 in steps 4 to 7. `start-api.ps1` then says the port is reserved by Windows, not just in use. Do not restart `winnat` to free it: that can break the container's published port.
 - [ ] Full rehearsal done **with the network cut** (only the map pictures may be missing) and timed; second rehearsal done.
 - [ ] A backup recording of a good run exists on the laptop and on a phone.
 - [ ] For the AI panel in the unzipped copy: copy `backend/landing/model.json` into the copy's `backend/landing/` (it is never in git or in the zip; train it once with `python -X utf8 AI/train.py` where the data files are), then ask the panel once.
@@ -1567,10 +1569,10 @@ Once before that, with the internet on, in the unzipped copy: `python -m venv ba
 1. `pwsh -File tools/local-demo/start-db.ps1` (about 12 s)
 2. `pwsh -File tools/local-demo/init-db.ps1 -RecreatePostgisExtension` (about 3 s; only on this empty, disposable database)
 3. `pwsh -File tools/local-demo/load-frozen.ps1 -Date <DATE>` (about 1 s)
-4. `pwsh -File tools/local-demo/start-api.ps1` (about 2 s)
-5. In a second terminal: `pwsh -File tools/local-demo/serve-web.ps1` (leave it open)
-6. Open `http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000&date=<DATE>` and click through to "ชายฝั่งชลบุรี"; confirm 5 spots, the red box and the legal label. Leave the tab open.
-7. Before showing the page, open `http://127.0.0.1:8000/v1/health` and expect `database: ok`: a cached page can look live after the API has stopped.
+4. `pwsh -File tools/local-demo/start-api.ps1` (about 2 s; add `-Port 8500` if 8000 is reserved)
+5. In a second terminal: `pwsh -File tools/local-demo/serve-web.ps1` (leave it open; add `-ApiPort 8500` if the API runs on 8500, it only changes the URL the script prints)
+6. Open `http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A<API_PORT>&date=<DATE>` (`<API_PORT>` is 8000, or 8500 as in step 4) and click through to "ชายฝั่งชลบุรี"; confirm 5 spots, the red box and the legal label. Leave the tab open.
+7. Before showing the page, open `http://127.0.0.1:<API_PORT>/v1/health` and expect `database: ok`: a cached page can look live after the API has stopped.
 
 If the database was stopped since the last run its data is gone: remove the two stale files `tools/local-demo/.local/postgres.env` and `tools/local-demo/.local/database.env`, then repeat steps 1 to 3 (see "Restart / rehearsal" in "Local demo" in `README.md`).
 
@@ -1598,7 +1600,8 @@ If the database was stopped since the last run its data is gone: remove the two 
 | Symptom | Likely cause | Do |
 | --- | --- | --- |
 | Page says "ไม่มีจุดแนะนำ, ยังไม่มีผลคำนวณของวันนี้" | the URL has no `&date=<DATE>`, so the page asked for today (the API answers `no_run`); no matching frozen snapshot was found | check `demo-data`; when there is one snapshot, rerun `serve-web.ps1`; when there are several, pass `-Date YYYY-MM-DD` |
-| Page says it cannot read the recommendations | API not running, or the database container is gone | check `http://127.0.0.1:8000/v1/health`; restart as in 4.2 |
+| Page says it cannot read the recommendations | API not running, or the database container is gone | check `http://127.0.0.1:<API_PORT>/v1/health`; restart as in 4.2 |
+| `start-api.ps1` says the port is reserved by Windows | Windows excluded a port range that contains 8000 (seen after the database container started) | start the API with `-Port 8500` and open the page with `%3A8500`; see 8.4 |
 | `start-db.ps1` refuses ("credential file already exists without a container") | the container was stopped earlier; its data is gone | the restart note in 4.2 |
 | `init-db.ps1` fails with "PostGIS is preinstalled outside schema extensions" | the switch was left out | run it with `-RecreatePostgisExtension` |
 | A port is "already in use" | an old run or another program | stop it (for the API: `stop-api.ps1`), then start again |

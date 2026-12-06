@@ -136,3 +136,28 @@ function Get-LocalDemoDatabaseUrl([string]$StateDirectory, [ValidateSet('DATABAS
     }
     return $value
 }
+
+# Ports the demo already uses for other services; the API must never take them.
+$script:LocalDemoWebPort = 9000
+$script:LocalDemoDatabasePort = 55432
+
+# The API port must be an unprivileged TCP port that is not the web page or the database.
+function Assert-LocalDemoApiPort([int]$Port) {
+    if ($Port -lt 1024 -or $Port -gt 65535) { throw 'The API port must be between 1024 and 65535.' }
+    if ($Port -eq $script:LocalDemoWebPort -or $Port -eq $script:LocalDemoDatabasePort) { throw "Port $Port belongs to the web page or the database; pick another API port." }
+}
+
+# 'free' when 127.0.0.1:<Port> can be bound, 'in-use' when another program holds it, 'reserved' when Windows keeps it
+# out of reach for every program (an excluded port range, often set up after the database container starts).
+function Get-LocalDemoPortState([int]$Port) {
+    $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $Port)
+    try {
+        $listener.Start()
+        return 'free'
+    } catch [System.Net.Sockets.SocketException] {
+        if ($_.Exception.SocketErrorCode -eq [Net.Sockets.SocketError]::AccessDenied) { return 'reserved' }
+        return 'in-use'
+    } finally {
+        $listener.Stop()
+    }
+}

@@ -164,6 +164,77 @@ class LocalServicePlanTests(unittest.TestCase):
         self.assertNotIn("DATABASE_URL=", process.stdout)
         self.assertNotIn("PASSWORD=", process.stdout)
 
+    def _run_ps(self, *arguments, timeout=30):
+        return subprocess.run(
+            [POWERSHELL, "-NoProfile", *arguments],
+            cwd=ROOT, capture_output=True, text=True, timeout=timeout, check=False,
+        )
+
+    def test_api_plan_follows_the_port_parameter(self):
+        script = str(ROOT / "tools" / "local-demo" / "start-api.ps1")
+        process = self._run_ps("-File", script, "-PlanOnly", "-Port", "8500")
+
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertIn("127.0.0.1:8500", process.stdout)
+        self.assertNotIn("127.0.0.1:8000", process.stdout)
+        self.assertIn("http://127.0.0.1:9000", process.stdout)
+
+    def test_api_refuses_ports_it_must_not_use(self):
+        script = str(ROOT / "tools" / "local-demo" / "start-api.ps1")
+        for port in ("0", "80", "1023", "9000", "55432", "65536"):
+            with self.subTest(port=port):
+                process = self._run_ps("-File", script, "-PlanOnly", "-Port", port)
+                self.assertNotEqual(process.returncode, 0, process.stdout)
+                self.assertNotIn("DRY RUN", process.stdout)
+
+    def test_web_plan_url_follows_the_api_port(self):
+        with tempfile.TemporaryDirectory(prefix="pelago-web-plan-port-") as state_dir:
+            process = self._run_ps(
+                "-File", str(ROOT / "tools" / "local-demo" / "serve-web.ps1"),
+                "-PlanOnly", "-StateDirectory", state_dir, "-ApiPort", "8500",
+            )
+
+            self.assertEqual(process.returncode, 0, process.stderr)
+            self.assertIn("api=http%3A%2F%2F127.0.0.1%3A8500", process.stdout)
+            self.assertNotIn("%3A8000", process.stdout)
+
+    def _port_state(self, port):
+        common = str(ROOT / "tools" / "local-demo" / "common.ps1")
+        process = self._run_ps("-Command", f". '{common}'; Get-LocalDemoPortState {port}")
+        self.assertEqual(process.returncode, 0, process.stderr)
+        return process.stdout.strip()
+
+    def test_port_state_tells_a_used_port_from_a_free_one(self):
+        import socket
+
+        holder = socket.socket()
+        holder.bind(("127.0.0.1", 0))
+        holder.listen(1)
+        port = holder.getsockname()[1]
+        try:
+            self.assertEqual(self._port_state(port), "in-use")
+        finally:
+            holder.close()
+        self.assertEqual(self._port_state(port), "free")
+
+    def test_port_state_reports_a_port_that_windows_reserved(self):
+        netsh = shutil.which("netsh")
+        if not netsh:
+            self.skipTest("netsh is required to find a reserved port range")
+        listing = subprocess.run(
+            [netsh, "interface", "ipv4", "show", "excludedportrange", "protocol=tcp"],
+            capture_output=True, text=True, timeout=15, check=False,
+        ).stdout
+        reserved = None
+        for line in listing.splitlines():
+            parts = line.replace("*", " ").split()
+            if len(parts) == 2 and all(part.isdigit() for part in parts) and int(parts[0]) >= 1024:
+                reserved = int(parts[0])
+                break
+        if reserved is None:
+            self.skipTest("this machine has no reserved port range above 1023")
+        self.assertEqual(self._port_state(reserved), "reserved")
+
     def test_web_plan_is_loopback_only_and_does_not_stage_files(self):
         with tempfile.TemporaryDirectory(prefix="pelago-web-plan-") as state_dir:
             process = subprocess.run(

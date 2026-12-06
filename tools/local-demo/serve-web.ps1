@@ -2,12 +2,14 @@ param(
     [switch]$PlanOnly,
     [string]$Date,
     [string]$StateDirectory,
-    [string]$RepositoryRoot
+    [string]$RepositoryRoot,
+    [int]$ApiPort = 8000
 )
 
 $ErrorActionPreference = 'Stop'
 $scriptDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $scriptDirectory 'common.ps1')
+Assert-LocalDemoApiPort $ApiPort
 function Remove-WebStage([string]$Path, [string]$StateRoot) {
     $root = [IO.Path]::GetFullPath($StateRoot)
     $target = [IO.Path]::GetFullPath($Path)
@@ -82,7 +84,7 @@ if ($PSBoundParameters.ContainsKey('Date')) {
         $snapshotDate = (Test-LocalDemoDate $snapshotMatch.Groups[1].Value).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
     }
 }
-$demoUrl = 'http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000'
+$demoUrl = "http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A$ApiPort"
 if ($null -ne $snapshotDate) { $demoUrl += "&date=$snapshotDate" }
 $noSnapshotMessage = "No frozen Chonburi snapshot was found in demo-data; the page will ask for today's data."
 if ($PlanOnly) {
