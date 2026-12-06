@@ -529,6 +529,18 @@ mid-demo; an API restart after a new `init-db`. The owner deferred the page fixe
 | P13 | - | Public link: API host, database role and snapshot, CORS, scheduler, stale alert; phone width and keyboard untested; no official warning feed | public link |
 | A4-A8 | - | Thai province names only; FSI has no catch data (F-16); per-climate targets; Experiment A not reported; no chlorophyll on the frozen day | after the demo; say A5 and A8 on stage |
 
+### 5.2 Front end restructure (branch `feature/asia-fe-structure`)
+
+- [x] Move the page, its Playwright test, the spot generator and the static-host settings into `frontend/`; fix the demo
+  package, the web stager, the node checks and their tests; update README, ARCHITECTURE, AGENTS and the tool notes.
+- [ ] Owner action: if the static site is deployed from this repository, set the host's Root Directory to `frontend/`.
+- [ ] [High] screen 08 shows a green "sea normal" under the red box.
+- [ ] [High] English mode: the red box, the legal box, "how to read" and the AI button stay Thai (they come from the API).
+- [ ] [Medium] the sidebar breaks at 1366 px (aside 236 px, content 1809 px).
+- [ ] [Medium] the spot card lost its "confidence" line.
+- [ ] [Medium] screen 03 (7-day list) says normal with no red box.
+- [ ] N11 moon; N12 "latest data" chip.
+
 ## 6. Decisions and open questions
 
 ### Decided by the owner on 2026-11-26

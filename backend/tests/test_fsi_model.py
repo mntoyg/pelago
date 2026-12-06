@@ -254,7 +254,7 @@ def test_responses_are_monotonic_where_the_model_says_they_should_be():
 
 
 def test_moon_matches_the_browser_formula():
-    # reference values printed by node on 2026-11-26 from moonPhase() in src/services/marine-data.js at 02:00Z (09:00 Asia/Bangkok)
+    # reference values printed by node on 2026-11-26 from moonPhase() in frontend/src/services/marine-data.js at 02:00Z (09:00 Asia/Bangkok)
     m = moon_for_local_date(RUN, "Asia/Bangkok")
     assert m["phase"] == pytest.approx(0.5474944715058996, abs=1e-9) and m["illumination"] == pytest.approx(0.9779016140844988, abs=1e-9)
     assert m["age_days"] == pytest.approx(16.167834137331244, abs=1e-6)

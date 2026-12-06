@@ -5,7 +5,7 @@ import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const sourceRoot = path.join(repositoryRoot, 'src');
+const sourceRoot = path.join(repositoryRoot, 'frontend', 'src');
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pelago-local-date-'));
 const fail = message => {
   console.error(`FAIL ${message}`);

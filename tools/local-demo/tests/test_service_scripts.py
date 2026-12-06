@@ -19,10 +19,11 @@ class LocalServicePlanTests(unittest.TestCase):
             script_directory.mkdir(parents=True)
             shutil.copy2(ROOT / "tools" / "local-demo" / "serve-web.ps1", script_directory / "serve-web.ps1")
             shutil.copy2(ROOT / "tools" / "local-demo" / "common.ps1", script_directory / "common.ps1")
-            (project / "index.html").write_text("<!doctype html>\n", encoding="utf-8")
-            (project / "styles.css").write_text("body {}\n", encoding="utf-8")
-            (project / "src").mkdir()
-            (project / "src" / "main.js").write_text("export {};\n", encoding="utf-8")
+            web = project / "frontend"
+            (web / "src").mkdir(parents=True)
+            (web / "index.html").write_text("<!doctype html>\n", encoding="utf-8")
+            (web / "styles.css").write_text("body {}\n", encoding="utf-8")
+            (web / "src" / "main.js").write_text("export {};\n", encoding="utf-8")
             (project / "demo-data").mkdir()
             for name in snapshot_names:
                 (project / "demo-data" / name).write_text("-- fixture only\n", encoding="utf-8")
@@ -193,9 +194,11 @@ class LocalServicePlanTests(unittest.TestCase):
         state_root.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="web-clean-copy-", dir=state_root) as temp:
             project = Path(temp)
-            (project / "index.html").write_text("<!doctype html>", encoding="utf-8")
-            (project / "styles.css").write_text("body {}", encoding="utf-8")
-            source = project / "src"
+            web = project / "frontend"
+            web.mkdir()
+            (web / "index.html").write_text("<!doctype html>", encoding="utf-8")
+            (web / "styles.css").write_text("body {}", encoding="utf-8")
+            source = web / "src"
             source.mkdir()
             (source / "main.js").write_text("export {};", encoding="utf-8")
             process = subprocess.run(
@@ -227,10 +230,12 @@ class LocalServicePlanTests(unittest.TestCase):
             outside = parent / "outside"
             project.mkdir()
             outside.mkdir()
-            (project / "index.html").write_text("<!doctype html>", encoding="utf-8")
-            (project / "styles.css").write_text("body {}", encoding="utf-8")
+            web = project / "frontend"
+            web.mkdir()
+            (web / "index.html").write_text("<!doctype html>", encoding="utf-8")
+            (web / "styles.css").write_text("body {}", encoding="utf-8")
             (outside / "main.js").write_text("export {};", encoding="utf-8")
-            junction = project / "src"
+            junction = web / "src"
             create_junction = subprocess.run(
                 [
                     POWERSHELL,

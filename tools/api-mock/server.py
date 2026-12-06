@@ -10,7 +10,7 @@ Python standard library only. Examples:
     python tools/api-mock/server.py --scenario empty:no_run
     python tools/api-mock/server.py --list
 
-Then set API_BASE_URL = 'http://127.0.0.1:8010' in src/config.js (do not commit that change).
+Then set API_BASE_URL = 'http://127.0.0.1:8010' in frontend/src/config.js (do not commit that change).
 """
 import argparse
 import hashlib

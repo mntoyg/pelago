@@ -14,7 +14,7 @@ Read [`AGENTS.md`](AGENTS.md) first (rules, remotes, conventions, how to verify,
 ## Working rules
 
 1. Start by reading `AGENTS.md`, `TASK.md` and the part of `README.md` ("Project structure") you need. The source is
-   small and split into modules under `src/`; open the one file you need instead of the whole tree.
+   small and split into modules under `frontend/src/`; open the one file you need instead of the whole tree.
 2. Keep a task list for anything that edits files or runs more than one command, and update it as steps finish.
 3. Verify before you claim. Run the checks in `AGENTS.md` section 7 yourself and quote the output. A teammate's or
    another chat's report is a claim until you re-run it. A local model's output is a draft, never evidence, and
@@ -28,7 +28,7 @@ Read [`AGENTS.md`](AGENTS.md) first (rules, remotes, conventions, how to verify,
 
 ## Browser checks (built-in browser pane)
 
-- Serve with `python -m http.server <port>` (the preview tool can start it from `.claude/launch.json`). ES modules do
+- Serve `frontend/` with `python -m http.server <port>` (the preview tool can start it from `.claude/launch.json`). ES modules do
   not load from `file://`; a `file://` page in the pane is a static snapshot and proves nothing about the app.
 - Compare against a baseline by extracting the old commit with `git archive <sha>` into a scratch folder and serving
   it on another port. Compare computed values, not only screenshots.

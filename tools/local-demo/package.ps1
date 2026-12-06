@@ -56,7 +56,7 @@ foreach ($file in @($sql,$attribution)) { if (-not (Test-Path -LiteralPath $file
 $expected = Select-String -LiteralPath $attribution -Pattern '^Snapshot SHA-256: `([0-9a-f]{64})`$' | Select-Object -First 1
 if ($null -eq $expected -or (Get-FileHash -LiteralPath $sql -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expected.Matches[0].Groups[1].Value) { throw 'Frozen data attribution hash validation failed.' }
 $localScripts = @('tools/local-demo/.gitignore','tools/local-demo/common.ps1','tools/local-demo/start-db.ps1','tools/local-demo/init-db.ps1','tools/local-demo/run-day.ps1','tools/local-demo/freeze.ps1','tools/local-demo/load-frozen.ps1','tools/local-demo/start-api.ps1','tools/local-demo/stop-api.ps1','tools/local-demo/serve-web.ps1','tools/local-demo/cleanup-web.ps1','tools/local-demo/serve_web.py','tools/local-demo/package.ps1')
-$files = @('AGENTS.md','ARCHITECTURE.md','API.md','CLAUDE.md','CURSOR.md','PRD.md','README.md','TASK.md','.github/copilot-instructions.md','index.html','styles.css') + @(git -C $root ls-files 'src/**','backend/**') + $localScripts + @("demo-data/th-chonburi-coast-$Date.sql","demo-data/th-chonburi-coast-$Date.attribution.md")
+$files = @('AGENTS.md','ARCHITECTURE.md','API.md','CLAUDE.md','CURSOR.md','PRD.md','README.md','TASK.md','.github/copilot-instructions.md','frontend/index.html','frontend/styles.css') + @(git -C $root ls-files 'frontend/src/**','backend/**') + $localScripts + @("demo-data/th-chonburi-coast-$Date.sql","demo-data/th-chonburi-coast-$Date.attribution.md")
 foreach ($file in $files) { if (-not (Test-SafePackageEntry $file)) { throw "Forbidden package entry: $file" } }
 $missing = @($files | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root $file) -PathType Leaf) })
 if ($missing.Count -gt 0) { throw 'A required source or documentation file is missing.' }
@@ -69,7 +69,7 @@ $staging = Join-Path $state ("package-stage-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $staging | Out-Null
 $sourceArchive = Join-Path $state ("package-source-" + [guid]::NewGuid().ToString('N') + '.tar')
 try {
-    & git -C $root archive --format=tar "--output=$sourceArchive" HEAD -- src backend
+    & git -C $root archive --format=tar "--output=$sourceArchive" HEAD -- frontend/src backend
     if ($LASTEXITCODE -ne 0) { throw 'Could not create the tracked source archive.' }
     $tar = "$env:SystemRoot\System32\tar.exe"
     if ([string]::IsNullOrWhiteSpace($env:SystemRoot) -or -not (Test-Path -LiteralPath $tar -PathType Leaf)) { throw 'Windows System32 tar.exe is required to unpack the tracked source archive.' }

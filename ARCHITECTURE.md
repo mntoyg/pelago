@@ -434,6 +434,15 @@ Browser (static ES modules)          | local read-only connection
 
 File-by-file map: see "Project structure" in [`README.md`](README.md). Behavior checks and conventions: `AGENTS.md`.
 
+### Front end layout
+
+The page, its Playwright test, its spot generator and its static-host settings are in `frontend/`; `backend/`, `AI/` and
+`tools/` stay beside it at the root. `frontend/src/` is split into `config`, `data`, `services` (the seam where a backend
+plugs in), `map` and `ui`. The only dependency is `@playwright/test` (`frontend/package.json`). The node checks stay in
+`tools/api-mock/` and read `frontend/src/` through a temporary copy. The local demo package ships `frontend/index.html`,
+`frontend/styles.css` and `frontend/src/**`, and `serve-web.ps1` serves them with `index.html` at the web root. A static
+host that deploys this repository needs `frontend/` as its root directory.
+
 ## B2. Data flow
 
 1. `backend/config/areas/th-chonburi-coast.json` defines the area, source chain, age thresholds, scoring parameters,
@@ -482,10 +491,10 @@ merged. Read it as a historical comparison, not as the current implementation st
 | C2 ingest: daily, whole area, grid, backups, stored | live request per spot from the browser, no storage, no backup source | needs a server-side job and storage |
 | Grid: 0.05° cells | a handful of demo points | no grid, no per-cell scores |
 | C3 legal / no-go filter | **none** | the biggest safety gap; demo spots are not checked against any zone |
-| C4 FSI v1: 6 sub-scores | 5 factors, weights SST 1.5, chl 1.5, depth 1, moon 0.5, season 0.5 (`src/config.js`, marked "untuned"); **no front/gradient factor**; season is a constant 0.5; moon preference is the same for all fisheries | formula shape is close (freshness-weighted average, chlorophyll bloom cut at 10 mg/m³), but not the reference weights or per-species groups. A confidence label is shown, computed two different ways: the popup (`src/ui/popup.js`) says "medium" only when SST, chlorophyll and depth are all live, else "low"; the sidebar list (`src/ui/sidebar.js`) says "medium" when the FSI score is 75 or more, else "low". Read from the code, not run: the two can disagree for the same spot, and the second is derived from the score rather than from data coverage |
+| C4 FSI v1: 6 sub-scores | 5 factors, weights SST 1.5, chl 1.5, depth 1, moon 0.5, season 0.5 (`frontend/src/config.js`, marked "untuned"); **no front/gradient factor**; season is a constant 0.5; moon preference is the same for all fisheries | formula shape is close (freshness-weighted average, chlorophyll bloom cut at 10 mg/m³), but not the reference weights or per-species groups. A confidence label is shown, computed two different ways: the popup (`frontend/src/ui/popup.js`) says "medium" only when SST, chlorophyll and depth are all live, else "low"; the sidebar list (`frontend/src/ui/sidebar.js`) says "medium" when the FSI score is 75 or more, else "low". Read from the code, not run: the two can disagree for the same spot, and the second is derived from the score rather than from data coverage |
 | FSI v2 / v3 (learned) | none | needs verified catch logs (C10) |
 | Data sources | SST: same MUR dataset as the reference. Chlorophyll: VIIRS daily (the reference's primary is Sentinel-3 OLCI, VIIRS is the backup). Depth: NOAA ETOPO 2022 instead of GEBCO (the data screen says so). Waves/wind: Open-Meteo | Open-Meteo is **free for non-commercial use only** (D); the prototype is fine, route B is not. No official warnings (data screen: "not connected") |
-| C6 / C3 sea state | one boat class; thresholds in `src/ui/views.js` (`seaStatus`) equal the reference "small boat": yellow at wave ≥ 1.0 m or wind ≥ 20 km/h, red at ≥ 1.5 m or ≥ 30 km/h | no thunderstorm rule, no 10–18 m class, no "whole time at sea" window, no official-warning override |
+| C6 / C3 sea state | one boat class; thresholds in `frontend/src/ui/views.js` (`seaStatus`) equal the reference "small boat": yellow at wave ≥ 1.0 m or wind ≥ 20 km/h, red at ≥ 1.5 m or ≥ 30 km/h | no thunderstorm rule, no 10–18 m class, no "whole time at sea" window, no official-warning override |
 | E1 go / no-go | red → "do not go out"; yellow → at best "marginal" wording; profit shown as "cannot be estimated yet" | follows the E1 safety rules; no profit model (needs catch logs) |
 | C7 fuel | calculator: distance × rate × price × (1 + reserve), e.g. 12 × 45 × 8 = 4,320 baht, ×1.15 = 4,968 | same formula as the spec; no routing (A*) or per-boat profile |
 | C8 tides | static sample values (a labelled card on the map) | no tide data |

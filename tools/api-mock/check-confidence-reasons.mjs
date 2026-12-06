@@ -10,8 +10,8 @@ globalThis.fetch = async () => new Response(JSON.stringify(responseBody), {
   headers: { 'Content-Type': 'application/json' },
 });
 
-const { fetchAreaSpots } = await import('../../src/services/api.js?confidence-reasons-test');
-const { spotSentence } = await import('../../src/ui/area-text.js?confidence-reasons-test');
+const { fetchAreaSpots } = await import('../../frontend/src/services/api.js?confidence-reasons-test');
+const { spotSentence } = await import('../../frontend/src/ui/area-text.js?confidence-reasons-test');
 
 const spot = reasons => ({
   rank: 1,

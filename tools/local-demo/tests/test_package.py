@@ -41,13 +41,15 @@ class PackageSafetyTests(unittest.TestCase):
             self.assertTrue(archive.is_file(), process.stdout)
             with zipfile.ZipFile(archive) as package:
                 entries = set(package.namelist())
-            self.assertIn("index.html", entries)
-            self.assertIn("styles.css", entries)
+            self.assertIn("frontend/index.html", entries)
+            self.assertIn("frontend/styles.css", entries)
+            self.assertIn("frontend/src/main.js", entries)
+            self.assertNotIn("index.html", entries)
 
     def _create_package_fixture(self, project):
         required_paths = (
             "AGENTS.md", "ARCHITECTURE.md", "API.md", "CLAUDE.md", "CURSOR.md", "PRD.md", "README.md",
-            "TASK.md", ".github/copilot-instructions.md", "index.html", "styles.css",
+            "TASK.md", ".github/copilot-instructions.md", "frontend/index.html", "frontend/styles.css",
             "tools/local-demo/.gitignore", "tools/local-demo/common.ps1", "tools/local-demo/start-db.ps1",
             "tools/local-demo/init-db.ps1", "tools/local-demo/run-day.ps1", "tools/local-demo/freeze.ps1",
             "tools/local-demo/load-frozen.ps1", "tools/local-demo/start-api.ps1", "tools/local-demo/stop-api.ps1",
@@ -64,7 +66,7 @@ class PackageSafetyTests(unittest.TestCase):
             else:
                 destination.write_text("fixture\n", encoding="utf-8")
 
-        source_file = project / "src" / "main.js"
+        source_file = project / "frontend" / "src" / "main.js"
         source_file.parent.mkdir(parents=True)
         source_file.write_text("export {};\n", encoding="utf-8")
         backend_file = project / "backend" / "api" / "main.py"
@@ -80,7 +82,7 @@ class PackageSafetyTests(unittest.TestCase):
         )
 
         subprocess.run(["git", "init", "--quiet", str(project)], check=True, timeout=10)
-        subprocess.run(["git", "-C", str(project), "add", "--", "src", "backend"], check=True, timeout=10)
+        subprocess.run(["git", "-C", str(project), "add", "--", "frontend/src", "backend"], check=True, timeout=10)
         subprocess.run(
             ["git", "-C", str(project), "-c", "user.name=Pelago Test", "-c",
              "user.email=pelago-test@example.invalid", "commit", "--quiet", "-m", "Create package test fixture"],

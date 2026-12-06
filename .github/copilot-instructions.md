@@ -5,7 +5,7 @@ that differs from it.
 
 Essentials (same as `AGENTS.md`):
 
-- Static front end in `src/` (ES modules, no build step, no new dependencies without the owner's approval). Python backend in
+- Static front end in `frontend/src/` (ES modules, no build step, no new dependencies without the owner's approval). Python backend in
   `backend/` (FastAPI and PostgreSQL/PostGIS are the plan; see `ARCHITECTURE.md`).
 - All FSI values and spots shown by the prototype are demo data and the UI says so. Do not present demo data as real and do not
   change what the UI promises.

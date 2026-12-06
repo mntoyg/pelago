@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 
 globalThis.matchMedia = () => ({ matches: false });
 globalThis.location = { search: '' };
-const { spotSentence } = await import('../../src/ui/area-text.js');
+const { spotSentence } = await import('../../frontend/src/ui/area-text.js');
 
 const spot = (chl, chlAge, reasons) => ({
   signal: { sst: 29.3, chl, depth: 31, moon: { ill: 0.38 } },

@@ -61,7 +61,8 @@ $defaultState = Join-Path $scriptDirectory '.local'
 if ([string]::IsNullOrWhiteSpace($StateDirectory)) { $StateDirectory = $defaultState }
 $pythonCommand = Get-Command python -ErrorAction SilentlyContinue
 if ($null -eq $pythonCommand) { throw 'Python is required to run the threaded local web server.' }
-$paths = @(Get-StaticWebPaths $root)
+$frontendRoot = Join-Path $root 'frontend'
+$paths = @(Get-StaticWebPaths $frontendRoot)
 $snapshotDate = $null
 if ($PSBoundParameters.ContainsKey('Date')) {
     $snapshotDate = (Test-LocalDemoDate $Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
@@ -96,7 +97,7 @@ $webRoot = Join-Path $StateDirectory ("web-root-" + [guid]::NewGuid().ToString('
 New-Item -ItemType Directory -Path $webRoot -Force | Out-Null
 try {
     foreach ($relative in $paths) {
-        $source = Join-Path $root $relative
+        $source = Join-Path $frontendRoot $relative
         if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw 'A tracked static asset is missing.' }
         if ((Get-Item -LiteralPath $source).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Static assets must not be symlinks or reparse points.' }
         $destination = Join-Path $webRoot $relative

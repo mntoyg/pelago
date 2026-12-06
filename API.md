@@ -60,4 +60,4 @@ Regions (EEZ polygons, fetched at build time). Licences and attribution are in `
 
 ## 4. Front-end functions
 
-The page calls its own functions through inline handlers listed in `src/main.js` (`AGENTS.md` section 5); they are not a public interface.
+The page calls its own functions through inline handlers listed in `frontend/src/main.js` (`AGENTS.md` section 5); they are not a public interface.

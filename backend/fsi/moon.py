@@ -1,4 +1,4 @@
-"""Moon phase from the date: the same maths as moonPhase() in src/services/marine-data.js (so the server and the
+"""Moon phase from the date: the same maths as moonPhase() in frontend/src/services/marine-data.js (so the server and the
 browser agree), evaluated at one fixed instant per local date so that a re-run gives the same number."""
 from __future__ import annotations
 

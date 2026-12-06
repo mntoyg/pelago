@@ -1,0 +1,13 @@
+# Files that must not be uploaded by a CLI deploy of the static front end (Root Directory: frontend/)
+.env
+.env.*
+tools/
+tests/
+node_modules/
+package.json
+package-lock.json
+playwright.config.js
+test-results/
+playwright-report/
+.cursor/
+.cursorrules

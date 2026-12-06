@@ -31,3 +31,6 @@ __pycache__/
 .codex/skills
 # Local-only reference and acceptance files
 /.local/
+# Playwright output of the front end
+frontend/test-results/
+frontend/playwright-report/

@@ -32,13 +32,13 @@ admin dashboard; official-warning feed; other countries or areas; any claim that
 
 | ID | Requirement | Status (2026-12-03) | Where |
 | --- | --- | --- | --- |
-| R1 | The prototype shows the globe, FSI spots and the small tools, with demo data labelled | built (prototype) | `src/`, TASK-002 |
+| R1 | The prototype shows the globe, FSI spots and the small tools, with demo data labelled | built (prototype) | `frontend/src/`, TASK-002 |
 | R2 | Daily ingest of sea-surface temperature, chlorophyll, depth, waves and wind onto a 0.05 degree grid for the area | built, reviewed | TASK-008 |
 | R3 | FSI v1 on the server with sub-scores, confidence and a per-cell explanation | built, reviewed | TASK-009 |
 | R4 | Safety filter: land mask, EEZ with a 5 km buffer, sea state, "unknown means do not recommend"; other legal layers not loaded, so the area is labelled trial | built, reviewed, merged | TASK-010 |
 | R5 | Pick 3 to 5 spots at least 10 km apart (D8) | built, reviewed, merged | TASK-010 |
 | R6 | A read-only HTTP API serving the spots, areas, freshness and health | built for local use; not deployed | `backend/api/`, `API.md`, `backend/API_CONTRACT.md` |
-| R7 | The front end reads the API; only a network error or a 5xx falls back to the labelled demo path, never after a 200 (D9) | built and checked; local API only | `src/services/api.js`, `src/services/area-spots.js`, D9 checks |
+| R7 | The front end reads the API; only a network error or a 5xx falls back to the labelled demo path, never after a 200 (D9) | built and checked; local API only | `frontend/src/services/api.js`, `frontend/src/services/area-spots.js`, D9 checks |
 | R8 | A back-test of coverage and sanity checks, stating that it is not evidence of accuracy | built, partial | TASK-009, REVIEW-004, REVIEW-006 |
 | R9 | A daily scheduled run and a deployment (database host, API host) | local daily runner built; scheduler and deployment not configured | `backend/jobs/run_daily.py`, TASK 4.11 |
 | R10 | A red-team review pass and a demo script | demo script exists; independent red-team and final rehearsal remain open | `TASK.md` section 8, SPEC CL-7 |

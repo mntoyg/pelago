@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 
 globalThis.location = { search: '?api=http://127.0.0.1:8000' };
-const { askLanding } = await import('../../src/services/landing-api.js');
+const { askLanding } = await import('../../frontend/src/services/landing-api.js');
 
 const species = { name_th: 'ปลาทดสอบ', tonnes_estimate: 12.5, tonnes_min: 3, tonnes_max: 20, price_baht_per_kg: 40, price_year: 2023 };
 const good = { province: 'จังหวัดก', month: 3, method: 'ridge', basis: 'typical month', species: [species],

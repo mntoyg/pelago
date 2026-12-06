@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
+const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'frontend', 'src');
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pelago-data-date-'));
 const fail = message => { console.error('FAIL ' + message); fs.rmSync(tempRoot, { recursive: true, force: true }); process.exit(1); };
 const pass = message => console.log('ok   ' + message);

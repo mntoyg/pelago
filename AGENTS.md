@@ -56,33 +56,35 @@ English.** Reports to the owner are written in Thai (keep code and identifiers i
 See the "Project structure" section of [`README.md`](README.md) for the full file map. In short:
 
 ```
-index.html        page skeleton; element ids are used by the JS
-styles.css        all styles
-src/main.js       entry point; exposes inline-handler functions on window
-src/config.js     external endpoints, backend API base URL (empty = demo only), tile layers, FSI weights/targets, decision labels
-src/data/         static DEMO data (countries, provinces, spots, coastlines)
-src/services/     data access  <- the seam where a backend or AI service plugs in
-src/map/          canvas globe (projection, tiles, camera, input, render loop)
-src/ui/           DOM rendering (sidebar, popup, workspace screens)
+frontend/index.html        page skeleton; element ids are used by the JS
+frontend/styles.css        all styles
+frontend/src/main.js       entry point; exposes inline-handler functions on window
+frontend/src/config.js     external endpoints, backend API base URL (empty = demo only), tile layers, FSI weights/targets, decision labels
+frontend/src/data/         static DEMO data (countries, provinces, spots, coastlines)
+frontend/src/services/     data access  <- the seam where a backend or AI service plugs in
+frontend/src/map/          flat 2D map (projection, tiles, camera, input, render loop)
+frontend/src/ui/           DOM rendering (sidebar, popup, workspace screens, i18n)
+frontend/tests/            Playwright test (frontend/package.json holds the only dependency)
+frontend/tools/            build_asia_spots.py, the generator for frontend/src/data/spots.js
 ```
 
 Backend/AI plug-in points (replace the body, keep the contract):
 
-- `src/data/spots.js` — the spot list and demo FSI.
-- `src/services/marine-data.js` — `fetchSpotSignal(spot)` resolves `{ sst, sstT, chl, chlT, depth, moon }` and sets
+- `frontend/src/data/spots.js` — the spot list and demo FSI.
+- `frontend/src/services/marine-data.js` — `fetchSpotSignal(spot)` resolves `{ sst, sstT, chl, chlT, depth, moon }` and sets
   `spot.fsi` / `spot.signal`. FSI v1 is computed in the browser by `computeFsi`.
-- `src/services/api.js` + `area-spots.js` — the backend API client and the Chonburi area's state (decision D9: the demo
+- `frontend/src/services/api.js` + `area-spots.js` — the backend API client and the Chonburi area's state (decision D9: the demo
   is used only after a network error or 5xx, never after a 200). `tools/api-mock/` is a stand-in with ILLUSTRATIVE data.
-- `src/services/weather.js` — `loadWeekForecast()` (7-day wave/wind from Open-Meteo).
-- `src/services/device.js` — `localStorage` lists, GPS, speech. Price reports (`pr`) and pins (`pins`) live in the
+- `frontend/src/services/weather.js` — `loadWeekForecast()` (7-day wave/wind from Open-Meteo).
+- `frontend/src/services/device.js` — `localStorage` lists, GPS, speech. Price reports (`pr`) and pins (`pins`) live in the
   browser only; the catch-journal screen shows static sample rows and saves nothing.
 
 ## 5. Conventions that are easy to break
 
-- **Inline handlers.** HTML built in `src/ui/*` and `index.html` uses `onclick`/`onchange`/`oninput` attributes. Every
-  function they call must be listed in the `Object.assign(window, {...})` block of `src/main.js`, under the name the
+- **Inline handlers.** HTML built in `frontend/src/ui/*` and `index.html` uses `onclick`/`onchange`/`oninput` attributes. Every
+  function they call must be listed in the `Object.assign(window, {...})` block of `frontend/src/main.js`, under the name the
   markup uses. A missing entry fails silently until someone clicks the control.
-- **ES modules need `http://`**, not `file://`. Serve with `python -m http.server 8000`.
+- **ES modules need `http://`**, not `file://`. Serve `frontend/` with `python -m http.server 8000`.
 - **Stable ids.** The JS looks elements up by id (`#side`, `#pop`, `#view`, …). Do not rename them casually.
 - **No build step, no dependencies.** Vercel serves the folder as-is (`vercel.json`). Do not add a bundler or npm
   packages without the owner's approval.
@@ -94,7 +96,7 @@ Backend/AI plug-in points (replace the body, keep the contract):
 1. Do not present demo data as real. Keep the Thai "ตัวอย่าง" / "ไม่ใช่ข้อมูลจริง" labels until real data replaces it.
 2. Do not claim a feature works because the code exists. The fish-ID screen is a mock-up and says so ("ผลตัวอย่าง ·
    ยังไม่ได้วิเคราะห์ด้วย AI จริง", no real upload yet); the SOS button only shows and copies coordinates and messages
-   nobody (`src/ui/workspace.js`, `doSos`). Do not change what the UI promises without the owner's decision.
+   nobody (`frontend/src/ui/workspace.js`, `doSos`). Do not change what the UI promises without the owner's decision.
 3. Fishing and sea-safety guidance can affect people's safety. Anything that decides "go / don't go" must show its
    inputs and limits, and must not be tuned to look more confident than the data supports.
 4. Secrets: no API keys, tokens or credentials in this repo, in logs, or in prompts. A future backend keeps its keys
@@ -112,7 +114,7 @@ Backend/AI plug-in points (replace the body, keep the contract):
 "It looks fine" is not evidence. For any change:
 
 1. Syntax: `node --check` on each changed `.js` file.
-2. Serve the folder (`python -m http.server <port>`) and load it in a browser; the console must show no errors and
+2. Serve `frontend/` (`python -m http.server <port>`) and load it in a browser; the console must show no errors and
    every local asset must return 200.
 3. For a behavior-preserving change (refactor), compare against the baseline:
    extract the old commit with `git archive <sha> | tar -x -C <empty dir>`, serve both versions, and compare the same

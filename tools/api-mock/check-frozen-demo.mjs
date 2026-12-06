@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
+const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'frontend', 'src');
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pelago-frozen-'));
 const finish = code => { fs.rmSync(tempRoot, { recursive: true, force: true }); process.exit(code); };
 const fail = message => { console.error('FAIL ' + message); finish(1); };

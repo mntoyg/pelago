@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-const srcDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
+const srcDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'frontend', 'src');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pelago-d9-'));
 fs.cpSync(srcDir, path.join(tmp, 'src'), { recursive: true });
 const cfgPath = path.join(tmp, 'src', 'config.js');

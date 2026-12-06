@@ -138,9 +138,9 @@ that produced it.
 ```
 
 Where the numbers come from: bbox from the Chonburi proposal in `TASK.md` 4.1 (and it contains the prototype's three
-Chonburi demo spots, read from `src/data/spots.js`); time zone, weights `0.20/0.20/0.25/0.15/0.10/0.10` and boat-class
+Chonburi demo spots, read from `frontend/src/data/spots.js`); time zone, weights `0.20/0.20/0.25/0.15/0.10/0.10` and boat-class
 thresholds from ARCHITECTURE.md A2/A5 (the weights there are labelled illustrative); freshness `exp(-max(0, age - grace)/decay)`
-and the SST/chlorophyll targets from the prototype (`src/config.js`, `src/services/marine-data.js`, marked untuned);
+and the SST/chlorophyll targets from the prototype (`frontend/src/config.js`, `frontend/src/services/marine-data.js`, marked untuned);
 max-age and fresh-day values, `schedule`, and the `medium` class `max_range_km: null` are **mine, UNVERIFIED**.
 The bbox yields 10 x 20 = **200 cells** at 0.05 degree (cell centres 100.725..101.175 E, 12.225..13.175 N). That count
 is arithmetic, not run.

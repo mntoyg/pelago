@@ -54,30 +54,51 @@ belongs to the fisher.
 
 ## Run it
 
-There is no build step and no dependencies. Serve the folder with any static server (ES modules need `http://`,
-not `file://`):
+The page has no build step. Serve `frontend/` with any static server (ES modules need `http://`, not `file://`):
 
 ```
+cd frontend
 python -m http.server 8000
 ```
 
-Then open <http://localhost:8000>. Vercel deploys the folder as-is (`vercel.json`).
+Then open <http://localhost:8000>. If the static site is deployed from this repository, the host's root directory must
+be `frontend/`, where `vercel.json` and `.vercelignore` now live.
 
 ## Repository layout
 
 | Path | Holds |
 | --- | --- |
-| root | the project documents, the static page (`index.html`, `styles.css`) and deploy settings |
-| `src/` | front end (ES modules, no build) |
+| root | the project documents and `render.yaml` |
+| `frontend/` | the static page (ES modules, no build), its Playwright test, its generator and its host settings |
 | `backend/` | ingest, masks, FSI, pick, API and daily job; notes in `backend/README.md` |
 | `tools/` | API mock and the Windows local demo kit |
+
+## Front end (`frontend/`)
+
+Everything that belongs only to the page lives in `frontend/`, so the repository root matches the other top-level
+folders (`backend/`, `AI/`, `tools/`).
+
+| Path | Holds |
+| --- | --- |
+| `index.html`, `styles.css`, `frontend/src/` | the page: ES modules, no build step |
+| `package.json`, `package-lock.json`, `playwright.config.js`, `tests/` | the Playwright test; `@playwright/test` is the only dev dependency |
+| `tools/build_asia_spots.py` | the generator for `frontend/src/data/spots.js` |
+| `vercel.json`, `.vercelignore` | static host settings (for a Root Directory of `frontend/`) |
+| `.cursorrules`, `.cursor/` | Cursor rules for the UI |
+
+- Install the test dependency: `cd frontend`, then `npm install`. Playwright also needs a browser
+  (`npx playwright install chromium`).
+- Run the test: `npm run test:i18n` in `frontend/`. It starts `python -m http.server 8771` and checks every screen in
+  English mode for Thai letters.
+- Run the node checks from the repository root: `node tools/api-mock/check-d9.mjs` and the others in the table below.
+- Regenerate the spot list: `python frontend/tools/build_asia_spots.py` rewrites `frontend/src/data/spots.js`.
 
 ## Project structure
 
 ```
-index.html            Page skeleton (header, sidebar, map overlays, #view container). IDs are used by the JS.
-styles.css            All styles, in sections (tokens, header, sidebar, map overlays, workspace views, phone layout).
-src/
+frontend/index.html   Page skeleton (header, sidebar, map overlays, #view container). IDs are used by the JS.
+frontend/styles.css   All styles, in sections (tokens, header, sidebar, map overlays, workspace views, phone layout).
+frontend/src/
   main.js             Entry point: exposes the functions used by inline onclick/oninput, then starts the app.
   config.js           External endpoints (NASA GIBS, Esri, NOAA ERDDAP, Open-Meteo), the backend API base URL (empty by
                       default), tile layers, FSI weights, and the Thai labels tied to open decisions.
@@ -85,7 +106,7 @@ src/
   navigation.js       go() / drill-down: selection -> camera target -> re-render.
   utils.js            Small helpers ($, number formatting, DEG).
   data/
-    geography.js      Coastline polygons, Thailand outline, labels, star field (static, pure data).
+    geography.js      Static map geometry: [lon, lat] polygons and labels (pure data).
     spots.js          DEMO countries -> provinces -> spots with FSI, plus the flat ALL_SPOTS list.
   services/           Data access. Replace these to plug in a backend or AI service.
     marine-data.js    Per-spot NOAA data + moon phase -> FSI v1 (fetchSpotSignal, computeFsi).
@@ -94,22 +115,27 @@ src/
     weather.js        7-day wave/wind forecast from Open-Meteo.
     source-status.js  Connection status of each live source (shown on the data screen).
     device.js         localStorage lists, GPS, speech.
-  map/                The canvas globe.
+  map/                The flat 2D map (Web Mercator).
     canvas.js         Canvas, 2D context, viewport size.
-    projection.js     Orthographic projection and horizon-clipped polygons.
-    tiles.js          Tile cache and raster layer drawing.
+    projection.js     Flat Web Mercator projection.
+    tiles.js          Tile cache; NASA GIBS and Esri layers drawn as flat Web Mercator rectangles.
     camera.js         Camera target per drill level, zoom.
-    globe.js          The render loop (camera easing, layers, markers).
+    globe.js          The render loop (camera easing, tiles, spot dots).
     input.js          Pointer drag, wheel zoom, hover and click on markers.
   ui/                 DOM rendering.
     sidebar.js        Sidebar, headline, breadcrumb, layer toggles (renderSelection).
     popup.js          Floating info card and live-data prefetch.
+    i18n.js           Language switch (English and Thai).
+    i18n-en.js        English copy; it must contain no Thai letters (frontend/tests/en-no-thai.spec.js).
+    i18n-th.js        Thai copy, with the same keys as i18n-en.js.
     landing-ai.js     "AI: landed seafood" panel (only with a backend API); client in services/landing-api.js, check: node tools/api-mock/check-landing.mjs.
     area-text.js      Thai wording for the backend-driven area: no-spots reasons, the single confidence value, data age.
     overview.js       Date chip and time-of-day strip.
     layout.js         Workspace shell, page header, static tile map.
     views.js          The workspace screens (route, sea, fuel, log, fish, data, go, price, bloom, pins, sos).
     workspace.js      show() screen switching, nav bars, and the actions behind view buttons.
+frontend/tests/       Playwright test: English mode shows no Thai letters on any screen.
+frontend/tools/       build_asia_spots.py writes frontend/src/data/spots.js.
 tools/api-mock/       Stand-in for the backend API (Python stdlib, ILLUSTRATIVE data only, loopback only). Not deployed.
 
 For a frozen local API snapshot, add `?date=YYYY-MM-DD` alongside an explicit loopback `api=` URL. The date is used only for `localhost`, `127.0.0.1` or `[::1]`; other API configurations keep their existing request behavior. Check it with `node tools/api-mock/check-local-date.mjs`.
@@ -119,9 +145,9 @@ backend/landing/      Reader, features and model used by both training and servi
 
 ### Backend API (optional)
 
-Set `API_BASE_URL` in `src/config.js` to the service origin (https; plain http only for localhost). With it empty,
+Set `API_BASE_URL` in `frontend/src/config.js` to the service origin (https; plain http only for localhost). With it empty,
 the page behaves exactly as the browser-only demo. With it set, the Chonburi province (`th-chonburi-coast`, boat class
-`small`) shows the API's spots instead of the demo spots (`src/services/api.js`, `src/services/area-spots.js`):
+`small`) shows the API's spots instead of the demo spots (`frontend/src/services/api.js`, `frontend/src/services/area-spots.js`):
 
 - A `200` is never a reason to use the demo. `status` other than `ok` shows the Thai reason and no spots; a body that
   does not match the contract shows "cannot read" and no spots.
@@ -130,8 +156,8 @@ the page behaves exactly as the browser-only demo. With it set, the Chonburi pro
   "cannot read" and no spots.
 - One confidence value (the API's) in the popup and the sidebar; the fallback shows "demo". Without an API URL the two
   old in-browser rules are unchanged.
-- Spots with `legal_status: incomplete` carry `LEGAL_INCOMPLETE_LABEL` (open question 3, one line in `src/config.js`).
-- For a deployed frozen-day demo, set two lines in `src/config.js`: `API_BASE_URL_DEFAULT` (the https origin) and
+- Spots with `legal_status: incomplete` carry `LEGAL_INCOMPLETE_LABEL` (open question 3, one line in `frontend/src/config.js`).
+- For a deployed frozen-day demo, set two lines in `frontend/src/config.js`: `API_BASE_URL_DEFAULT` (the https origin) and
   `API_FROZEN_DATE_DEFAULT` (the day, `YYYY-MM-DD`). The page then asks the API for that day, the header shows the date
   of the data, and the area screen says it is a frozen run, not today's forecast. An invalid date shows an error (never
   today's data, never the demo); an answer for another day is refused. Both lines are empty in the repository, and the
@@ -142,7 +168,7 @@ the page behaves exactly as the browser-only demo. With it set, the Chonburi pro
   (any port). Only `http` on a loopback host is accepted from the address bar, so a link cannot send the page to
   someone else's server; with no `api` parameter nothing changes. A launcher script can build this URL.
 - The Thai wording added for the local UI (banners, "how to read this", the one-sentence reason) is all in
-  `src/ui/strings-th.js`; it has NOT yet been read by a native speaker who knows fishing.
+  `frontend/src/ui/strings-th.js`; it has NOT yet been read by a native speaker who knows fishing.
 - Try it locally: `python tools/api-mock/server.py --scenario ok`, then set `API_BASE_URL = 'http://127.0.0.1:8010'`
   (do not commit that edit). The mock's data is ILLUSTRATIVE; never present it as real.
 - Check decision D9 without a browser: `node tools/api-mock/check-d9.mjs` (stubbed `fetch`, one line per case, exits 1 on
@@ -150,11 +176,11 @@ the page behaves exactly as the browser-only demo. With it set, the Chonburi pro
 
 ### Conventions
 
-- The HTML built in `src/ui/*` uses inline `onclick`/`onchange`/`oninput` attributes. Every function they call must be
-  listed in the `Object.assign(window, {...})` block in `src/main.js`.
+- The HTML built in `frontend/src/ui/*` uses inline `onclick`/`onchange`/`oninput` attributes. Every function they call must be
+  listed in the `Object.assign(window, {...})` block in `frontend/src/main.js`.
 - Data is demo-only and labelled as such in the UI. Keep the `DEMO DATA` / `UNVERIFIED` comments when editing.
-- Where to plug in a backend: `src/data/spots.js` (spot list and FSI), `src/services/marine-data.js`
-  (`fetchSpotSignal`) and `src/services/weather.js` (`loadWeekForecast`).
+- Where to plug in a backend: `frontend/src/data/spots.js` (spot list and FSI), `frontend/src/services/marine-data.js`
+  (`fetchSpotSignal`) and `frontend/src/services/weather.js` (`loadWeekForecast`).
 - This is a public repository: no API keys, tokens, `.env` files or personal data, ever. A future backend keeps its keys
   in environment variables on the server.
 
@@ -204,7 +230,7 @@ After loading, `serve-web.ps1` selects the only frozen Chonburi snapshot automat
 
 The API uses the read-only database role. Runtime credentials live only in ignored `tools/local-demo/.local/`; never copy them into logs, archives or chat. A failed health check should be treated as no recommendation, not replaced with demo spots.
 
-The web launcher works from both a Git checkout and an unzipped package. It stages only `index.html`, `styles.css` and files under `src/`; the archive path does not require Git metadata.
+The web launcher works from both a Git checkout and an unzipped package. It stages only `frontend/index.html`, `frontend/styles.css` and files under `frontend/src/`, and serves them with `index.html` at the web root; the archive path does not require Git metadata.
 
 Some PostGIS images preinstall extensions in `public`, while the Pelago schema expects `extensions.geometry`. If initialization reports that mismatch, stop and review the initializer's `-RecreatePostgisExtension` mode; it can only reset empty extension tables with `RESTRICT`, and requires explicit approval for that disposable database.
 
@@ -241,11 +267,11 @@ python tools/api-mock/server.py --list
 python tools/api-mock/server.py --scenario ok --port 8010
 ```
 
-To use it in a browser, set `API_BASE_URL = 'http://127.0.0.1:8010'` in `src/config.js` (do not commit that edit) and
-serve the site with `python -m http.server 8000`. Scenarios cover 200 ok, 200 empty for each `status`, 304, 4xx, 500/503,
+To use it in a browser, set `API_BASE_URL = 'http://127.0.0.1:8010'` in `frontend/src/config.js` (do not commit that edit) and
+serve `frontend/` with `python -m http.server 8000`. Scenarios cover 200 ok, 200 empty for each `status`, 304, 4xx, 500/503,
 malformed bodies, a dropped connection and a slow answer. `GET /__requests` lists the last requests the mock saw.
 
-The checks run with `node tools/api-mock/<name>.mjs`, without a network or `package.json` (Node 22 or newer):
+From the repository root, run a check with `node tools/api-mock/<name>.mjs`. It needs no network and no `npm install` (Node 22 or newer):
 
 | Script | What it checks |
 | --- | --- |
@@ -255,7 +281,8 @@ The checks run with `node tools/api-mock/<name>.mjs`, without a network or `pack
 | `check-frozen-demo.mjs` | the public frozen-day demo rules and the single long first wait |
 | `check-reason-sentence.mjs` | the spot sentence says when chlorophyll is missing |
 | `check-confidence-reasons.mjs` | an unknown confidence reason is ignored |
-| `check-zero-size.mjs` | a hidden or 0 x 0 map does not break the render loop |
+| `check-landing.mjs` | the landing estimate client turns each server answer into the right on-screen state |
+| `check-zero-size.mjs` | a hidden or 0 x 0 map does not break the render loop, and a sized map draws only finite numbers |
 
 ## Data sources and attribution
 
@@ -264,7 +291,7 @@ deploys it.
 
 | Use | Source | Note |
 | --- | --- | --- |
-| Globe imagery | NASA GIBS (Blue Marble; chlorophyll, sea-surface-temperature and true-colour layers) | some layer ids are marked UNVERIFIED in `src/config.js` |
+| Globe imagery | NASA GIBS (Blue Marble; chlorophyll, sea-surface-temperature and true-colour layers) | some layer ids are marked UNVERIFIED in `frontend/src/config.js` |
 | Close-up imagery | Esri World Imagery (Esri, Maxar, Earthstar Geographics) | reference imagery, not live |
 | Sea-surface temperature, chlorophyll, depth | NOAA CoastWatch ERDDAP (MUR SST, VIIRS chlorophyll, ETOPO 2022) | |
 | Waves, wind | Open-Meteo Marine and Forecast | **free for non-commercial use only**; a commercial service needs another source |

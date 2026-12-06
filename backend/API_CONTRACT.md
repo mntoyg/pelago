@@ -472,7 +472,7 @@ are never exposed.
 ## 8. How the payload maps onto what the front end uses today
 
 The prototype consumes `spot.fsi` (number) and `spot.signal = { sst, sstT, chl, chlT, depth, moon }` set by
-`fetchSpotSignal` in `src/services/marine-data.js`, read by `src/ui/popup.js` and `src/ui/sidebar.js`. The seam is
+`fetchSpotSignal` in `frontend/src/services/marine-data.js`, read by `frontend/src/ui/popup.js` and `frontend/src/ui/sidebar.js`. The seam is
 that one function: replace its body with an API call and an adapter.
 
 | Front end | Source in the API response | Notes |
@@ -492,7 +492,7 @@ that one function: replace its body with an API call and an adapter.
 | `weekForecast` (Open-Meteo, 7 days) | unchanged this week | the `outlook` endpoint is reserved |
 | country / province / spot tree | the API area is the Chonburi province node; other provinces and countries stay demo and labelled | the UI keeps its "demo" labels everywhere the API has no area |
 
-Adapter sketch (illustrative, not committed in `src/`):
+Adapter sketch (illustrative, not committed in `frontend/src/`):
 
 ```js
 async function fetchSpotSignal(spot) {            // replaces the three NOAA requests
@@ -606,7 +606,7 @@ These notes describe the initial contract review, not the current status of ever
 | ID | Severity | Finding | Evidence | Actor / precondition |
 | --- | --- | --- | --- | --- |
 | R1 | **Medium** | Plan item 6 makes the front end fall back to the in-browser path when the API fails. That path has no land, EEZ or sea-state filter (B4), so during an outage the UI would show unfiltered "spots" while the API's whole purpose is that filter. | REPORTED from `TASK.md` 4.1 item 6 and B4; code read, not run | needs an API outage or misconfigured URL; any visitor sees it. Mitigation in section 8 (fallback only on network/5xx, labelled "demo, not filtered") |
-| R2 | Medium | The prototype scores a cell with no SST (it sets the SST score to 0 and zero weight, the other factors still produce a number: `computeFsi` in `src/services/marine-data.js:31-56`). The spec says no score. Moving to the server changes visible behaviour: some demo spots will lose their FSI. | code read, not run (READ 2026-11-26) | normal use when ERDDAP returns no SST |
+| R2 | Medium | The prototype scores a cell with no SST (it sets the SST score to 0 and zero weight, the other factors still produce a number: `computeFsi` in `frontend/src/services/marine-data.js:31-56`). The spec says no score. Moving to the server changes visible behaviour: some demo spots will lose their FSI. | code read, not run (READ 2026-11-26) | normal use when ERDDAP returns no SST |
 | R3 | Low | The spacing rule "at least 5 km apart" (G p.9) does nothing on a 0.05 degree grid: neighbouring cell centres are 5.56 km apart in latitude and 5.43 km in longitude at 12.5 degrees north (0.05 x 111.32 x cos 12.5 degrees), so the top 5 may be five adjacent cells. | MEASURED 2026-11-26 by arithmetic, not from data | design; use `min_spacing_km` of 10-15 or a minimum cell gap (owner choice, config) |
 | R4 | Low (caught) | Computing the cell id with floating point is wrong on cell edges: `(12.3 + 90) / 0.05 = 2045.9999999999998`; 170 of 3000 latitudes (0.00 to 29.99 step 0.01) landed in the wrong row. The scheme in the schema uses integer 1e-4 degree arithmetic and has test vectors. | MEASURED 2026-11-26, Python 3.12, script run locally | any implementer using `floor((lat + 90) / 0.05)` |
 | R5 | Medium, UNVERIFIED | Open-Meteo marine data may have no value (or a coarser grid) for near-shore cells, in which case many Chonburi cells would be `forecast_missing`, and the demo could often return `no_eligible_cells`. Not checked: no network calls this session. | UNVERIFIED; settle by one dry run of the fetcher on the bbox before Monday | depends on the upstream grid |
