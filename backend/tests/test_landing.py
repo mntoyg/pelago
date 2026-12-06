@@ -186,6 +186,28 @@ def test_the_test_year_never_reaches_fitting(tmp_path):
     assert shifted["test"]["mae"]["ridge"] != plain["test"]["mae"]["ridge"]
 
 
+def test_a_series_long_enough_only_with_the_test_year_is_not_evaluated(tmp_path):
+    base = synthetic(tmp_path)
+    late = [data.LandingRow(year, month, PROVINCES[0], "ปลามาใหม่", "g", 5.0, 100.0)
+            for year, months in ((2021, 11), (2022, 12), (2023, 12)) for month in range(1, months + 1)]
+
+    plain, doc = model.train(base), model.train(base + late)
+
+    assert "ปลามาใหม่" in doc["species"]                     # 35 months in all, so it is served after the test
+    assert doc["test"]["series"] == plain["test"]["series"]  # 23 months before the test year, so it is not judged
+
+
+def test_the_month_mean_baseline_does_not_see_the_test_year():
+    rows = [data.LandingRow(year, month, PROVINCES[0], species, "g", float((10 + 7 * s + month) * factor), 1.0)
+            for year, factor in ((2019, 1), (2020, 1), (2021, 1), (2022, 1), (2023, 3))
+            for month in range(1, 13) for s, species in enumerate(SPECIES)]
+    typical = sum(10 + 7 * s + month for month in range(1, 13) for s in range(len(SPECIES))) / (12 * len(SPECIES))
+
+    mae = model.train(rows)["test"]["mae"]
+
+    assert mae["month_mean"] == pytest.approx(2 * typical)   # the past is 1x and the test year 3x
+
+
 def test_training_reports_both_baselines_and_the_served_method(tmp_path):
     doc = model.train(synthetic(tmp_path))
     test = doc["test"]
@@ -282,6 +304,70 @@ def test_load_model_absent_is_none_and_anything_wrong_is_refused(tmp_path, monke
     monkeypatch.setattr(model, "MAX_MODEL_BYTES", 10)
     with pytest.raises(model.ModelError, match="large"):
         model.load_model(path)
+
+
+def with_first_series(doc, **changes):
+    return {**doc, "series": [{**doc["series"][0], **changes}, *doc["series"][1:]]}
+
+
+def with_test(doc, section, name, value):
+    return {**doc, "test": {**doc["test"], section: {**doc["test"][section], name: value}}}
+
+
+def first_month(doc, field, value):
+    return with_first_series(doc, **{field: [value, *doc["series"][0][field][1:]]})
+
+
+IMPOSSIBLE = {
+    "price": (lambda d: with_first_series(d, price=-0.1), "negative price or negative tonnes"),
+    "month_mean": (lambda d: first_month(d, "month_mean", -1.0), "negative price or negative tonnes"),
+    "month_min": (lambda d: first_month(d, "month_min", -1.0), "negative price or negative tonnes"),
+    "month_max": (lambda d: first_month(d, "month_max", -1.0), "negative price or negative tonnes"),
+    "last_year": (lambda d: first_month(d, "last_year", -1.0), "negative price or negative tonnes"),
+    "min above max": (lambda d: first_month(d, "month_min", d["series"][0]["month_max"][0] + 1), "minimum above"),
+    "reversed years": (lambda d: {**d, "years": [2023, 2019]}, "years are reversed"),
+    "ridge error": (lambda d: with_test(d, "mae", "ridge", -0.1), "negative test error"),
+    "last-year error": (lambda d: with_test(d, "mae", "same_month_last_year", -0.1), "negative test error"),
+    "mean error": (lambda d: with_test(d, "mae", "month_mean", -0.1), "negative test error"),
+    "share below": (lambda d: with_test(d, "top5_overlap", d["chosen"], -0.1), "share outside"),
+    "share above": (lambda d: with_test(d, "top5_overlap", d["chosen"], 1.1), "share outside"),
+    "huge weight": (lambda d: {**d, "weights": [1.1e6, *d["weights"][1:]]}, "implausible size"),
+    "huge negative weight": (lambda d: {**d, "weights": [*d["weights"][:-1], -1.1e6]}, "implausible size"),
+}
+
+
+@pytest.mark.parametrize("case", IMPOSSIBLE)
+def test_a_model_holding_a_value_training_cannot_produce_is_refused(tmp_path, case):
+    change, reason = IMPOSSIBLE[case]
+
+    with pytest.raises(model.ModelError, match=reason):
+        model.LandingModel(change(model.train(synthetic(tmp_path))))
+
+
+@pytest.mark.parametrize("share", [0.0, 1.0])
+def test_a_model_with_values_on_the_limits_loads(tmp_path, share):
+    doc = model.train(synthetic(tmp_path))
+    edge = with_first_series(doc, price=0.0, month_mean=[0.0] * 12, month_min=[0.0] * 12, month_max=[0.0] * 12,
+                             last_year=[0.0] * 12)
+    edge = with_test(edge, "top5_overlap", doc["chosen"], share)
+    for name in model.METHODS:
+        edge = with_test(edge, "mae", name, 0.0)
+
+    model.LandingModel({**edge, "years": [2023, 2023], "weights": [1e6, -1e6, *doc["weights"][2:]]})
+
+
+@pytest.mark.parametrize("gone,named", [({2021}, "2021"), ({2020, 2022}, "2020, 2022")])
+def test_a_missing_year_stops_training_and_is_named(tmp_path, gone, named):
+    rows = [row for row in synthetic(tmp_path) if row.year not in gone]
+
+    with pytest.raises(model.ModelError, match=f"no rows for the year\\(s\\) {named}"):
+        model.train(rows)
+
+
+def test_a_gap_after_the_test_year_does_not_stop_training(tmp_path):
+    later = data.LandingRow(2025, 1, PROVINCES[0], SPECIES[0], "g", 1.0, 1.0)
+
+    assert model.train(synthetic(tmp_path) + [later])["years"] == [2019, 2023]
 
 
 def test_train_script_writes_a_loadable_model(tmp_path):
