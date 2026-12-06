@@ -53,6 +53,8 @@ understood: there is no free-text chat. `backend/landing/ask.py` holds the same 
 ## How it works
 
 - Target: `log(1 + tonnes)` per province, species and month, summed over gear. A month with no record counts as 0.
+- Every year from the first one in the files up to the test year must be present; a missing year stops training
+  and is named.
 - Only province and species pairs with records in at least 24 months get an estimate.
 - Ridge regression on: the pair's mean, the pair's mean for that month, province, species, and the month as seasonal
   curves. The penalty is chosen on the last training year.

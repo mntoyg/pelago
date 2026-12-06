@@ -20,6 +20,12 @@ LIMITS = ("commercial_fisheries_only", "landing_place_not_fishing_place", "not_a
           "not_a_catch_promise")
 MAX_SPECIES = 5
 MAX_MODEL_BYTES = 20 * 1024 * 1024
+TONNE_FIELDS = ("month_mean", "month_min", "month_max", "last_year")
+# A size training cannot reach. Ridge never scores worse than all-zero weights, so ||weights||^2 is at most
+# ||y - mean(y)||^2 / penalty. With y = log1p(tonnes) within 0..20 (the clip in `_ridge_tonnes`), up to a million
+# monthly cells and the smallest penalty, 0.1, that norm is below 32,000. The intercept is
+# mean(y) - mean(x) . weights, and the mean feature row has a norm below 30, so it stays below a million too.
+MAX_WEIGHT = 1e6
 
 
 class ModelError(ValueError):
@@ -96,6 +102,9 @@ def _top5_overlap(predicted: np.ndarray, series, table, year: int) -> float:
 
 def train(rows: list[LandingRow], test_year: int = 2023, data_sha256: dict[str, str] | None = None) -> dict:
     years = sorted({row.year for row in rows if row.year <= test_year})
+    gap = sorted(set(range(years[0], years[-1])) - set(years)) if years else []
+    if gap:                                                    # the answer names the whole range of years
+        raise ModelError(f"training data has no rows for the year(s) {', '.join(map(str, gap))}")
     if len(years) < 4 or years[-1] != test_year:
         raise ModelError("training needs at least three years before the test year, and the test year itself")
     table = monthly_table(rows, years)
@@ -186,6 +195,8 @@ class LandingModel:
         if self._chosen not in METHODS:
             raise ModelError("unknown method")
         first, last = (int(_finite(v)) for v in document["years"])
+        if first > last:
+            raise ModelError("model years are reversed")
         self._years = (first, last)
         self._provinces = [str(p) for p in document["provinces"]]
         self._species = [str(s) for s in document["species"]]
@@ -193,6 +204,8 @@ class LandingModel:
         length = len(design_row(0.0, 0.0, 0, len(self._provinces), 0, len(self._species), 1))
         if len(self._weights) != length + 1:
             raise ModelError("weights do not match the features")
+        if np.any(np.abs(self._weights) > MAX_WEIGHT):
+            raise ModelError("model holds a weight of an implausible size")
         self._series: dict[str, list[dict]] = {}
         for entry in document["series"]:
             item = {"species": str(entry["species"]), "mean_log": _finite(entry["mean_log"]),
@@ -201,14 +214,22 @@ class LandingModel:
                 item[field] = [_finite(v) for v in entry[field]]
                 if len(item[field]) != 12:
                     raise ModelError("a series does not have twelve months")
+            if item["price"] < 0 or any(v < 0 for field in TONNE_FIELDS for v in item[field]):
+                raise ModelError("a series holds a negative price or negative tonnes")
+            if any(low > high for low, high in zip(item["month_min"], item["month_max"])):
+                raise ModelError("a series has a monthly minimum above its maximum")
             if item["species"] not in self._species or entry["province"] not in self._provinces:
                 raise ModelError("a series names an unknown province or species")
             self._series.setdefault(entry["province"], []).append(item)
         test = document["test"]
-        baseline = min(("same_month_last_year", "month_mean"), key=lambda name: _finite(test["mae"][name]))
-        self._test = {"year": int(_finite(test["year"])), "mae_model": _finite(test["mae"]["ridge"]),
-                      "mae_baseline": _finite(test["mae"][baseline]),
-                      "top5_overlap": _finite(test["top5_overlap"][self._chosen])}
+        errors = {name: _finite(test["mae"][name]) for name in METHODS}
+        if min(errors.values()) < 0:
+            raise ModelError("model holds a negative test error")
+        share = _finite(test["top5_overlap"][self._chosen])
+        if not 0.0 <= share <= 1.0:
+            raise ModelError("model holds a top-five share outside 0..1")
+        self._test = {"year": int(_finite(test["year"])), "mae_model": errors["ridge"],
+                      "mae_baseline": min(errors["same_month_last_year"], errors["month_mean"]), "top5_overlap": share}
 
     def provinces(self) -> list[str]:
         return list(self._provinces)
