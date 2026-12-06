@@ -4,6 +4,8 @@ import { apiFromAddressBar, frozenDate } from '../config.js';
 import { thaiDate } from '../utils.js';
 import { FROZEN_CHIP_NOTE } from './strings-th.js';
 import { areaSpots } from '../services/area-spots.js';
+import { COUNTRIES, ALL_SPOTS } from '../data/spots.js';
+import { t, lang } from './i18n.js';
 
 const DATE_OPTIONS = { day: 'numeric', month: 'short', year: 'numeric' };
 
@@ -18,11 +20,19 @@ export function dataDateForChip() {
 
 export function renderOverview() {
   const dataDate = dataDateForChip();
-  const label = dataDate ? thaiDate(dataDate) : new Date().toLocaleDateString('th-TH-u-ca-buddhist', DATE_OPTIONS);
-  $('#date').innerHTML = label + '<em>' + (dataDate && frozenDate() ? FROZEN_CHIP_NOTE : 'ข้อมูลล่าสุด') + '</em>';
-  $('#tl').innerHTML = '<b>วันนี้</b>' +
+  const label = dataDate ? thaiDate(dataDate) : new Date().toLocaleDateString(lang() === 'en' ? 'en-GB' : 'th-TH-u-ca-buddhist', DATE_OPTIONS);
+  $('#date').innerHTML = label + '<em>' + (dataDate && frozenDate() ? FROZEN_CHIP_NOTE : t('date.latest')) + '</em>';
+  const sig = $('#sig');
+  if (sig) {
+    sig.innerHTML = '<h4>' + t('sig.title') + '</h4><p>' + t('sig.body') + '</p><div><span><b>'
+      + ALL_SPOTS.length + '</b>' + t('sig.points') + '</span><span><b>'
+      + Object.keys(COUNTRIES).length + '</b>' + t('sig.countries') + '</span></div>';
+  }
+  const leg = document.querySelector('.leg');
+  if (leg) leg.innerHTML = '<div>' + t('leg.title') + '</div><div class="bar"></div><div><span>' + t('leg.low') + '</span><span>' + t('leg.high') + '</span></div>';
+  $('#tl').innerHTML = '<b>' + t('tl.today') + '</b>' +
     ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00']
       .map((t, i) => `<button class="${i == 2 ? 'on' : ''}" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${t}</button>`)
       .join('') +
-    '<s>ตัวอย่าง · ไม่ใช่ข้อมูลจริง</s>';
+    '<s>' + t('tl.sample') + '</s>';
 }

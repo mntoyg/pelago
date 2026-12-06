@@ -1,8 +1,8 @@
-// Raster tile layers (NASA GIBS + Esri) drawn onto the globe.
+// Raster tile layers (NASA GIBS + Esri) drawn as flat Web Mercator rectangles.
 import { DEG } from '../utils.js';
 import { ESRI_IMAGERY_TILE_URL, TILE_LAYERS } from '../config.js';
 import { view, layers } from '../state.js';
-import { ctx, viewport, GLOBE_CENTER_Y, FULL_CIRCLE } from './canvas.js';
+import { ctx, viewport } from './canvas.js';
 import { project } from './projection.js';
 
 const TILE_CACHE_LIMIT = 260;
@@ -37,26 +37,24 @@ function tile(layer, z, tx, ty) {
   return entry.ok ? entry.im : null;
 }
 
-// Draws every enabled raster layer. Each web-mercator tile is split into a G x G grid of small quads and each quad
-// is drawn with an affine transform, which approximates the orthographic warp.
+// One drawImage per tile. The old globe split every tile into warped quads, which stuttered phones.
 export function drawTiles() {
-  if (view.R < 250) return;
+  if (!(view.R > 0)) return;
   const W = viewport.w, H = viewport.h;
   for (const layer of ['img', 'liv', 'chl', 'sst']) {
     if (!layers[layer]) continue;
     const cfg = TILE_LAYERS[layer];
     let z = Math.round(Math.log2(2 * Math.PI * view.R / 256));
     z = Math.max(2, Math.min(layer === 'img' ? 16 : cfg.maxZoom, z));
-    const G = z < 6 ? 8 : z < 9 ? 4 : 2, q = 256 / G;
     const n = 1 << z;
     const lat = Math.max(-80, Math.min(80, view.la));
     const cx = Math.floor((view.lo + 180) / 360 * n);
     const cy = Math.floor((1 - Math.log(Math.tan(Math.PI / 4 + lat * DEG / 2)) / Math.PI) / 2 * n);
-    const span = Math.min(7, Math.ceil(Math.max(W, H) / (2 * Math.PI * view.R / n)) + 1);
+    const span = Math.min(6, Math.ceil(Math.max(W, H) / (2 * Math.PI * view.R / n)) + 1);
 
     ctx.save();
     ctx.beginPath();
-    ctx.arc(W / 2, H * GLOBE_CENTER_Y, view.R, 0, FULL_CIRCLE);
+    ctx.rect(0, 0, W, H);
     ctx.clip();
     ctx.globalAlpha = cfg.alpha;
     ctx.globalCompositeOperation = layer === 'liv' ? 'lighten' : 'source-over';
@@ -66,20 +64,13 @@ export function drawTiles() {
         if (ty < 0 || ty >= n) continue;
         const im = tile(layer, z, ((ux % n) + n) % n, ty);
         if (!im) continue;
-        for (let i = 0; i < G; i++) {
-          for (let j = 0; j < G; j++) {
-            const lon = u => (ux + u) / n * 360 - 180;
-            const latOf = v => Math.atan(Math.sinh(Math.PI * (1 - 2 * (ty + v) / n))) / DEG;
-            const p00 = project(lon(i / G), latOf(j / G));
-            const p10 = project(lon((i + 1) / G), latOf(j / G));
-            const p01 = project(lon(i / G), latOf((j + 1) / G));
-            if (p00[2] < 0.04 || p10[2] < 0.04 || p01[2] < 0.04) continue;
-            ctx.save();
-            ctx.transform((p10[0] - p00[0]) / q, (p10[1] - p00[1]) / q, (p01[0] - p00[0]) / q, (p01[1] - p00[1]) / q, p00[0], p00[1]);
-            ctx.drawImage(im, i * q, j * q, q, q, 0, 0, q + 0.7, q + 0.7);  // +0.7 hides seams between quads
-            ctx.restore();
-          }
-        }
+        const lon = u => (ux + u) / n * 360 - 180;
+        const latOf = v => Math.atan(Math.sinh(Math.PI * (1 - 2 * (ty + v) / n))) / DEG;
+        const nw = project(lon(0), latOf(0));
+        const se = project(lon(1), latOf(1));
+        const w = se[0] - nw[0], h = se[1] - nw[1];
+        if (nw[0] > W || nw[1] > H || nw[0] + w < 0 || nw[1] + h < 0) continue;
+        ctx.drawImage(im, nw[0], nw[1], w + 0.5, h + 0.5);
       }
     }
     ctx.restore();

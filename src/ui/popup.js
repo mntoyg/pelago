@@ -4,9 +4,11 @@ import { COUNTRIES, bestSpot } from '../data/spots.js';
 import { selection, runtime, markersInScope } from '../state.js';
 import { viewport } from '../map/canvas.js';
 import { project } from '../map/projection.js';
-import { fetchSpotSignal, moonText } from '../services/marine-data.js';
+import { fetchSpotSignal, hasLiveSignal } from '../services/marine-data.js';
+import { t, latin, moonLine } from './i18n.js';
+import { sourceStatus } from '../services/source-status.js';
 import { areaSpots, isFallbackMarker } from '../services/area-spots.js';
-import { noSpotsNotice, frozenBox, seaStateBox, seaStateNotice, legalBox, spotSentence, confidenceText, DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL } from './area-text.js';
+import { noSpotsNotice, frozenBox, seaStateBox, seaStateNotice, legalBox, spotSentence, DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL } from './area-text.js';
 import { NO_PLACE_NAME, frozenTitle } from './strings-th.js';
 import { frozenDate } from '../config.js';
 import { thaiDate } from '../utils.js';
@@ -29,7 +31,12 @@ export function setFocus(marker) {
 // Fetches live data for every marker at the current level, refreshing the popup as results arrive.
 export function prefetchSignals() {
   if (!selection.country) return;
-  markersInScope().forEach(marker => fetchSpotSignal(marker.spot).then(() => {
+  // A whole country can hold dozens of spots. Live NOAA calls wait until a province is open,
+  // plus the one spot the card is showing, so the map stays usable.
+  const markers = selection.province != null
+    ? markersInScope()
+    : (runtime.focus ? [runtime.focus] : markersInScope().slice(0, 1));
+  markers.forEach(marker => fetchSpotSignal(marker.spot).then(() => {
     if (runtime.focus && runtime.focus.spot === marker.spot || selection.spot != null) renderPopup();
   }));
 }
@@ -52,36 +59,66 @@ export function renderPopup() {
   if (selection.province != null) {
     // Detail card. Live values win; demoMetrics (if any) fill in until the data arrives.
     const signal = spot.signal || {}, demo = spot.demoMetrics;
+    const waiting = spot.liveMiss ? t('net.unset') : '…';
     const metrics = [
-      signal.sst != null ? signal.sst.toFixed(1) : (demo ? demo[0] : '—'),
-      signal.chl != null ? signal.chl.toFixed(2) : (demo ? demo[1] : '—'),
-      signal.depth != null ? Math.round(signal.depth) : (demo ? demo[2] : '—'),
+      signal.sst != null ? signal.sst.toFixed(1) : waiting,
+      signal.chl != null ? signal.chl.toFixed(2) : waiting,
+      signal.depth != null ? Math.round(signal.depth) : (signal.sst != null ? '—' : waiting),
       demo ? demo[3] : '—',
     ];
-    const allLive = signal.sst != null && signal.chl != null && signal.depth != null;
+    const lat = spot.coord[1], lon = spot.coord[0];
+    const where = Math.abs(lat).toFixed(3) + '° ' + (lat < 0 ? 'S' : 'N') + ', ' + Math.abs(lon).toFixed(3) + '° ' + (lon < 0 ? 'W' : 'E');
+    const fx = spot.factors;
+    const factorLine = (key, value) => `<div class=mt>${t(key)}<b>${latin(value, t('place.local'))}</b></div>`;
+    const factorBlock = fx
+      ? factorLine('factor.front', fx.front)
+        + factorLine('factor.current', fx.current)
+        + factorLine('factor.salt', fx.salinity)
+        + factorLine('factor.oxygen', fx.oxygen)
+        + factorLine('factor.mld', fx.mld)
+        + factorLine('factor.turb', fx.turbidity)
+        + factorLine('factor.chl', fx.chlTrend)
+        + factorLine('factor.wind', fx.monsoon)
+        + `<p class="muted">${latin(fx.catch, t('place.local'))}</p>`
+      : '';
+    const liveNow = hasLiveSignal(spot);
+    const feedDown = !liveNow && sourceStatus.sst === -1;
+    const age = signal.sstT ? String(signal.sstT).slice(0, 16).replace('T', ' ') : '';
+    const metric = (label, value) => `<div class="metric"><span>${label}</span><b>${value}</b></div>`;
     el.innerHTML = (spot.api ? frozenBox() + seaStateBox() + legalBox(spot) : '') +
-      `<span class=tag>จุด ${String(marker.spotIndex + 1).padStart(2, '0')} · ${COUNTRIES[marker.countryKey].name}</span>` +
-      `<h3>${spot.name}</h3>` +
-      (spot.api ? '' : `<p>${spot.coord[1].toFixed(3)}° N, ${spot.coord[0].toFixed(3)}° E</p>`) +   // an API spot's name already is its coordinates
-      `<div style="margin:10px 0 4px"><span class=fsi>${spot.fsi}</span><small>/100 ดัชนี FSI</small></div>` +
-      `<p style="margin-bottom:8px">ความเชื่อมั่น: ${confidenceText(marker, allLive ? 'กลาง' : 'ต่ำ')} · ${spot.api ? 'ข้อมูลจากระบบ Pelago · ทดลอง ยังไม่ได้วัดความแม่นยำ' : spot.signal ? 'ข้อมูลจริง NOAA · ทดลอง ยังไม่ได้วัดความแม่นยำ' : 'ค่าตัวอย่าง กำลังโหลดข้อมูล'}` +
-      `${spot.signal ? `<br>SST ${(signal.sstT || 'ไม่มี').slice(0, 10)} · คลอโรฟิลล์ ${signal.chlT ? signal.chlT.slice(0, 10) : 'ไม่มี (เมฆบัง)'}` : ''}` +
-      `${spot.api ? `<br>คำนวณเมื่อ ${areaSpots.generatedAt.slice(0, 10)}` : ''}</p>` +
-      (spot.api ? `<p style="margin-bottom:8px;color:var(--tx)">${spotSentence(spot)}</p>` : '') +
-      `<div class=mt>อุณหภูมิผิวน้ำ<b>${metrics[0]} °C</b></div>` +
-      `<div class=mt>คลอโรฟิลล์-เอ<b>${metrics[1]} mg/m³</b></div>` +
-      `<div class=mt>ความลึก<b>${metrics[2]} ม.</b></div>` +
-      (spot.api ? `<p style="margin:4px 0">${NO_PLACE_NAME}</p>` : `<div class=mt>ระยะจากท่าเรือ<b>${metrics[3]} นม.</b></div>`) +
-      `<div class=mt>ดวงจันทร์<b>${moonText()}</b></div>` +
+      `<p class="trial">${t('trial.badge')}</p>` +
+      `<span class=tag>${t('card.point', { n: String(marker.spotIndex + 1).padStart(2, '0'), place: latin(COUNTRIES[marker.countryKey].name, COUNTRIES[marker.countryKey].short) })}</span>` +
+      `<h3>${latin(spot.name, t('spot.point') + ' ' + (marker.spotIndex + 1))}</h3>` +
+      (spot.api ? '' : `<p>${where}</p>`) +
+      (liveNow || spot.api
+        ? `<div class="score"><span class=fsi>${spot.fsi}</span><small>/100</small></div>`
+        : `<p>${t('card.need')}</p>`) +
+      (feedDown
+        ? `<p class="net fail"><b>${t('net.failed')}</b> <button type="button" class="retry" onclick="retryLive()">${t('net.retry')}</button></p>`
+        : `<p class="status-line">${spot.api ? t('card.api') : liveNow ? t('card.live') : (spot.liveMiss ? t('card.miss') : t('card.loading'))}</p>`) +
+      (signal.sst != null ? `<p class="age">${t('card.age', { value: signal.sst.toFixed(1) + ' ' + t('unit.c'), time: age })}</p>` : '') +
+      (spot.api && areaSpots.generatedAt ? `<p class="age">${t('card.computed', { date: areaSpots.generatedAt.slice(0, 10) })}</p>` : '') +
+      (spot.api ? `<p>${latin(spotSentence(spot), t('place.local'))}</p>` : '') +
+      `<div class="metrics">` +
+      metric(t('card.sst'), signal.sst != null ? metrics[0] + ' ' + t('unit.c') : (feedDown ? t('net.failed') : waiting)) +
+      metric(t('card.chl'), signal.chl != null ? metrics[1] + ' mg/m³' : t('card.chlMap')) +
+      metric(t('card.depth'), signal.depth != null ? metrics[2] + ' ' + t('unit.m') : t('card.depthUnset')) +
+      metric(t('card.moon'), moonLine()) +
+      `</div>` +
+      (spot.api ? `<p>${latin(NO_PLACE_NAME, t('place.local'))}</p>` : `<div class=mt>${t('card.range')}<b>${metrics[3]} ${t('unit.nm')}</b></div>`) +
+      factorBlock +
+      (fx ? `<p class="muted">${t('card.factors')}</p>` : '') +
       (spot.api
-        ? `<p style="color:#f5c451;margin-top:8px">ยังไม่ได้ตรวจประกาศเตือนภัยทางการ ไม่ใช่คำแนะนำให้ออกเรือ</p>`
-        : `<p style="color:#f5c451;margin-top:8px">${isFallbackMarker(marker) ? DEMO_FALLBACK_LABEL + ' · ' : ''}จุดสาธิต ยังไม่ได้ตรวจสอบกฎหมายและประกาศเตือนภัยทางการ ไม่ใช่คำแนะนำให้ออกเรือ</p>`) +
-      `<button class=btn onclick="show('route')">วางแผนเส้นทาง ↗</button>`;
+        ? `<p class="amber">${t('card.warnApi')}</p>`
+        : `<p class="amber">${isFallbackMarker(marker) ? t('demo.fallback') + ' · ' : ''}${t('card.warn')}</p>`) +
+      `<button class=btn onclick="show('route')">${t('card.route')}</button>`;
     return;
   }
 
   // Teaser card: best signal across countries, or the province behind the focused marker.
+  const place = latin(COUNTRIES[marker.countryKey].name, COUNTRIES[marker.countryKey].short);
+  const coast = country ? latin(country.provinces[marker.provinceIndex].name, t('place.coast')) : '';
   el.innerHTML = !selection.country
-    ? `<span class=tag>พื้นที่คลอง</span><h3>${COUNTRIES[marker.countryKey].waters}</h3><p>สัญญาณดีสุดวันนี้ FSI ${spot.fsi}</p><a onclick="go('${marker.countryKey}')">สำรวจ${COUNTRIES[marker.countryKey].name} ›</a>`
-    : `<span class=tag>ข้อมูลล่าสุด</span><h3>${country.provinces[marker.provinceIndex].name}</h3><p>${country.provinces[marker.provinceIndex].spots.length} จุดคาดการณ์ใกล้ชายฝั่ง${marker.spot.api ? '<br>' + (seaStateNotice().text) : ''}${marker.spot.api && frozenDate() ? '<br><b>' + frozenTitle(thaiDate(frozenDate())) + '</b>' : ''}${isFallbackMarker(marker) ? '<br>' + DEMO_FALLBACK_LABEL : marker.spot.api && marker.spot.api.legalStatus === 'incomplete' ? '<br>' + LEGAL_INCOMPLETE_LABEL : ''}</p><a onclick="go('${marker.countryKey}',${marker.provinceIndex})">ดูแหล่งปลา${country.provinces[marker.provinceIndex].name} ›</a>`;
+    ? `<span class=tag>${t('pop.tag')}</span><h3>${latin(COUNTRIES[marker.countryKey].waters, place + ' ' + t('place.waters'))}</h3><p>${hasLiveSignal(spot) ? t('pop.live', { n: spot.fsi }) : t('pop.wait')}</p><a onclick="go('${marker.countryKey}')">${t('pop.openCountry', { name: place })}</a>`
+    : `<span class=tag>${t('pop.latest')}</span><h3>${coast}</h3><p>${t('pop.count', { n: country.provinces[marker.provinceIndex].spots.length })}${marker.spot.api ? '<br>' + latin(seaStateNotice() && seaStateNotice().text, t('place.local')) : ''}${marker.spot.api && frozenDate() ? '<br><b>' + latin(frozenTitle(thaiDate(frozenDate())), t('date.latest')) + '</b>' : ''}${isFallbackMarker(marker) ? '<br>' + t('demo.fallback') : marker.spot.api && marker.spot.api.legalStatus === 'incomplete' ? '<br>' + t('legal.incomplete') : ''}</p><a onclick="go('${marker.countryKey}',${marker.provinceIndex})">${t('pop.openCoast', { name: coast })}</a>`;
 }

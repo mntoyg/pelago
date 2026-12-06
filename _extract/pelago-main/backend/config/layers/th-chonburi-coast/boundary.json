@@ -1,0 +1,7 @@
+{
+  "iso_ter1": "THA",
+  "accept": {
+    "eez": ["200NM"],
+    "internal_waters": ["Internal waters"]
+  }
+}

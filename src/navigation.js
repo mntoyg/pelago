@@ -12,7 +12,7 @@ export function go(country, province, spot) {
     spot: country && province != null && spot != null ? spot : null,
   });
   Object.assign(target, goalForSelection());
-  runtime.anim = reducedMotion ? null : { t0: performance.now(), d: selection.spot != null ? 1600 : 2300, a: { ...view }, b: target };
+  runtime.anim = reducedMotion ? null : { t0: performance.now(), d: selection.spot != null ? 900 : 1200, h: 0, a: { ...view }, b: target };
   runtime.focus = null;
   renderSelection();
 }

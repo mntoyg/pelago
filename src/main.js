@@ -3,21 +3,23 @@
 import { $ } from './utils.js';
 import { REFRESH_INTERVAL_MS } from './config.js';
 import { ALL_SPOTS } from './data/spots.js';
-import { view, target, runtime, reducedMotion } from './state.js';
+import { selection, view, target, runtime, reducedMotion } from './state.js';
+import { pumpLiveSignals, liveProgress } from './services/marine-data.js';
 import { resize } from './map/canvas.js';
 import { goalForSelection, zoomBy } from './map/camera.js';
 import { refreshImageryDate } from './map/tiles.js';
 import { frame } from './map/globe.js';
 import { initGlobeInput } from './map/input.js';
 import { go, pickCountry, pickProvince } from './navigation.js';
-import { loadWeekForecast } from './services/weather.js';
+import { loadWeekForecast, paintWaveCard } from './services/weather.js';
+import { sourceStatus } from './services/source-status.js';
 import { loadAreaSpots } from './services/area-spots.js';
 import { speak } from './services/device.js';
 import { renderOverview } from './ui/overview.js';
 import { renderSelection, toggleLayer } from './ui/sidebar.js';
-import { prefetchSignals } from './ui/popup.js';
 import { fuelInputs, renderFuelResult } from './ui/views.js';
-import { show, mountBottomBar, addPrice, addPin, delPin, doSos } from './ui/workspace.js';
+import { show, mountBottomBar, addPrice, addPin, delPin, doSos, currentView } from './ui/workspace.js';
+import { t, setLang, lang } from './ui/i18n.js';
 import { mountLandingAi } from './ui/landing-ai.js';
 
 // Re-render everything that depends on the area's data after each load (the header date chip follows the data date).
@@ -35,14 +37,51 @@ Object.assign(window, {
   addPin, delPin, doSos,
   fu: renderFuelResult,
   M: fuelInputs,
+  setLang: () => applyLang(),
+  retryWx, retryLive,
 });
 
 // Daily imagery layers use yesterday's date; keep them (and the attribution line) current.
 function refreshImagery() {
   const date = refreshImageryDate();
-  $('.attr').textContent = 'ภาพล่าสุด: NASA VIIRS ' + date + ' · พื้นผิว: Blue Marble · Esri, Maxar, Earthstar Geographics · FSI และจุดปลาเป็นข้อมูลตัวอย่าง';
+  $('.attr').textContent = t('attr', { date });
 }
 
+function paintChrome() {
+  document.title = t('app.title');
+  document.documentElement.lang = lang() === 'en' ? 'en' : 'th';
+  const button = $('#lang');
+  if (button) button.textContent = lang() === 'en' ? 'TH' : 'EN';
+  const fuel = $('#met-fuel');
+  if (fuel) fuel.innerHTML = t('met.fuel') + '<b>' + t('met.fuelBody') + '</b>' + t('met.fuelNote');
+  const tide = $('#met-tide');
+  if (tide) tide.innerHTML = t('met.tide') + '<b>' + t('met.tideBody') + '</b>' + t('met.tideNote');
+}
+
+function applyLang() {
+  setLang(lang() === 'en' ? 'th' : 'en');
+  paintChrome();
+  refreshImagery();
+  renderOverview();
+  renderSelection();
+  paintWaveCard();
+  show(currentView);
+}
+
+function retryWx() {
+  sourceStatus.wx = 0;
+  paintWaveCard();
+  loadWeekForecast().then(() => { if (currentView !== 'survey') show(currentView); });
+}
+
+function retryLive() {
+  ALL_SPOTS.forEach(entry => { entry.spot.signalPromise = null; });
+  sourceStatus.sst = 0;
+  pumpLiveSignals(onLive);
+  if (currentView !== 'survey') show(currentView);
+}
+
+paintChrome();
 renderOverview();
 refreshImagery();
 setInterval(refreshImagery, REFRESH_INTERVAL_MS);
@@ -50,10 +89,19 @@ loadWeekForecast();
 mountBottomBar();
 mountLandingAi();   // no-op unless a backend API is configured
 
-// Re-fetch live sea data for every spot (and the backend's spots, if configured) every 30 minutes.
+// Re-fetch live sea data for every catalog spot every 30 minutes. Scores stay hidden until each request returns.
+function onLive(batch) {
+  const pill = $('#pill');
+  if (pill && liveProgress.total) pill.textContent = t('pill', { ok: liveProgress.ok, total: liveProgress.total });
+  if (!batch || !batch.length) return;
+  const focusHit = runtime.focus && batch.some(entry => entry.spot === runtime.focus.spot);
+  const provinceHit = selection.province != null && batch.some(entry => entry.countryKey === selection.country && entry.provinceIndex === selection.province);
+  if (focusHit || provinceHit) renderSelection();
+}
+pumpLiveSignals(onLive);
 setInterval(() => {
   ALL_SPOTS.forEach(entry => { entry.spot.signalPromise = null; });
-  prefetchSignals();
+  pumpLiveSignals(onLive);
   loadAreaSpots(refreshScreen);
 }, REFRESH_INTERVAL_MS);
 
@@ -64,9 +112,8 @@ show('survey');
 addEventListener('resize', resize);
 resize();
 Object.assign(target, goalForSelection());
-Object.assign(view, { ...target, R: target.R * 0.32, lo: target.lo - 80, la: target.la - 12 });
-runtime.anim = reducedMotion ? null : { t0: performance.now(), d: 3200, h: 0, a: { ...view }, b: target };
-if (reducedMotion) Object.assign(view, target);
+Object.assign(view, target);
+runtime.anim = null;
 renderSelection();
 loadAreaSpots(refreshScreen);   // no-op unless API_BASE_URL is set in src/config.js
 requestAnimationFrame(frame);
