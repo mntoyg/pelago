@@ -508,10 +508,46 @@ the 422 and 404 answers and CORS passed before and after an API restart; the pag
 desktop browser pane. Not tested: a rehearsal from the package, with the network cut, or timed; the database stopping
 mid-demo; an API restart after a new `init-db`. The owner deferred the page fixes (N1, N8, N11, N12): not yet.
 
+Update 2026-12-05, later (SWE 01; the owner ran the Docker steps). MEASURED: backend suite for `f0b81ad` (export of the
+commit) on a throwaway PostGIS: 612 passed, 0 skipped; without a database 556 passed, 56 skipped. A rehearsal from a
+package built from `f0b81ad` ran with the network connected: run sheet steps 1-4 passed in about 10 s; the web server
+did not start in the window the rehearsal script opened (cause unverified) and served at once in a normal terminal; the
+browser checks (health, five spots, red box, legal label, spot card, data screen, AI panel month 12 and month 13)
+passed. Not tested: the network cut, one continuous timed run, map pictures offline.
+
+**Close of 2026-12-05 (PM 06).**
+
+Done:
+
+- `main` pushed to `origin`: `e2933d4..f0b81ad`, 17 commits, fast-forward; `git ls-remote origin main` shows `f0b81ad`
+  (MEASURED).
+- Before the push, on an export of `f0b81ad` with the network blocked and no database: backend 556 passed 56 skipped,
+  `tools/local-demo/tests` 48 passed, 8 of 8 page checks, 52 relative links ok; the pushed range holds no key, model,
+  data or env file (file names and key patterns checked) (MEASURED).
+- Database suite on `f0b81ad` and the connected rehearsal from the package (paragraph above, SWE 01).
+- The running demo (started from `.local\r1`, REPORTED by SWE 01) re-tested over HTTP (MEASURED): health `database: ok`;
+  spots FSI 86, 85, 82, 80, 77, confidence low; area sea red `wind_danger`; landing estimate for ชลบุรี answers five
+  species for month 12 and HTTP 422 for month 13.
+- Local rehearsal script `.local\r1-run\rehearse.ps1` changed to wait for a web server started by hand and to record
+  whether the network is really cut; not yet run end to end (REPORTED by SWE 01).
+
+To fix before the demo:
+
+- N14 (stale run sheet lines).
+- The web server did not start in a window opened by the rehearsal script (cause unknown): start it by hand as in 8.4.
+
+Left to finish before the demo:
+
+1. One continuous timed rehearsal from the package with the network cut (owner runs it, SWE 01 records it as row 3 of
+   8.10); close P3 and P4 only if it passes.
+2. Time the 5-minute talk and record the backup video (record while connected, so the map pictures show).
+3. Owner: check the five picks against the restricted waters you know; fill the frozen date and the slot in section 8;
+   choose how to present the feed-fish category (A3); line up Thai testers.
+
 | ID | Sev | Open item | Seat, when |
 | --- | --- | --- | --- |
-| P2 | High | F-63 filter: committed and merged into local `main` on 2026-12-05; not pushed | done |
-| P3, P4 | High | Database restored and live check done (above). Left: rerun the database tests on the new `main`, which holds F-63; full rehearsal | SWE 01, owner runs Docker; before the demo |
+| P2 | High | F-63 filter: committed, merged and pushed to `main` (`f0b81ad`) on 2026-12-05; the database suite passes on it | done |
+| P3, P4 | High | Database restored, live check done, database tests pass on `f0b81ad`, rehearsal from the package done once with the network connected. Left: one continuous timed rehearsal with the network cut | SWE 01, owner runs Docker; before the demo |
 | DEMO | - | Picks checked against restricted waters; backup video; Thai testers; try the demo zip if it is used | owner; before the demo |
 | N1 | Medium | The panel shows the all-province test result under one province's answer (seen on screen 2026-12-05) | SWE 01; deferred by the owner 2026-12-05 |
 | N11 | Medium | An API spot's card shows two different moon values: the reason sentence uses the data day, the moon row uses today (`src/ui/popup.js:75`, `moonText()`) | SWE 01; deferred by the owner 2026-12-05 |
@@ -1514,6 +1550,8 @@ The honesty rule for the whole demo: say what the system **can** show and what i
 
 #### 4.2 Thirty minutes before (from the project root of the unzipped copy, each in PowerShell 7)
 
+Once before that, with the internet on, in the unzipped copy: `python -m venv backend/.venv`, `backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt`, and copy `backend/landing/model.json` (it is not in the zip) into `backend/landing/`; without it the AI panel has no model.
+
 1. `pwsh -File tools/local-demo/start-db.ps1` (about 12 s)
 2. `pwsh -File tools/local-demo/init-db.ps1 -RecreatePostgisExtension` (about 3 s; only on this empty, disposable database)
 3. `pwsh -File tools/local-demo/load-frozen.ps1 -Date <DATE>` (about 1 s)
@@ -1585,7 +1623,7 @@ NOAA CoastWatch ERDDAP (sea-surface temperature MUR, VIIRS chlorophyll, ETOPO 20
 | # | Date | Who | Network cut? | Time (min) | What went wrong | Fixed? |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 2026-12-05 | Claude SWE 01 (partial: from the `swe-d1` worktree, not from the package; desktop browser pane) | no | not timed | N11 two moon values on spot 1; N12 "today" and "latest" wording; N1 on the AI panel; the data screen was opened by script, so its click path is not confirmed | no |
-| 2 | | | | | | |
+| 2 | 2026-12-05 | owner (script) and Claude SWE 01 (browser), from a package of `f0b81ad` | no | steps 1-4: about 10 s; browser checks: about 1 min; talk not timed | the web server did not start in the window the rehearsal script opened (it served at once in a normal terminal); N11; N12; the data screen showed 3 NOAA sources as not connected | no |
 
 Say or avoid, from rehearsal 1: the satellite data screen reports the NOAA sources as not connected (the browser's own
 live request is blocked by CORS; the recommendations come from the backend's frozen run); the same screen says FSI is
