@@ -316,3 +316,41 @@ def _completion_connection(config_sha256, ingest_rows, compute_rows):
             return QueryResult(many=compute_rows)
 
     return Connection()
+
+
+@pytest.mark.parametrize("hangs,exits", [(True, [1]), (False, [])])
+def test_daily_cli_aborts_a_run_that_outlives_its_deadline(monkeypatch, capsys, hangs, exits):
+    """The HTTP timeout is per socket read, so a trickling source could hold a run open for ever with no failed state."""
+    import threading
+    import time
+
+    import jobs.run_daily as runner
+
+    dsn = "postgresql://demo:never-print@localhost/pelago"
+    aborted, codes = threading.Event(), []
+
+    class Connection:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+
+    def slow_or_quick(*args):
+        if hangs:
+            aborted.wait(3)
+        return SimpleNamespace(status="success", ingest=(), fsi=None, compute=None, already_complete=False,
+                               error_code=None)
+
+    psycopg = ModuleType("psycopg")
+    psycopg.connect = lambda *args, **kwargs: Connection()
+    monkeypatch.setitem(sys.modules, "psycopg", psycopg)
+    monkeypatch.setenv("DATABASE_URL_INGEST", dsn)
+    monkeypatch.setattr(runner, "run_daily", slow_or_quick)
+    monkeypatch.setattr(runner, "RUN_DEADLINE_S", 0.2, raising=False)
+    monkeypatch.setattr(runner.os, "_exit", lambda code: (codes.append(code), aborted.set()))
+
+    runner.main(["--area", "th-chonburi-coast", "--date", "2026-11-27"])
+    time.sleep(0.4)                                    # a watchdog left running after a finished run would fire here
+
+    captured = capsys.readouterr()
+    assert codes == exits
+    assert ("error=run_deadline_exceeded" in captured.err) is hangs
+    assert dsn not in captured.out + captured.err

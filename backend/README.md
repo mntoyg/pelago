@@ -417,6 +417,10 @@ those inputs empty (FSI is then low confidence) and ends `partial`; a failed SST
 completed area/date with the same area configuration is skipped on rerun. The command does not print the database
 URL or raw exception text.
 
+Alert on the exit code: 0 is `success` or `partial` (the first output line says which), 1 is a failed day, 2 is a wrong
+argument, area or missing database URL. A run still going after `RUN_DEADLINE_S` (60 minutes) ends itself with exit code
+1 and `error=run_deadline_exceeded`; its open `job_runs` row stays `running`, and the next run retries the day.
+
 Configure a host cron or scheduler to run the command at the desired cadence, with `DATABASE_URL_INGEST` stored in
 that host's secret environment. No host, account, schedule, workflow, or credential is configured by this repository;
 those deployment choices remain open.
