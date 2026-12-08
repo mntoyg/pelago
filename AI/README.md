@@ -8,7 +8,8 @@ which aquatic animals are usually landed, about how many tonnes, and at about wh
 ```text
 AI/
   README.md      this file
-  notebooks/     01_explore.ipynb, 02_train.ipynb (Google Colab or Jupyter)
+  notebooks/     01_explore.ipynb, 02_train.ipynb (Google Colab or Jupyter), 03_evaluation_colab.ipynb
+                 (error figures on held-out years; asks for a zip of landing/ and data/)
   train.py       train and measure from the command line
   Data/          landing_2562..2566 (.csv / .xlsx), on your machine only, ignored by git
 backend/landing/ data.py (reader), features.py, model.py (fit, measure, load, answer);
