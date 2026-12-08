@@ -88,7 +88,7 @@ export function renderSelection() {
   void headline.offsetWidth;
   headline.style.animation = 'up .8s .5s both';
 
-  $('#sig').style.display = country ? 'none' : 'block';
+  $('#sig').style.display = country ? 'none' : '';   // '' lets the stylesheet hide it on phones
   $('#pill').textContent = t('pill', { ok: liveProgress.ok, total: liveProgress.total || 0 });
   renderPopup();
   prefetchSignals();

@@ -145,6 +145,8 @@ export const EN = {
   'moon.wane': 'Waning day {n}',
   'moon.ill': 'about {n}% lit',
   'go.wait': 'Waiting',
+  'go.unknown': 'Unknown',
+  'sea.areaUnknown': 'The sea state of the area is unknown. Do not use this to decide to go out in a boat.',
   'go.ok': 'Fair',
   'go.caution': 'Caution',
   'go.stop': 'Stay ashore',
