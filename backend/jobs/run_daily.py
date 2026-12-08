@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import sys
+import threading
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -32,6 +33,10 @@ _INGEST_VARIABLES = ("sst", "chl", "depth", "wave_wind")
 # recommendation, so those two (and any result that does not name its variable) still stop the day.
 _OPTIONAL_INGEST = ("chl", "depth")
 _COMPUTE_KINDS = ("mask", "fsi", "pick")
+# The HTTP timeout is per socket read, not per request, so a source that trickles bytes could hold a run open for ever,
+# with no failed state to alert on. This is above the longest run the retry rules allow when every request uses its whole
+# timeout (about 45 minutes with the current area config).
+RUN_DEADLINE_S = 3600
 
 
 @dataclass(frozen=True)
@@ -215,6 +220,13 @@ def run_daily(area: AreaConfig, run_date: date, conn, *, ingest_runner: Callable
     return DailyResult(status, ingest_results, fsi=fsi_result, hook_status="skipped_not_built")
 
 
+def _abort_overdue_run(area_id: str, run_date: date) -> None:
+    """Watchdog: say so and end the process. The database drops the connection, which rolls back and frees the lock."""
+    print(f"area={area_id} run_date={run_date} status=failed already_complete=false", flush=True)
+    print("error=run_deadline_exceeded", file=sys.stderr, flush=True)
+    os._exit(1)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="backend.jobs.run_daily")
     parser.add_argument("--area", required=True)
@@ -233,6 +245,9 @@ def main(argv: list[str] | None = None) -> int:
     if not dsn:
         print("DATABASE_URL_INGEST is not set", file=sys.stderr)
         return 2
+    watchdog = threading.Timer(RUN_DEADLINE_S, _abort_overdue_run, (area.area_id, run_date))
+    watchdog.daemon = True
+    watchdog.start()
     try:
         import psycopg
         with psycopg.connect(dsn, autocommit=True) as conn:
@@ -240,6 +255,8 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:
         print(f"daily job failed ({type(exc).__name__})", file=sys.stderr)
         return 1
+    finally:
+        watchdog.cancel()
 
     print(f"area={area.area_id} run_date={run_date} status={result.status} already_complete={str(result.already_complete).lower()}")
     for item in result.ingest:
