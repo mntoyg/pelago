@@ -20,6 +20,8 @@ const shownSpecies = nameTh => (en() ? SPECIES_EN[nameTh] || SPECIES_UNKNOWN : n
 const shownYear = year => (en() ? year : year + 543);
 
 const CSS = `
+.lai-short{display:none}
+@media (max-width:420px){.lai-full{display:none}.lai-short{display:inline}}
 .lai-open{margin-left:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--ac);background:var(--ac);color:var(--on-accent);font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
 .lai{margin:auto;width:min(94vw,460px);max-height:90vh;overflow:auto;padding:18px;border-radius:16px;border:1px solid var(--field-border);background:var(--panel-bg);color:var(--tx);font:inherit}
 .lai::backdrop{background:rgba(2,10,14,.72)}
@@ -88,7 +90,10 @@ export function mountLandingAi() {
   let years = null, latest = 0, known = null;
   // Texts of the panel in the current language; runs once now and again when the language switch changes <html lang>.
   const paint = () => {
-    open.textContent = T().open; title.textContent = T().title; scope.textContent = T().scope;
+    // A narrow phone shows the short label (the full one would push the header past the screen); the name stays full.
+    open.replaceChildren(el('span', { className: 'lai-full', textContent: T().open }), el('span', { className: 'lai-short', textContent: T().openShort }));
+    open.setAttribute('aria-label', T().open);
+    title.textContent = T().title; scope.textContent = T().scope;
     provinceText.textContent = T().province; monthText.textContent = T().month;
     province.placeholder = T().provinceHint; submit.textContent = T().ask; close.textContent = T().close;
     if (known) list.replaceChildren(...known.provinces.filter(value => !en() || Object.hasOwn(PROVINCE_EN, value)).map(value => el('option', { value: shownProvince(value) })));

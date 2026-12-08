@@ -129,6 +129,7 @@ export const EN = {
   'card.warn': 'Shelf reference point. The score uses live data only. Official warnings were not checked. This is not advice to leave shore.',
   'card.route': 'Plan a route',
   'card.computed': 'Computed {date}',
+  'card.close': 'Close the spot card',
   'card.confidence': 'Confidence: {value}',
   'side.conf': 'confidence {value}',
   'factor.front': 'Temperature front',

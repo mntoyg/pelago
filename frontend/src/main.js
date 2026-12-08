@@ -17,6 +17,7 @@ import { loadAreaSpots } from './services/area-spots.js';
 import { speak } from './services/device.js';
 import { renderOverview } from './ui/overview.js';
 import { renderSelection, toggleLayer } from './ui/sidebar.js';
+import { closeCard } from './ui/popup.js';
 import { fuelInputs, renderFuelResult } from './ui/views.js';
 import { show, mountBottomBar, addPrice, addPin, delPin, doSos, currentView } from './ui/workspace.js';
 import { t, setLang, lang } from './ui/i18n.js';
@@ -37,7 +38,7 @@ Object.assign(window, {
   pickP: pickProvince,
   say: speak,
   addPr: addPrice,
-  addPin, delPin, doSos,
+  addPin, delPin, doSos, closeCard,
   fu: renderFuelResult,
   M: fuelInputs,
   setLang: () => applyLang(),
@@ -115,6 +116,9 @@ show('survey');
 // Opening camera: start zoomed in and rotated away, then fly to the Asia view.
 addEventListener('resize', resize);
 resize();
+// The map box also changes size without a window resize (the phone's bottom sheet fills after the first paint); a stale
+// size squashes the picture, centres it wrongly and makes taps on a spot miss.
+if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe($('#map'));
 Object.assign(target, goalForSelection());
 Object.assign(view, target);
 runtime.anim = null;

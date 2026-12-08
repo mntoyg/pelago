@@ -41,9 +41,17 @@ export function prefetchSignals() {
   }));
 }
 
+// The phone's close button on the spot card. The card stays closed through data refreshes; choosing a spot, province or
+// country again (navigation.go) opens it.
+export function closeCard() {
+  runtime.cardClosed = true;
+  $('#pop').hidden = true;
+}
+
 export function renderPopup() {
   const el = $('#pop'), country = COUNTRIES[selection.country];
   const province = country && selection.province != null ? country.provinces[selection.province] : null;
+  el.hidden = !!province && !!runtime.cardClosed;
   if (!runtime.focus) runtime.focus = bestSpot(markersInScope());
   if (!runtime.focus) {   // nothing to show at this level (the backend area has no spots)
     const notice = noSpotsNotice();
@@ -86,7 +94,9 @@ export function renderPopup() {
     const age = signal.sstT ? String(signal.sstT).slice(0, 16).replace('T', ' ') : '';
     const metric = (label, value) => `<div class="metric"><span>${label}</span><b>${value}</b></div>`;
     const allLive = signal.sst != null && signal.chl != null && signal.depth != null;
-    el.innerHTML = (spot.api ? frozenBox() + seaStateBox() + legalBox(spot) : '') +
+    // The close button floats beside the first box, so the red box stays the first thing in the card.
+    el.innerHTML = `<button type="button" class="card-close" aria-label="${t('card.close')}" onclick="closeCard()">✕</button>` +
+      (spot.api ? frozenBox() + seaStateBox() + legalBox(spot) : '') +
       `<p class="trial">${t('trial.badge')}</p>` +
       `<span class=tag>${t('card.point', { n: String(marker.spotIndex + 1).padStart(2, '0'), place: latin(COUNTRIES[marker.countryKey].name, COUNTRIES[marker.countryKey].short) })}</span>` +
       `<h3>${latin(spot.name, t('spot.point') + ' ' + (marker.spotIndex + 1))}</h3>` +
