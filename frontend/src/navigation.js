@@ -14,6 +14,7 @@ export function go(country, province, spot) {
   Object.assign(target, goalForSelection());
   runtime.anim = reducedMotion ? null : { t0: performance.now(), d: selection.spot != null ? 900 : 1200, h: 0, a: { ...view }, b: target };
   runtime.focus = null;
+  runtime.cardClosed = false;
   renderSelection();
 }
 

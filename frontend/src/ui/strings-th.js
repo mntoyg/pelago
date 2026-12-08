@@ -75,6 +75,7 @@ export const FROZEN_CHIP_NOTE = 'ข้อมูลย้อนหลัง';
 // ---- Landing estimate panel (src/ui/landing-ai.js). AI-written Thai, NOT yet read by a native speaker (F-47). ----
 export const LANDING_TEXT = {
   open: 'AI ปลาขึ้นท่า',
+  openShort: 'AI ปลา',
   title: 'ถาม AI: สัตว์น้ำที่ขึ้นท่า',
   scope: 'ตอบได้เฉพาะเรื่องปริมาณสัตว์น้ำที่เรือประมงพาณิชย์นำขึ้นท่า ตามจังหวัดและเดือน',
   province: 'จังหวัด',

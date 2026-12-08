@@ -67,6 +67,7 @@ export const FROZEN_CHIP_NOTE = 'Past data';
 
 export const LANDING_TEXT = {
   open: 'AI: fish landings',
+  openShort: 'AI: fish',
   title: 'Ask AI: seafood landed at port',
   scope: 'Answers only about the amount of seafood that commercial fishing boats land at port, by province and month.',
   province: 'Province',
