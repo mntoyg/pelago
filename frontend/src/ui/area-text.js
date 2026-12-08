@@ -4,7 +4,9 @@
 import { DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL, frozenDate, usingDeployedApi } from '../config.js';
 import { areaSpots, isFallbackMarker } from '../services/area-spots.js';
 import { thaiDate } from '../utils.js';
-import { lang } from './i18n.js';
+import { lang, t } from './i18n.js';
+import { isApiConfigured } from '../services/api.js';
+import { areaLevel } from '../services/sea-verdict.js';
 import { S } from './strings.js';
 import * as EN from './strings-en.js';
 
@@ -44,6 +46,21 @@ export function seaStateBox() {
   if (!n) return '';
   const [title, rule] = S().SEA_BANNER[n.level];
   return `<div class="alert ${n.level}" role=alert><b>${title}</b><span>${n.text}</span><span>${rule}</span></div>`;
+}
+
+// 'green' | 'yellow' | 'red', or 'unknown' without a usable answer or without an API (see services/sea-verdict.js).
+export const areaSeaLevel = () => areaLevel({ apiConfigured: isApiConfigured(), state: areaSpots.state, status: areaSpots.status, seaState: areaSpots.seaState });
+
+// The warning on top of the sea screens: the area banner; the red banner when spots were withheld because the sea is
+// red (that answer carries no sea state to print); and, when asked, a neutral box saying the area state is unknown.
+export function areaWarningBox({ unknown = false } = {}) {
+  if (seaStateNotice()) return seaStateBox();
+  const level = areaSeaLevel();
+  if (level === 'red') {
+    const notice = noSpotsNotice();
+    return `<div class="alert red" role=alert><b>${S().SEA_BANNER.red[0]}</b><span>${notice ? notice.text : ''}</span></div>`;
+  }
+  return level === 'unknown' && unknown ? `<div class="alert" role=status><b>${t('sea.areaUnknown')}</b></div>` : '';
 }
 
 // The two labels of src/config.js in the current language.

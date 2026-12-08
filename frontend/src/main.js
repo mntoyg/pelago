@@ -20,10 +20,13 @@ import { renderSelection, toggleLayer } from './ui/sidebar.js';
 import { fuelInputs, renderFuelResult } from './ui/views.js';
 import { show, mountBottomBar, addPrice, addPin, delPin, doSos, currentView } from './ui/workspace.js';
 import { t, setLang, lang } from './ui/i18n.js';
+import { refreshStatusView } from './ui/refresh.js';
 import { mountLandingAi } from './ui/landing-ai.js';
 
+// A status screen (a phone opens on go/no-go) is rebuilt when the weather or the area answer arrives.
+const refreshView = () => refreshStatusView(currentView, show, $('#view'));
 // Re-render everything that depends on the area's data after each load (the header date chip follows the data date).
-const refreshScreen = () => { renderSelection(); renderOverview(); };
+const refreshScreen = () => { renderSelection(); renderOverview(); refreshView(); };
 
 // The markup (index.html and the HTML built in src/ui/*) uses inline onclick/onchange/oninput attributes, which can
 // only see globals. Every function or object those attributes call is listed here, under the name the markup uses.
@@ -85,7 +88,7 @@ paintChrome();
 renderOverview();
 refreshImagery();
 setInterval(refreshImagery, REFRESH_INTERVAL_MS);
-loadWeekForecast();
+loadWeekForecast().then(refreshView);
 mountBottomBar();
 mountLandingAi();   // no-op unless a backend API is configured
 
@@ -102,6 +105,7 @@ pumpLiveSignals(onLive);
 setInterval(() => {
   ALL_SPOTS.forEach(entry => { entry.spot.signalPromise = null; });
   pumpLiveSignals(onLive);
+  loadWeekForecast().then(refreshView);
   loadAreaSpots(refreshScreen);
 }, REFRESH_INTERVAL_MS);
 
