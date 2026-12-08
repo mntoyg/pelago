@@ -47,6 +47,35 @@ Items marked **PROPOSED** are the PM's suggestions and are not agreed scope unti
 
 ## 4. Next up
 
+### 4.0 Plan to the 2026-12-15 deadline (owner agreed 2026-12-08; this replaces older plans below)
+
+**Goal for 12-15:** a public trial link that opens on a phone, Chonburi coast only, with daily data, labelled
+"trial, not for deciding whether to go out". Real use by fishermen is **not** in scope: closed waters are not loaded,
+accuracy is not measured, and the second area (Rayong) is deferred.
+
+**Starting state:** `integration/new-ui-demo` (local, not pushed) holds `frontend/` (the 2D Asia map UI and its safety
+fixes), the landing guards N3-N5, the package fix P11/N10, the API port parameter and the run sheet. Checked there:
+backend 579 passed 56 skipped, `tools/local-demo` 54 passed, node checks 10/10. It contains `origin/main` `6898dc6`.
+
+| Date | Work | Who | Status |
+| --- | --- | --- | --- |
+| 12-08/09 | Check the new UI at phone width; merge into `main`; rebuild the package; full rehearsal | PM, SWE 01 | in progress |
+| 12-09/10 | N11 (two moon values), N12 ("latest data" wording on a frozen run), N1 (all-province test figure on the AI panel) | SWE 01 | open, needs the owner's yes (deferred on 12-05) |
+| 12-10/11 | Deploy API, database and page; schedule the daily data run | SAE 01, owner (cloud accounts) | open |
+| 12-12/13 | Load closed waters and closed seasons for Chonburi, only from an official source | owner finds the source, AIE 01 | blocked on the source |
+| 12-14 | Code freeze, timed rehearsal, backup video | all | open |
+| 12-15 | Submit | owner | open |
+
+**Waiting on the owner (start now, others depend on them):**
+1. Licence of the landing data: without it the AI panel must not be on a public page.
+2. Official source for closed waters and closed seasons (Department of Fisheries).
+3. Does the teammate's Vercel site deploy from this repository? If yes, set its Root Directory to `frontend/` before
+   `main` is pushed.
+
+**Also open:** N6 (uncommitted in `.worktrees/aie-n3`, not re-checked by the PM); Open-Meteo is asked once per catalog
+spot (about 712 calls per page load; the free tier is for non-commercial use); English texts and 67 species names were
+written by AI and need a human reader.
+
 ### 4.0 Progress checklist (`[x]` = done and checked by the PM, `[ ]` = not done)
 
 Updated 2026-11-26. "Checked" means the PM reproduced the evidence, not only read the seat's report (REVIEW-001 to REVIEW-003).
