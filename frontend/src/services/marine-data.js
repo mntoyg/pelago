@@ -98,26 +98,33 @@ export const hasLiveSignal = spot => {
 // Latest live readings. done/ok advance as each spot's temperature request finishes.
 export const liveProgress = { done: 0, total: 0, ok: 0 };
 let pumping = false;
+let listener = null;
+let wanted = null;   // the country the user has open
 
-// Walks every catalog spot in small batches so a phone is not asked for hundreds of requests at once.
-// onBatch(batch) runs after each batch. A later call waits until the current walk finishes.
-export function pumpLiveSignals(onBatch) {
-  if (pumping) return;
+// Walks the spots of the opened country in small batches. Never the whole catalog: a few hundred requests per visit
+// used up the free Open-Meteo quota. Opening another country switches the walk; no country means no requests.
+// onBatch(batch) runs after each batch, with an empty batch at the end; it is remembered for later calls.
+export function pumpLiveSignals(onBatch, countryKey) {
+  if (onBatch) listener = onBatch;
+  wanted = countryKey || null;
+  if (pumping || !wanted) return;
   pumping = true;
-  const queue = ALL_SPOTS.slice();
+  const country = wanted;
+  const queue = ALL_SPOTS.filter(entry => entry.countryKey === country);
   liveProgress.total = queue.length;
   liveProgress.done = 0;
   liveProgress.ok = 0;
   let index = 0;
   const step = () => {
+    if (wanted && wanted !== country) { pumping = false; pumpLiveSignals(null, wanted); return; }
     const batch = queue.slice(index, index + 4);
     index += batch.length;
-    if (!batch.length) { pumping = false; if (onBatch) onBatch([]); return; }
+    if (!batch.length) { pumping = false; if (listener) listener([]); return; }
     Promise.all(batch.map(entry => fetchSpotSignal(entry.spot).then(observation => {
       liveProgress.done += 1;
       if (observation && (observation.sst != null || observation.chl != null || observation.depth != null)) liveProgress.ok += 1;
     }).catch(() => { liveProgress.done += 1; }))).then(() => {
-      if (onBatch) onBatch(batch);
+      if (listener) listener(batch);
       setTimeout(step, 200);
     });
   };

@@ -81,7 +81,7 @@ function retryWx() {
 function retryLive() {
   ALL_SPOTS.forEach(entry => { entry.spot.signalPromise = null; });
   sourceStatus.sst = 0;
-  pumpLiveSignals(onLive);
+  pumpLiveSignals(onLive, selection.country);
   if (currentView !== 'survey') show(currentView);
 }
 
@@ -102,10 +102,10 @@ function onLive(batch) {
   const provinceHit = selection.province != null && batch.some(entry => entry.countryKey === selection.country && entry.provinceIndex === selection.province);
   if (focusHit || provinceHit) renderSelection();
 }
-pumpLiveSignals(onLive);
+pumpLiveSignals(onLive, selection.country);
 setInterval(() => {
   ALL_SPOTS.forEach(entry => { entry.spot.signalPromise = null; });
-  pumpLiveSignals(onLive);
+  pumpLiveSignals(onLive, selection.country);
   loadWeekForecast().then(refreshView);
   loadAreaSpots(refreshScreen);
 }, REFRESH_INTERVAL_MS);

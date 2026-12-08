@@ -4,7 +4,7 @@ import { COUNTRIES, bestSpot } from '../data/spots.js';
 import { selection, runtime, markersInScope } from '../state.js';
 import { viewport } from '../map/canvas.js';
 import { project } from '../map/projection.js';
-import { fetchSpotSignal, hasLiveSignal } from '../services/marine-data.js';
+import { fetchSpotSignal, hasLiveSignal, pumpLiveSignals } from '../services/marine-data.js';
 import { t, latin, moonLine } from './i18n.js';
 import { sourceStatus } from '../services/source-status.js';
 import { areaSpots, isFallbackMarker } from '../services/area-spots.js';
@@ -31,6 +31,7 @@ export function setFocus(marker) {
 // Fetches live data for every marker at the current level, refreshing the popup as results arrive.
 export function prefetchSignals() {
   if (!selection.country) return;
+  pumpLiveSignals(null, selection.country);
   // A whole country can hold dozens of spots. Live NOAA calls wait until a province is open,
   // plus the one spot the card is showing, so the map stays usable.
   const markers = selection.province != null

@@ -83,6 +83,7 @@ export const TH = {
   'head.provinceSub': 'ดูภาพรวมและจุดก่อนออกเรือ',
   'crumb.asia': 'เอเชีย',
   'pill': 'แผนที่ 2D · คลอโรฟิลล์ NASA · สด {ok}/{total}',
+  'pill.idle': 'แผนที่ 2D · คลอโรฟิลล์ NASA',
   'attr': 'แผนที่ 2D · คลอโรฟิลล์ NASA MODIS Aqua {date} · พื้นผิว Blue Marble / Esri · อุณหภูมิจุดจาก Open-Meteo รอบล่าสุด',
   'sig.title': 'อ่านสัญญาณจากทะเล',
   'sig.body': 'คลอโรฟิลล์จาก NASA MODIS Aqua คะแนนจุดแสดงเมื่อมีอุณหภูมิสด',

@@ -83,6 +83,7 @@ export const EN = {
   'head.provinceSub': 'Read the point before leaving shore.',
   'crumb.asia': 'Asia',
   'pill': '2D map · NASA chlorophyll · live {ok}/{total}',
+  'pill.idle': '2D map · NASA chlorophyll',
   'attr': '2D map · NASA MODIS Aqua chlorophyll {date} · Blue Marble / Esri base · point temperature from the latest Open-Meteo reading',
   'sig.title': 'Read the sea',
   'sig.body': 'Chlorophyll from NASA MODIS Aqua. A score appears only after a live temperature arrives.',
