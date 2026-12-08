@@ -51,7 +51,7 @@ export const VIEWS = {
   route() {
     const spots = COUNTRIES.th.provinces[0].spots;
     const a = spots[0], b = spots[1] || spots[0];
-    return shell('route', pageHeader('route.eyebrow', 'route.title', 'route.sub', 'route.fuel', 'fuel') +
+    return shell('route', pageHeader('route.eyebrow', 'route.title', 'route.sub', 'route.fuel', 'fuel') + frozenBox() + areaWarningBox({ unknown: true }) +
       `<div class="g g2"><div class="card pd">${tileMap(100.95, 12.5, 10, 380, [[PORT[0], PORT[1], 'A'], [b.coord[0], b.coord[1], '02'], [a.coord[0], a.coord[1], '01']], 1)}` +
       `<p class="muted">${t('route.demo')}</p></div>` +
       `<div class="card pd"><span class="trial">${t('trial.badge')}</span><h3>${t('route.yours')}</h3><p>${dateLabel()} · ${t('route.depart')}</p>` +
@@ -96,7 +96,7 @@ export const VIEWS = {
 
   fuel() {
     const m = fuelInputs;
-    return shell('fuel', pageHeader('fuel.eyebrow', 'fuel.title', 'fuel.sub', 'fuel.back', 'route') +
+    return shell('fuel', pageHeader('fuel.eyebrow', 'fuel.title', 'fuel.sub', 'fuel.back', 'route') + frozenBox() + areaWarningBox({ unknown: true }) +
       `<div class="g g2"><div class="card pd"><h3>${t('fuel.setup')}</h3><p>${t('fuel.setupSub')}</p>` +
       `<div class=fl>${t('fuel.boat')}<select><option>${t('route.boatValue')}</option></select></div>` +
       `<div class=fl>${t('fuel.km')}<input type=number inputmode=decimal value=${m.km} oninput="M.km=+this.value||0;fu()"></div>` +

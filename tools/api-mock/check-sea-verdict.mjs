@@ -120,6 +120,14 @@ check('go() and sea(): spots withheld because the sea is red give a red "do not 
   assert.ok(!go.includes('g g3') && !go.includes(NORMAL) && !sea.includes(NORMAL));
   assert.ok(sea.includes('ไม่ควรออกเรือ'), 'sea() warns');
 });
+check('route() and fuel(): a red area warns on the planning screens too', () => {
+  set('empty', 'withheld_sea_red');
+  for (const name of ['route', 'fuel']) assert.ok(VIEWS[name]().includes('ไม่ควรออกเรือ'), name + '() warns');
+});
+check('route() and fuel(): an unknown area says so on the planning screens', () => {
+  set('error');
+  for (const name of ['route', 'fuel']) assert.ok(VIEWS[name]().includes('ยังไม่ทราบสภาพทะเลของพื้นที่'), name + '() says unknown');
+});
 check('go(): a green area with a calm forecast behaves as before', () => {
   set('ok', 'ok', 'green');
   const html = VIEWS.go();
