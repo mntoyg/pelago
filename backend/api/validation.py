@@ -45,6 +45,12 @@ def validate_landing_query(pairs: list[tuple[str, str]]) -> tuple[str, int]:
     return province, int(raw_month)
 
 
+def validate_ask_query(pairs: list[tuple[str, str]]) -> str:
+    if len(pairs) != 1 or pairs[0][0] != "q" or not 1 <= len(pairs[0][1]) <= 200:
+        raise ValidationProblem("invalid_format", "q", "invalid input: q is required once, 1 to 200 characters")
+    return pairs[0][1]
+
+
 def validate_spots_query(
     pairs: list[tuple[str, str]],
     timezone_name: str,

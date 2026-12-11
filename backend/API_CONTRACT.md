@@ -656,3 +656,38 @@ Read-only, no database. The model file `backend/landing/model.json` is loaded on
 Errors use the problem format of section 5: 422 `validation_error` (bad, missing, repeated or extra parameter), 404
 `province_not_found` (the input is never echoed), 503 `model_unavailable` (no file, or a file that cannot be trusted).
 `Cache-Control: public, max-age=3600` on 200. Tests: `tests/test_api_landing.py`.
+
+### 13.1 Typed questions: `GET`/`HEAD /v1/landings/ask?q=TEXT`
+
+`q` appears once, 1 to 200 characters, no other parameter; otherwise 422 `validation_error`. 503 `model_unavailable` as
+above. The question is never echoed. No language model is used: the server returns data and the page words it.
+
+```text
+{"api_version", "status": "ok" | "need_more" | "not_understood" | "out_of_scope",
+ "intent": "top_species" | "species_places" | "species_price" | null,
+ "understood": {"province": string|null, "month": 1..12|null, "species": string|null},   // names as in the data
+ "missing": ["province" | "month" | "species"],                                          // need_more only
+ "answer": null
+         | {"species": [same items as /v1/landings/estimate]}                              // top_species
+         | {"places": [{"province", "tonnes_estimate", "price_baht_per_kg", "price_year"}]}  // species_places
+         | {"prices": [{"province", "price_baht_per_kg", "price_year"}]},                  // species_price
+ "basis", "limits"}                                                                       // as in the estimate
+```
+
+| Intent | Chosen when | Needs | Answer |
+| --- | --- | --- | --- |
+| `species_price` | a price word | species | the asked province, else up to 5 provinces, highest price first (each with its own `price_year`) |
+| `species_places` | a species, or "which province" / "where", and no price word | species, month | up to 5 provinces by estimated tonnes; **if a province was asked, only that province**, empty if nothing is estimated there |
+| `top_species` | otherwise | province, month | exactly the `species` of the estimate route |
+
+- `not_understood`: any word that is not a known word or name (nothing is corrected or guessed), "which month", or a
+  question with nothing to answer. `intent`, `answer` are null and `understood` is empty.
+- `out_of_scope`: weather, waves, wind, safety, going out, today or tomorrow, fishing spots, or where to catch. Same empty
+  fields.
+- `need_more`: a needed part is absent, given twice, or given as a group (shrimp, crab, mackerel, tuna, หมึก, ปลาโอ ...);
+  `understood` holds the parts that were clear. A province given twice also lands here for the species intents.
+- "This month" and "next month" use the Asia/Bangkok date. English names: the 21 provinces, and only these species
+  aliases: squid, cuttlefish, soft cuttlefish, octopus, anchovy, short / Indian / king / Spanish mackerel, round scad,
+  sardine(lla), skipjack, banana prawn, tiger prawn, blue (swimming) crab, mud crab, shark, stingray, mullet, grouper,
+  barracuda, red snapper, white / black pomfret, cockle, scallop. `เคย` (krill) is read only as `กุ้งเคย` or `ราคาเคย`.
+- Tests: `tests/test_landing_ask.py`. Access logs would hold `q`: keep them off or redact the query string.

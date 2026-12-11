@@ -237,12 +237,43 @@ class LandingModel:
     def data_years(self) -> tuple[int, int]:
         return self._years
 
+    def species(self) -> list[str]:
+        return list(self._species)
+
+    def basis(self) -> str:
+        return f"typical month, {self._years[0]}-{self._years[1]} commercial landings"
+
     def estimate(self, province: str, month: int) -> dict | None:
         """The typical month for a province: at most five species. None means the province is unknown."""
         if type(month) is not int or not 1 <= month <= 12:
             raise ValueError("month must be an integer from 1 to 12")
         if province not in self._provinces:
             return None
+        return {"province": province, "month": month, "method": "ridge" if self._chosen == "ridge" else "baseline",
+                "basis": self.basis(), "species": self._month_items(province, month)[:MAX_SPECIES],
+                "test": dict(self._test), "limits": list(LIMITS)}
+
+    def places(self, species: str, month: int, province: str | None = None) -> list[dict]:
+        """The provinces where `estimate` gives the species the most tonnes in that month, or only the one asked."""
+        found = []
+        for name in [province] if province else self._provinces:
+            for item in self._month_items(name, month):
+                if item["name_th"] == species:
+                    found.append({"province": name, "tonnes_estimate": item["tonnes_estimate"],
+                                  "price_baht_per_kg": item["price_baht_per_kg"], "price_year": item["price_year"]})
+        found.sort(key=lambda p: (-p["tonnes_estimate"], p["province"]))
+        return found[:MAX_SPECIES]
+
+    def prices(self, species: str, province: str | None = None) -> list[dict]:
+        """Latest yearly price per province, highest first; a price that would show as 0.0 is unknown, not free."""
+        found = [{"province": name, "price_baht_per_kg": round(item["price"], 1), "price_year": item["price_year"]}
+                 for name in ([province] if province else self._provinces)
+                 for item in self._series.get(name, []) if item["species"] == species and round(item["price"], 1) > 0]
+        found.sort(key=lambda p: (-p["price_baht_per_kg"], p["province"]))
+        return found[:MAX_SPECIES]
+
+    def _month_items(self, province: str, month: int) -> list[dict]:
+        """Every species of a province with something to show in that month, most tonnes first."""
         found = []
         for item in self._series.get(province, []):
             if self._chosen == "ridge":
@@ -258,9 +289,7 @@ class LandingModel:
                               "tonnes_max": round(item["month_max"][month - 1], 1),
                               "price_baht_per_kg": round(item["price"], 1), "price_year": item["price_year"]})
         found.sort(key=lambda s: (-s["tonnes_estimate"], s["name_th"]))
-        return {"province": province, "month": month, "method": "ridge" if self._chosen == "ridge" else "baseline",
-                "basis": f"typical month, {self._years[0]}-{self._years[1]} commercial landings",
-                "species": found[:MAX_SPECIES], "test": dict(self._test), "limits": list(LIMITS)}
+        return found
 
 
 def load_model(path: Path) -> LandingModel | None:
