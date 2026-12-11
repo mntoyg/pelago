@@ -21,6 +21,9 @@ const isAreaNode = (countryKey, provinceIndex) => countryKey === API_AREA_NODE.c
 // True while the user is looking at the API's area (the country level shows it as one of its provinces).
 export const isInAreaNode = () => selection.country === API_AREA_NODE.country && selection.province === API_AREA_NODE.province;
 
+// True for any spot or province of the backend's area, whichever data it currently shows.
+export const isAreaMarker = marker => isAreaNode(marker.countryKey, marker.provinceIndex);
+
 // True for a demo spot that is shown because the API was unreachable (these need the "demo" label).
 export const isFallbackMarker = marker => areaSpots.state === 'fallback' && isAreaNode(marker.countryKey, marker.provinceIndex);
 

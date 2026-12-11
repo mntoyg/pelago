@@ -67,6 +67,9 @@ export function areaWarningBox({ unknown = false } = {}) {
 export const legalLabel = () => (lang() === 'en' ? EN.LEGAL_INCOMPLETE_LABEL : LEGAL_INCOMPLETE_LABEL);
 export const fallbackLabel = () => (lang() === 'en' ? EN.DEMO_FALLBACK_LABEL : DEMO_FALLBACK_LABEL);
 
+// The sample banner of decision D9: the API could not be reached, so the spots and scores on screen are not results.
+export const fallbackBox = () => (areaSpots.state === 'fallback' ? `<div class="alert amber"><b>${fallbackLabel()}</b></div>` : '');
+
 // The legal-incomplete banner for API spots (the label is the one constant in src/config.js, open question 3).
 export function legalBox(spot) {
   if (!spot.api || spot.api.legalStatus !== 'incomplete') return '';
