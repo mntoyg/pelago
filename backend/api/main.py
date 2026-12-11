@@ -26,9 +26,11 @@ from ingest.config import CONFIG_DIR, AreaConfig, ConfigError, load_area
 from ingest.timeutil import local_date_of, local_today
 from fsi.moon import moon_for_local_date
 from landing.model import ModelError, load_model
+from landing.question import answer as answer_question
 
 from .repository import DatabaseUnavailable, PostgresRepository
-from .validation import ValidationProblem, validate_area_id, validate_landing_query, validate_spots_query
+from .validation import (ValidationProblem, validate_area_id, validate_ask_query, validate_landing_query,
+                         validate_spots_query)
 
 API_VERSION = "1.0"
 SERVICE_VERSION = "0.1.0"
@@ -552,6 +554,12 @@ def create_app(repository=None, *, cors_origins: tuple[str, ...] | None = None, 
         if answer is None:
             raise APIProblem(404, "province_not_found", "Invalid input", "invalid input: the model has no data for this province.")
         return _response(request, answer, "public, max-age=3600")
+
+    @app.api_route("/v1/landings/ask", methods=["GET", "HEAD"])
+    async def landing_ask(request: Request):
+        text = validate_ask_query(list(request.query_params.multi_items()))
+        body = answer_question(landing_model(), text, local_today("Asia/Bangkok").month)
+        return _response(request, {"api_version": API_VERSION, **body}, "public, max-age=3600")
 
     @app.api_route("/v1/areas", methods=["GET", "HEAD"])
     async def areas(request: Request):
