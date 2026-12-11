@@ -47,9 +47,42 @@ Items marked **PROPOSED** are the PM's suggestions and are not agreed scope unti
 
 ## 4. Next up
 
+### 4.1 Backlog before deploy (checked 2026-12-11 on `main` `c7bb59f`)
+
+Checked: backend 581 passed 56 skipped (database tests last passed in full, 637, on `28e56f7`), `tools/local-demo`
+54 passed, node checks 13/13, syntax 36 files, browser run against the mock API: the red warning shows on go, sea,
+route and fuel; no live request storm on the Asia view; no console errors.
+
+**Blockers for a public link**
+
+| Id | Item | Who |
+| --- | --- | --- |
+| D1 | **Decided by the owner 2026-12-11: frozen-date demo.** Load the one frozen day (2026-11-30) into the hosted database once and set `API_FROZEN_DATE_DEFAULT = '2026-11-30'`; no daily scheduler before the deadline. The page and the committee are told the data is that day's | SAE 01 |
+| D2 | `API_BASE_URL_DEFAULT` is empty, so a public page shows "unknown"; `CORS_ALLOW_ORIGINS` must hold the page origin | SAE 01, after the API host exists |
+| D3 | Rate limit keys on the socket peer (`api/main.py`, no `X-Forwarded-For`): behind a host proxy all visitors share 60 requests a minute (F-34; behaviour on the host not measured) | backend |
+| D4 | `main` is 20 commits ahead of `origin/main`; a static host serving the repository root needs Root Directory `frontend/` first | owner |
+| D5 | Landing data licence unconfirmed (A1): without it deploy without `model.json` (the AI panel says it is unavailable) | owner |
+| D6 | State of the hosted database not verified (which project, schema, data, roles) | SAE 01, with the owner's yes to read it |
+| D7 | No written deploy plan exists yet | SAE 01 |
+
+**Should fix before the committee uses it**
+
+| Id | Item |
+| --- | --- |
+| S1 | SOS screen has no rescue number (needs official numbers from the owner) |
+| S2 | N12: "latest data" and "today" wording on a frozen run (matters more with a frozen demo) |
+| S3 | N11 two moon values on one card; N1 all-province test figure under one province |
+| S4 | Mock screens: Fish ID and six example journal trips are labelled as examples; decide to keep or hide |
+| S5 | One privacy line: the browser calls Open-Meteo, Esri, NASA, NOAA and Google Fonts; we store nothing |
+| S6 | No test on a real phone yet (possible only after a link exists) |
+
+**After the deadline:** sticky warning header, home port and distance for spots, silent price-form errors, rescue
+numbers per country, one database connection per query, medium-boat results, stale run sheet (N14).
+
 ### 4.0 Plan to the 2026-12-15 deadline (owner agreed 2026-12-08; this replaces older plans below)
 
-**Goal for 12-15:** a public trial link that opens on a phone, Chonburi coast only, with daily data, labelled
+**Goal for 12-15:** a public trial link that opens on a phone, Chonburi coast only, with the frozen day 2026-11-30
+(changed from daily data by the owner on 2026-12-11), labelled
 "trial, not for deciding whether to go out". Real use by fishermen is **not** in scope: closed waters are not loaded,
 accuracy is not measured, and the second area (Rayong) is deferred.
 
