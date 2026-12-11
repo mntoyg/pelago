@@ -83,6 +83,11 @@ numbers per country, one database connection per query, medium-boat results, sta
 
 Free plans and host behaviour below are **UNVERIFIED**: confirm each on the host's own page when doing the step.
 
+**Decided 2026-12-11: the teammate does the deployment**, so steps 2 to 9 are theirs; this side delivers `main`, the
+two frozen data files (not in git: send them privately) and answers. Read-only check that day: the Supabase project
+`pelago-codeaegis-2026` exists in the owner's account (Singapore, PostgreSQL 17) and is **paused**, so its tables and
+migrations could not be read.
+
 | # | Step | Who | Done when |
 | --- | --- | --- | --- |
 | 1 | Merge `fix/before-deploy` into `main`; confirm where the teammate's site deploys from; push `main` | owner's yes; PM | `git ls-remote origin main` shows the new commit |
