@@ -13,8 +13,8 @@ import { t, latin } from './i18n.js';
 const chevron = '<span style="color:var(--mu)">›</span>';
 
 // Map-layer checkboxes. Only the chlorophyll layer is switchable for now (the others are display-only).
-function layerToggles() {
-  return [['fsi', t('side.layerLive'), 1], ['chl', t('side.layerChl'), layers.chl], ['zone', t('side.layerZone'), 0]]
+function layerToggles(past) {
+  return [['fsi', past ? S().FROZEN_LAYER : t('side.layerLive'), 1], ['chl', t('side.layerChl'), layers.chl], ['zone', t('side.layerZone'), 0]]
     .map(([key, name, on]) => `<div class="ck ${on ? '' : 'off'}" onclick="tg('${key}')" style="cursor:pointer"><span></span>${name}</div>`)
     .join('');
 }
@@ -63,15 +63,18 @@ export function renderSelection() {
       const live = hasLiveSignal(q);
       const marker = { countryKey: selection.country, provinceIndex: selection.province, spot: q };
       const confidence = t('side.conf', { value: confidenceText(marker, q.fsi >= 75 ? 'medium' : 'low') });
-      const score = live ? t('side.live', { n: q.fsi }) + ' · ' + confidence : (q.liveMiss ? t('side.miss') : t('side.wait'));
+      // A frozen run's backend point is past data; a reference point of another coast really has a live temperature.
+      const signal = q.api && isFrozenRun() ? `FSI ${q.fsi} · ${S().FROZEN_CHIP_NOTE}` : t('side.live', { n: q.fsi });
+      const score = live ? signal + ' · ' + confidence : (q.liveMiss ? t('side.miss') : t('side.wait'));
       return `<button type="button" class="it ${i === selection.spot ? 'on' : ''}" onclick="go('${selection.country}',${selection.province},${i})"><span><b>${String(i + 1).padStart(2, '0')} ${latin(q.name, t('spot.point'))}</b><i><span class="trial">${t('trial.badge')}</span> ${score}</i></span>${chevron}</button>`;
     }).join('');
     if (province.spots.length && isFallbackMarker({ countryKey: selection.country, provinceIndex: selection.province })) h += `<div class=note style="margin-top:0">${t('demo.fallback')}</div>`;
     if (province.spots.length && province.spots[0].api) h += howToReadBox();
   }
   h += '</nav>';
-  h += `<label class=dsk>${t('side.layers')}</label>` + layerToggles() + '';
-  h += `<div class=note>${t('side.note')}</div>`;
+  const past = isInAreaNode() && isFrozenRun() && !!province?.spots[0]?.api;
+  h += `<label class=dsk>${t('side.layers')}</label>` + layerToggles(past) + '';
+  h += `<div class=note>${past ? S().FROZEN_SIDE_NOTE : t('side.note')}</div>`;
   $('#side').innerHTML = h;
 
   // headline and breadcrumb over the map

@@ -128,7 +128,7 @@ frontend/src/
     i18n.js           Language switch (English and Thai).
     i18n-en.js        English copy; it must contain no Thai letters (frontend/tests/en-no-thai.spec.js).
     i18n-th.js        Thai copy, with the same keys as i18n-en.js.
-    landing-ai.js     "AI: landed seafood" panel (only with a backend API); client in services/landing-api.js, check: node tools/api-mock/check-landing.mjs.
+    landing-ai.js     "AI: landed seafood" panel with its question box (only with a backend API); client in services/landing-api.js, checks: node tools/api-mock/check-landing.mjs and check-ask.mjs.
     area-text.js      Thai wording for the backend-driven area: no-spots reasons, the single confidence value, data age.
     overview.js       Date chip and time-of-day strip.
     layout.js         Workspace shell, page header, static tile map.
@@ -284,6 +284,8 @@ From the repository root, run a check with `node tools/api-mock/<name>.mjs`. It 
 | `check-reason-sentence.mjs` | the spot sentence says when chlorophyll is missing |
 | `check-confidence-reasons.mjs` | an unknown confidence reason is ignored |
 | `check-landing.mjs` | the landing estimate client turns each server answer into the right on-screen state |
+| `check-ask.mjs` | the question box in the AI panel: each reply status, text-only rendering, English names, no double submit |
+| `check-frozen-rows.mjs` | a frozen run never calls the area's points "live" and never tags a coast "latest" |
 | `check-zero-size.mjs` | a hidden or 0 x 0 map does not break the render loop, and a sized map draws only finite numbers |
 
 ## Data sources and attribution

@@ -86,6 +86,39 @@ def problem(code, status, title):
             "detail": "ILLUSTRATIVE MOCK ERROR.", "request_id": "mock-0000"}
 
 
+# ---- landing routes (the AI panel). ILLUSTRATIVE numbers, not model output. ----
+
+LANDING_SPECIES = [{"name_th": n, "tonnes_estimate": t, "tonnes_min": t // 2, "tonnes_max": t * 2,
+                    "price_baht_per_kg": p, "price_year": 2023}
+                   for n, t, p in (("ปลากะตัก", 700, 17), ("หมึกกล้วย", 380, 210), ("ปลาสีกุน", 300, 39))]
+
+
+def landing_ask(q):
+    """A crude keyword stand-in for the real route, only so that every reply shape can be seen on screen."""
+    low = q.lower()
+    reply = {"status": "ok", "intent": None, "understood": {"province": None, "month": None, "species": None},
+             "missing": [], "answer": None, "basis": "ILLUSTRATIVE", "limits": []}
+    if any(w in low for w in ("weather", "rain", "wave", "ฝน", "คลื่น", "อากาศ")):
+        return dict(reply, status="out_of_scope")
+    if "ราคา" in q or "price" in low:
+        reply.update(intent="species_price", understood={"province": "ระยอง", "month": None, "species": "ปลากะตัก"},
+                     answer={"prices": [{"province": "ระยอง", "price_baht_per_kg": 17, "price_year": 2023}]})
+    elif "จังหวัดไหน" in q or "which province" in low:
+        reply.update(intent="species_places", understood={"province": None, "month": None, "species": "หมึกกล้วย"},
+                     answer={"places": [{"province": n, "tonnes_estimate": t, "price_baht_per_kg": p, "price_year": 2023}
+                                        for n, t, p in (("ระยอง", 420, 205), ("ชุมพร", 310, 190))]})
+    elif "ชลบุรี" in q or "chonburi" in low:
+        month = 12 if ("ธันวา" in q or "december" in low) else None
+        reply.update(intent="top_species", understood={"province": "ชลบุรี", "month": month, "species": None})
+        if month is None:
+            reply.update(status="need_more", missing=["month"])
+        else:
+            reply.update(answer={"species": LANDING_SPECIES})
+    else:
+        return dict(reply, status="not_understood")
+    return reply
+
+
 class Handler(BaseHTTPRequestHandler):
     scenario = "ok"
     log = []   # last requests, readable at /__requests (mock only)
@@ -117,6 +150,25 @@ class Handler(BaseHTTPRequestHandler):
     def do_HEAD(self):
         self.do_GET()
 
+    def landings(self, route, query):
+        value = lambda name: query.get(name, [""])[0]
+        if route == "provinces":
+            return self.send_json(200, {"provinces": ["ชลบุรี", "ระยอง", "ชุมพร"], "data_years": [2019, 2023]})
+        if route == "estimate":
+            if not value("month").isdigit() or not 1 <= int(value("month")) <= 12:
+                return self.send_json(422, dict(problem("validation_error", 422, "Validation error"), errors=[{"param": "month"}]), "application/problem+json")
+            return self.send_json(200, {"province": value("province"), "month": int(value("month")), "method": "ridge",
+                                        "basis": "ILLUSTRATIVE", "species": LANDING_SPECIES, "limits": [],
+                                        "test": {"year": 2023, "mae_model": 1, "mae_baseline": 2, "top5_overlap": 0.5}})
+        if route == "ask":
+            q = value("q")
+            if not 1 <= len(q) <= 200:
+                return self.send_json(422, dict(problem("validation_error", 422, "Validation error"), errors=[{"param": "q"}]), "application/problem+json")
+            if q == "model-off":
+                return self.send_json(503, problem("model_unavailable", 503, "Model unavailable"), "application/problem+json")
+            return self.send_json(200, landing_ask(q))
+        return self.send_json(404, problem("not_found", 404, "Not found"), "application/problem+json")
+
     def do_GET(self):
         parts = urlsplit(self.path)
         query = parse_qs(parts.query, keep_blank_values=True)
@@ -128,6 +180,8 @@ class Handler(BaseHTTPRequestHandler):
         if parts.path == "/v1/health":
             return self.send_json(200, {"api_version": "1.0", "status": "ok", "service_version": "mock",
                                         "time": "2026-11-30T21:20:00Z", "checks": {"database": "ok"}})
+        if parts.path.startswith("/v1/landings/"):
+            return self.landings(parts.path[len("/v1/landings/"):], query)
         prefix = "/v1/areas/"
         if not (parts.path.startswith(prefix) and parts.path.endswith("/spots")):
             return self.send_json(404, problem("not_found", 404, "Not found"), "application/problem+json")
