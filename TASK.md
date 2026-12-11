@@ -79,6 +79,21 @@ route and fuel; no live request storm on the Asia view; no console errors.
 **After the deadline:** sticky warning header, home port and distance for spots, silent price-form errors, rescue
 numbers per country, one database connection per query, medium-boat results, stale run sheet (N14).
 
+### Close of 2026-12-11 (PM 06)
+
+**Done:** `main` `d484c77` (local, not pushed; GitHub `main` is still `6898dc6`) holds the new UI, the safety fixes, the
+API-down warning, the rate limit behind a proxy, and questions typed as a sentence (`/v1/landings/ask` and the box in
+the AI panel). Checked: backend 668 passed 56 skipped, `tools/local-demo` 54, node checks 17/17. SWE 01 rehearsed the
+full local stack from that commit (14 steps, desktop and phone width, TH and EN) and all passed. Every process was then
+stopped; the local database container is gone and is rebuilt from the frozen files.
+
+**To fix:** `[Low]` a question with "หน้าฝน" is read as a weather question; the first laptop screen is the Asia map with
+no warning; map imagery and live temperature need internet.
+
+**Left:** before showing: run `.local/r4-run/start-demo-r4.ps1` (its database path has not been tested). Push `main`
+after telling the teammate to set Root Directory `frontend/`. From the owner: rescue numbers, landing data licence,
+closed-waters source, send the two frozen data files to the teammate. Deployment is the teammate's (4.2).
+
 ### 4.2 Deploy steps, frozen day 2026-11-30 (written 2026-12-11; no step has been run on a host)
 
 Free plans and host behaviour below are **UNVERIFIED**: confirm each on the host's own page when doing the step.
