@@ -79,6 +79,25 @@ route and fuel; no live request storm on the Asia view; no console errors.
 **After the deadline:** sticky warning header, home port and distance for spots, silent price-form errors, rescue
 numbers per country, one database connection per query, medium-boat results, stale run sheet (N14).
 
+### 4.2 Deploy steps, frozen day 2026-11-30 (written 2026-12-11; no step has been run on a host)
+
+Free plans and host behaviour below are **UNVERIFIED**: confirm each on the host's own page when doing the step.
+
+| # | Step | Who | Done when |
+| --- | --- | --- | --- |
+| 1 | Merge `fix/before-deploy` into `main`; confirm where the teammate's site deploys from; push `main` | owner's yes; PM | `git ls-remote origin main` shows the new commit |
+| 2 | Database: pick the PostGIS project (Supabase), check which migrations and tables it already has before changing anything (`backend/db/migrations/`) | owner login; PM reads with the owner's yes | tables of the migration exist, role `pelago_api` is read-only |
+| 3 | Load the one frozen day from `demo-data` with its attribution file; whether the local snapshot SQL loads unchanged on the hosted database is **UNKNOWN** | owner runs the command we prepare | five spots for 2026-11-30 through the API |
+| 4 | API: Render service from `render.yaml` (free, Singapore). Set `DATABASE_URL` (read-only role), `CORS_ALLOW_ORIGINS` (the page origin only), `TRUSTED_PROXY_HOPS` (start with 1, then step 7) | owner, in the Render page | `/v1/health` says `database: ok` |
+| 5 | Page: in `frontend/src/config.js` set `API_BASE_URL_DEFAULT` to the API's https address and `API_FROZEN_DATE_DEFAULT = '2026-11-30'`; commit and push | PM, owner's yes | the diff has only those two lines |
+| 6 | Static host: new Vercel project from this repository, Root Directory `frontend/` | owner | the page opens, red box and "ข้อมูลย้อนหลัง" show |
+| 7 | Rate limit: send 61 quick requests with different made-up `X-Forwarded-For` values and expect a 429; then open the page from a phone on mobile data and expect it to work | PM, owner's phone | both observed; if not, change `TRUSTED_PROXY_HOPS` |
+| 8 | No `model.json` on the host until the landing licence is confirmed: the AI panel must say it is unavailable | check after step 4 | panel text seen |
+| 9 | Phone check on the real link (iPhone and Android), then record the video | owner | recorded |
+
+**Rollback:** remove the two lines of step 5 and push, or delete the static project; nothing writes to the database.
+**Still needed from the owner:** hosting accounts, rescue numbers, landing data licence, closed-waters source.
+
 ### 4.0 Plan to the 2026-12-15 deadline (owner agreed 2026-12-08; this replaces older plans below)
 
 **Goal for 12-15:** a public trial link that opens on a phone, Chonburi coast only, with the frozen day 2026-11-30

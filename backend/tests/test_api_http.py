@@ -266,6 +266,39 @@ def test_rate_limit_is_bounded_and_returns_retry_after():
     assert set(test_client.app.state.limiter._buckets) == {"127.0.0.1"}
 
 
+def test_behind_a_trusted_proxy_each_visitor_has_its_own_limit(monkeypatch):
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", "1")
+    test_client = client(rate_limit=1)
+    first = {"X-Forwarded-For": "198.51.100.1"}
+    assert test_client.get("/v1/health", headers=first).status_code == 200
+    assert test_client.get("/v1/health", headers={"X-Forwarded-For": "198.51.100.2"}).status_code == 200
+    assert test_client.get("/v1/health", headers=first).status_code == 429
+
+
+def test_a_visitor_cannot_escape_the_limit_by_adding_entries_to_the_forwarded_header(monkeypatch):
+    """Only the entry the trusted proxy appended (counted from the right) is believed."""
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", "1")
+    test_client = client(rate_limit=1)
+    assert test_client.get("/v1/health", headers={"X-Forwarded-For": "203.0.113.9, 198.51.100.1"}).status_code == 200
+    again = test_client.get("/v1/health", headers={"X-Forwarded-For": "203.0.113.10, 198.51.100.1"})
+    assert again.status_code == 429
+    assert set(test_client.app.state.limiter._buckets) == {"198.51.100.1"}
+
+
+def test_a_request_with_fewer_entries_than_the_trusted_hops_falls_back_to_the_peer(monkeypatch):
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", "2")
+    test_client = client(rate_limit=1)
+    assert test_client.get("/v1/health", headers={"X-Forwarded-For": "198.51.100.1"}).status_code == 200
+    assert set(test_client.app.state.limiter._buckets) == {"127.0.0.1"}
+
+
+@pytest.mark.parametrize("value", ["-1", "11", "one", "1.5"])
+def test_an_invalid_trusted_hop_count_is_refused_at_start(monkeypatch, value):
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", value)
+    with pytest.raises(ValueError):
+        client()
+
+
 def test_rate_limiter_bounds_distinct_client_keys_and_reclaims_expired_windows():
     limiter = RateLimiter(limit=10, window_seconds=10, max_keys=2)
     assert limiter.allow("client-a", now=1)[0] is True

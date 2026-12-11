@@ -59,7 +59,9 @@ const DEMO_URL = '?api=http://127.0.0.1:8010&date=2026-11-29';
 async function expectChip(name, options, wantDate, wantState) {
   const { html, state } = await chipFor(options);
   if (wantState && state !== wantState) fail(`${name}: area state "${state}", expected "${wantState}"`);
-  const want = wantDate + '<em>ข้อมูลล่าสุด</em>';
+  // A data date shown on a local run with ?date= is a stopped day, so it must not be worded as the latest data.
+  const frozen = wantDate === DATA_DAY && options.search.includes('date=');
+  const want = wantDate + (frozen ? '<em>ข้อมูลย้อนหลัง</em>' : '<em>ข้อมูลล่าสุด</em>');
   if (html !== want) fail(`${name}: chip is ${JSON.stringify(html)}, expected ${JSON.stringify(want)}`);
   pass(`${name} -> ${wantDate}`);
 }

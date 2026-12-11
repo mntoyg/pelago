@@ -10,7 +10,7 @@ import { sourceStatus } from '../services/source-status.js';
 import { areaSpots, isFallbackMarker } from '../services/area-spots.js';
 import { noSpotsNotice, frozenBox, seaStateBox, seaStateNotice, legalBox, spotSentence, confidenceText, frozenTitleText } from './area-text.js';
 import { S } from './strings.js';
-import { frozenDate } from '../config.js';
+import { frozenDate, isFrozenRun } from '../config.js';
 import { thaiDate } from '../utils.js';
 
 // Keeps the teaser card next to the focused marker (the detail card is pinned by CSS instead).
@@ -133,5 +133,5 @@ export function renderPopup() {
   const coast = country ? latin(country.provinces[marker.provinceIndex].name, t('place.coast')) : '';
   el.innerHTML = !selection.country
     ? `<span class=tag>${t('pop.tag')}</span><h3>${latin(COUNTRIES[marker.countryKey].waters, place + ' ' + t('place.waters'))}</h3><p>${hasLiveSignal(spot) ? t('pop.live', { n: spot.fsi }) : t('pop.wait')}</p><a onclick="go('${marker.countryKey}')">${t('pop.openCountry', { name: place })}</a>`
-    : `<span class=tag>${t('pop.latest')}</span><h3>${coast}</h3><p>${t('pop.count', { n: country.provinces[marker.provinceIndex].spots.length })}${marker.spot.api ? '<br>' + latin(seaStateNotice() && seaStateNotice().text, t('place.local')) : ''}${marker.spot.api && frozenDate() ? '<br><b>' + frozenTitleText(frozenDate()) + '</b>' : ''}${isFallbackMarker(marker) ? '<br>' + t('demo.fallback') : marker.spot.api && marker.spot.api.legalStatus === 'incomplete' ? '<br>' + t('legal.incomplete') : ''}</p><a onclick="go('${marker.countryKey}',${marker.provinceIndex})">${t('pop.openCoast', { name: coast })}</a>`;
+    : `<span class=tag>${marker.spot.api && isFrozenRun() ? S().FROZEN_CHIP_NOTE : t('pop.latest')}</span><h3>${coast}</h3><p>${t('pop.count', { n: country.provinces[marker.provinceIndex].spots.length })}${marker.spot.api ? '<br>' + latin(seaStateNotice() && seaStateNotice().text, t('place.local')) : ''}${marker.spot.api && frozenDate() ? '<br><b>' + frozenTitleText(frozenDate()) + '</b>' : ''}${isFallbackMarker(marker) ? '<br>' + t('demo.fallback') : marker.spot.api && marker.spot.api.legalStatus === 'incomplete' ? '<br>' + t('legal.incomplete') : ''}</p><a onclick="go('${marker.countryKey}',${marker.provinceIndex})">${t('pop.openCoast', { name: coast })}</a>`;
 }

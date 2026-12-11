@@ -62,6 +62,9 @@ export const frozenDate = () => {
   if (!usingDeployedApi() || API_FROZEN_DATE_DEFAULT === '') return null;
   return isValidLocalDemoDate(API_FROZEN_DATE_DEFAULT) ? API_FROZEN_DATE_DEFAULT : '';
 };
+// The spots on screen belong to a stopped day: the local demo's ?date= or the deployed page's frozen day. Words such as
+// "latest" or "today" must not be used for them.
+export const isFrozenRun = () => !!(frozenDate() || localDemoDateFromAddressBar());
 export const API_AREA_ID = 'th-chonburi-coast';   // the one area the API serves this week
 export const API_AREA_NODE = { country: 'th', province: 0 };   // the province in COUNTRIES that this area replaces
 export const API_BOAT_CLASS = 'small';            // decision D10: small boats only in the UI

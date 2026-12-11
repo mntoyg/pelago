@@ -168,6 +168,7 @@ anywhere in git):
 | `DATABASE_URL` | API | connection string of the **read-only** role |
 | `DATABASE_URL_INGEST` | ingest, FSI, compute | connection string of the write role |
 | `CORS_ALLOW_ORIGINS` | API | comma-separated front-end origins |
+| `TRUSTED_PROXY_HOPS` | API | proxies in front of the API that append to `X-Forwarded-For` (0 to 10, default 0). With a host proxy and 0, all visitors share one rate limit; set it only after checking what the host sends |
 | `LOG_LEVEL` | ingest, FSI, compute | default `INFO` |
 | `GFW_API_TOKEN` | back-test only | Global Fishing Watch token, **internal back-testing only** (licence CC BY-NC); never read by the API |
 

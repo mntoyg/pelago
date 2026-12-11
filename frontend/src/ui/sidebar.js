@@ -4,7 +4,7 @@ import { COUNTRIES } from '../data/spots.js';
 import { selection, layers } from '../state.js';
 import { renderPopup, prefetchSignals } from './popup.js';
 import { isFallbackMarker, isInAreaNode } from '../services/area-spots.js';
-import { frozenDate } from '../config.js';
+import { frozenDate, isFrozenRun } from '../config.js';
 import { S } from './strings.js';
 import { hasLiveSignal, liveProgress } from '../services/marine-data.js';
 import { noSpotsNotice, seaStateBox, legalBox, howToReadBox, frozenBox, wakingBox, confidenceText } from './area-text.js';
@@ -44,7 +44,7 @@ export function renderSelection() {
     h += `<label>${t('side.pickProvince')}</label><select onchange="pickP(this.value)"><option value="">${t('side.anyProvince')}</option>` +
       country.provinces.map((q, i) => `<option value=${i} ${i === selection.province ? 'selected' : ''}>${latin(q.name, t('place.coast') + ' ' + (i + 1))}</option>`).join('') + '</select>';
   }
-  h += '<label>' + (!country ? t('side.start') : !province ? t('side.coasts') : isInAreaNode() && frozenDate() ? S().FROZEN_SPOTS_LABEL : t('side.pointsToday')) + '</label>';
+  h += '<label>' + (!country ? t('side.start') : !province ? t('side.coasts') : isInAreaNode() && isFrozenRun() ? S().FROZEN_SPOTS_LABEL : t('side.pointsToday')) + '</label>';
   h += '<nav id="map-list" aria-label="' + t('a11y.spots') + '">';
   if (!country) {
     h += `<div class=note>${t('side.legal')}</div>`;

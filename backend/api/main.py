@@ -408,11 +408,33 @@ def _filter_spots(rows: list[dict[str, Any]], area: AreaConfig,
     return picked
 
 
+def _trusted_proxy_hops() -> int:
+    """How many reverse proxies in front of this process append to X-Forwarded-For. 0 (the default) trusts none."""
+    raw = os.environ.get("TRUSTED_PROXY_HOPS", "").strip()
+    if not raw:
+        return 0
+    if not raw.isascii() or not raw.isdigit() or int(raw) > 10:
+        raise ValueError("TRUSTED_PROXY_HOPS must be a whole number from 0 to 10")
+    return int(raw)
+
+
+def _client_key(request: Request, hops: int) -> str:
+    """The address the rate limit counts. Behind trusted proxies it is the entry the outermost of them appended,
+    counted from the right: everything further left came from the visitor and could be made up."""
+    if hops:
+        forwarded = ",".join(request.headers.getlist("x-forwarded-for"))
+        entries = [entry.strip() for entry in forwarded.split(",") if entry.strip()]
+        if len(entries) >= hops:
+            return entries[-hops][:64]
+    return request.client.host if request.client else "unknown"
+
+
 def create_app(repository=None, *, cors_origins: tuple[str, ...] | None = None, rate_limit: int = 60,
                landing_model_path: Path | None = None) -> FastAPI:
     app = FastAPI(title="Pelago Asia API", version=SERVICE_VERSION, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.repository = repository or PostgresRepository()
     app.state.limiter = RateLimiter(limit=rate_limit)
+    proxy_hops = _trusted_proxy_hops()
     try:
         app.state.landing = load_model(landing_model_path or LANDING_MODEL_PATH)
     except ModelError as exc:
@@ -445,7 +467,7 @@ def create_app(repository=None, *, cors_origins: tuple[str, ...] | None = None, 
                 {"param": "query", "code": "invalid_format", "message": "request target is too long"}
             ])
         else:
-            client_key = request.client.host if request.client else "unknown"
+            client_key = _client_key(request, proxy_hops)
             allowed, retry = app.state.limiter.allow(client_key)
             if request.method not in ("OPTIONS",) and not allowed:
                 response = _problem_body(request, 429, "rate_limited", "Rate limit exceeded", "Please retry later.")

@@ -18,3 +18,7 @@ services:
         sync: false
       - key: CORS_ALLOW_ORIGINS
         sync: false
+      # Number of proxies that append to X-Forwarded-For, so the rate limit counts each visitor and not the proxy.
+      # Unset means 0: set it only after checking what the host actually sends.
+      - key: TRUSTED_PROXY_HOPS
+        sync: false
