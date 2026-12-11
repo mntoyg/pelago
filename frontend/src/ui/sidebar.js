@@ -7,7 +7,7 @@ import { isFallbackMarker, isInAreaNode } from '../services/area-spots.js';
 import { frozenDate, isFrozenRun } from '../config.js';
 import { S } from './strings.js';
 import { hasLiveSignal, liveProgress } from '../services/marine-data.js';
-import { noSpotsNotice, seaStateBox, legalBox, howToReadBox, frozenBox, wakingBox, confidenceText } from './area-text.js';
+import { noSpotsNotice, areaWarningBox, fallbackBox, fallbackLabel, legalBox, howToReadBox, frozenBox, wakingBox, confidenceText } from './area-text.js';
 import { t, latin } from './i18n.js';
 
 const chevron = '<span style="color:var(--mu)">›</span>';
@@ -31,7 +31,7 @@ export function renderSelection() {
   // sidebar
   // For the backend area the safety banners come FIRST (before the headline and the selects, so they are not buried on a phone).
   let h = wakingBox();
-  if (province && isInAreaNode()) h += frozenBox() + (province.spots.length ? seaStateBox() + legalBox(province.spots[0]) : '');
+  if (province && isInAreaNode()) h += frozenBox() + areaWarningBox({ unknown: true }) + fallbackBox() + (province.spots.length ? legalBox(province.spots[0]) : '');
   const cname = country ? latin(country.name, country.short) : '';
   const pname = province ? latin(province.name, t('place.coast') + ' ' + (selection.province + 1)) : '';
   h += '<div class=eb>OCEAN INTELLIGENCE</div>';
@@ -44,7 +44,7 @@ export function renderSelection() {
     h += `<label>${t('side.pickProvince')}</label><select onchange="pickP(this.value)"><option value="">${t('side.anyProvince')}</option>` +
       country.provinces.map((q, i) => `<option value=${i} ${i === selection.province ? 'selected' : ''}>${latin(q.name, t('place.coast') + ' ' + (i + 1))}</option>`).join('') + '</select>';
   }
-  h += '<label>' + (!country ? t('side.start') : !province ? t('side.coasts') : isInAreaNode() && isFrozenRun() ? S().FROZEN_SPOTS_LABEL : t('side.pointsToday')) + '</label>';
+  h += '<label>' + (!country ? t('side.start') : !province ? t('side.coasts') : isFallbackMarker({ countryKey: selection.country, provinceIndex: selection.province }) ? fallbackLabel() : isInAreaNode() && isFrozenRun() ? S().FROZEN_SPOTS_LABEL : t('side.pointsToday')) + '</label>';
   h += '<nav id="map-list" aria-label="' + t('a11y.spots') + '">';
   if (!country) {
     h += `<div class=note>${t('side.legal')}</div>`;

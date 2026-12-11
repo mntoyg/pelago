@@ -7,8 +7,8 @@ import { project } from '../map/projection.js';
 import { fetchSpotSignal, hasLiveSignal, pumpLiveSignals } from '../services/marine-data.js';
 import { t, latin, moonLine } from './i18n.js';
 import { sourceStatus } from '../services/source-status.js';
-import { areaSpots, isFallbackMarker } from '../services/area-spots.js';
-import { noSpotsNotice, frozenBox, seaStateBox, seaStateNotice, legalBox, spotSentence, confidenceText, frozenTitleText } from './area-text.js';
+import { areaSpots, isAreaMarker, isFallbackMarker } from '../services/area-spots.js';
+import { noSpotsNotice, frozenBox, seaStateBox, seaStateNotice, areaWarningBox, fallbackBox, legalBox, spotSentence, confidenceText, frozenTitleText } from './area-text.js';
 import { S } from './strings.js';
 import { frozenDate, isFrozenRun } from '../config.js';
 import { thaiDate } from '../utils.js';
@@ -97,7 +97,7 @@ export function renderPopup() {
     const allLive = signal.sst != null && signal.chl != null && signal.depth != null;
     // The close button floats beside the first box, so the red box stays the first thing in the card.
     el.innerHTML = `<button type="button" class="card-close" aria-label="${t('card.close')}" onclick="closeCard()">✕</button>` +
-      (spot.api ? frozenBox() + seaStateBox() + legalBox(spot) : '') +
+      (spot.api ? frozenBox() + seaStateBox() + legalBox(spot) : isAreaMarker(marker) ? areaWarningBox({ unknown: true }) + fallbackBox() : '') +
       `<p class="trial">${t('trial.badge')}</p>` +
       `<span class=tag>${t('card.point', { n: String(marker.spotIndex + 1).padStart(2, '0'), place: latin(COUNTRIES[marker.countryKey].name, COUNTRIES[marker.countryKey].short) })}</span>` +
       `<h3>${latin(spot.name, t('spot.point') + ' ' + (marker.spotIndex + 1))}</h3>` +

@@ -173,6 +173,8 @@ the page behaves exactly as the browser-only demo. With it set, the Chonburi pro
   (do not commit that edit). The mock's data is ILLUSTRATIVE; never present it as real.
 - Check decision D9 without a browser: `node tools/api-mock/check-d9.mjs` (stubbed `fetch`, one line per case, exits 1 on
   the first violation).
+- Check the map screen when the API cannot be reached: `node tools/api-mock/check-api-down.mjs` (the D9 sample spots sit
+  under an "area sea state unknown" box and the sample label, in both languages).
 
 ### Conventions
 
