@@ -71,6 +71,8 @@ export const frozenTitle = dateText => `ข้อมูลย้อนหลั�
 export const FROZEN_DETAIL = 'เป็นผลคำนวณที่หยุดไว้เพื่อสาธิต ไม่ใช่การพยากรณ์ของวันนี้';
 export const FROZEN_SPOTS_LABEL = 'จุดจากข้อมูลวันที่หยุดไว้';
 export const FROZEN_CHIP_NOTE = 'ข้อมูลย้อนหลัง';
+export const FROZEN_LAYER = 'ดัชนีจากข้อมูลย้อนหลัง';
+export const FROZEN_SIDE_NOTE = 'คะแนนของจุดคิดจากข้อมูลย้อนหลังของวันที่หยุดไว้ สีคลอโรฟิลล์บนแผนที่มาจาก NASA MODIS Aqua และไม่ใช่ใบอนุญาตให้จับ';
 
 // ---- Landing estimate panel (src/ui/landing-ai.js). AI-written Thai, NOT yet read by a native speaker (F-47). ----
 export const LANDING_TEXT = {
@@ -94,6 +96,23 @@ export const LANDING_TEXT = {
   unavailable: 'ยังใช้โมเดลไม่ได้: เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ หรือเซิร์ฟเวอร์ไม่มีโมเดล',
   busy: 'ถามถี่เกินไป กรุณารอสักครู่แล้วลองใหม่',
   error: 'คำตอบจากเซิร์ฟเวอร์ผิดรูปแบบ จึงไม่แสดงผล',
+  qLabel: 'พิมพ์คำถาม',
+  qAsk: 'ถาม',
+  examplesLabel: 'ตัวอย่างคำถาม (แตะเพื่อถาม)',
+  examples: ['ชลบุรี เดือนธันวาคม ได้ปลาอะไรเยอะ', 'หมึกกล้วยเดือนธันวาคม ขึ้นท่าจังหวัดไหนเยอะ', 'ราคาปลากะตักที่ระยองเท่าไร'],
+  understood: 'เข้าใจคำถามว่า',
+  fields: { province: 'จังหวัด', month: 'เดือน', species: 'ชนิดสัตว์น้ำ' },
+  needMore: list => `ยังขาด: ${list} · พิมพ์เพิ่มในคำถาม หรือกรอกช่องด้านล่าง`,
+  notUnderstood: 'ยังไม่เข้าใจคำถามนี้ ลองแตะตัวอย่างคำถามด้านบน',
+  outOfScope: 'โมเดลนี้รู้เฉพาะปริมาณสัตว์น้ำที่ขึ้นท่า ตอบเรื่องอื่นไม่ได้',
+  toGo: 'ดูหน้า “วันนี้ออกเรือไหม”',
+  askInvalid: 'กรุณาพิมพ์คำถาม 1–200 ตัวอักษร',
+  placesTitle: species => `จังหวัดที่${species}ขึ้นท่ามาก`,
+  pricesTitle: species => `ราคา${species}`,
+  tonnes: n => `ประมาณ ${n} ตัน`,
+  noData: 'ไม่มีข้อมูลสำหรับคำถามนี้',
+  noneThere: (species, province) => `ในข้อมูลไม่มี${species}ขึ้นท่าที่จังหวัด${province}`,
+  noPrice: species => `ไม่มีข้อมูลราคาของ${species}`,
   months: ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'],
   heading: (province, month) => `จังหวัด${province} · เดือน${month}`,
   basis: years => `ค่าประมาณของเดือนทั่วไป จากข้อมูลปี ${years} ไม่ใช่พยากรณ์ของปีนี้`,

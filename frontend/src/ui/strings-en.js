@@ -64,6 +64,8 @@ export const frozenTitle = dateText => `Data from ${dateText}, not from today`;
 export const FROZEN_DETAIL = 'This is a calculation frozen for the demo. It is not today\'s forecast.';
 export const FROZEN_SPOTS_LABEL = 'Points from the frozen data date';
 export const FROZEN_CHIP_NOTE = 'Past data';
+export const FROZEN_LAYER = 'Score from past data';
+export const FROZEN_SIDE_NOTE = 'Point scores come from past data of the frozen date. The chlorophyll colour on the map is from NASA MODIS Aqua. This is not a fishing permit.';
 
 export const LANDING_TEXT = {
   open: 'AI: fish landings',
@@ -86,6 +88,23 @@ export const LANDING_TEXT = {
   unavailable: 'The model cannot be used now: the server cannot be reached, or it has no model.',
   busy: 'Too many questions. Please wait a moment and try again.',
   error: 'The answer from the server was malformed, so it is not shown.',
+  qLabel: 'Type a question',
+  qAsk: 'Ask',
+  examplesLabel: 'Example questions (tap to ask)',
+  examples: ['What lands most in Chonburi in December?', 'Which province lands the most squid in December?', 'What is the price of anchovy in Rayong?'],
+  understood: 'Understood as',
+  fields: { province: 'Province', month: 'Month', species: 'Species' },
+  needMore: list => `Still needed: ${list}. Add it to the question, or fill the fields below.`,
+  notUnderstood: 'This question could not be read. Tap an example above.',
+  outOfScope: 'This model only knows seafood landed at port. It cannot answer other things.',
+  toGo: 'Open the “Leave shore today?” screen',
+  askInvalid: 'Type a question of 1 to 200 characters.',
+  placesTitle: species => `Where the most ${species} is landed`,
+  pricesTitle: species => `Price of ${species}`,
+  tonnes: n => `About ${n} tonnes`,
+  noData: 'There is no data for this question.',
+  noneThere: (species, province) => `${species} is not among the landings for ${province}.`,
+  noPrice: species => `There is no price data for ${species}.`,
   months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   heading: (province, month) => `${province} province · ${month}`,
   basis: years => `Typical-month estimate from the data of ${years}. Not a forecast for this year.`,
