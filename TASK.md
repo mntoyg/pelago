@@ -79,6 +79,24 @@ route and fuel; no live request storm on the Asia view; no console errors.
 **After the deadline:** sticky warning header, home port and distance for spots, silent price-form errors, rescue
 numbers per country, one database connection per query, medium-boat results, stale run sheet (N14).
 
+### 2026-12-14: demo start from a stopped state (PM 07)
+
+**Done:** the owner ran `.local/r4-run/start-demo-r4.ps1` from a stopped state. Database init, frozen-data load and API
+start passed; the web page failed once on port 9000. Cause **unknown**: the server window closed with its message. The
+script now keeps `web.stdout.log` / `web.stderr.log` beside it, waits up to 30 s and prints why on failure (forced
+failure checked). After the change the page started 7 times out of 7 with the database and API already up. Browser:
+five Chonburi spots, red sea warning on the map, go and sea, AI panel refuses "พรุ่งนี้ออกเรือได้ไหม" and answers an
+example question, no console errors.
+
+**To fix:** nothing new in code. While presenting, the wave card and the route date show today, not 30 November
+(the card says 0.5 m beside a red warning), and N11 (two moon values) is visible on a spot card.
+
+**Full cold start with the changed script (13:24, owner's yes):** API, web page and database container stopped and the
+container removed; one run of the script brought up database, frozen data, API and page with no error. `/v1/health`
+database `ok`, five spots, red warning, one AI example answered, no console errors.
+
+**Left:** timed talk; backup video.
+
 ### Close of 2026-12-11 (PM 06)
 
 **Done:** `main` `d484c77` (local, not pushed; GitHub `main` is still `6898dc6`) holds the new UI, the safety fixes, the
