@@ -286,6 +286,7 @@ From the repository root, run a check with `node tools/api-mock/<name>.mjs`. It 
 | `check-landing.mjs` | the landing estimate client turns each server answer into the right on-screen state |
 | `check-ask.mjs` | the question box in the AI panel: each reply status, text-only rendering, English names, no double submit |
 | `check-frozen-rows.mjs` | a frozen run never calls the area's points "live" and never tags a coast "latest" |
+| `check-area-scope.mjs` | another selected place says its sea is unknown, and the plan screens name the area they are about |
 | `check-zero-size.mjs` | a hidden or 0 x 0 map does not break the render loop, and a sized map draws only finite numbers |
 
 ## Data sources and attribution

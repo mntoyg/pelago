@@ -21,6 +21,11 @@ const isAreaNode = (countryKey, provinceIndex) => countryKey === API_AREA_NODE.c
 // True while the user is looking at the API's area (the country level shows it as one of its provinces).
 export const isInAreaNode = () => selection.country === API_AREA_NODE.country && selection.province === API_AREA_NODE.province;
 
+// True when the user has selected a place that is not the backend's area: another country, or another province. The
+// country of the area with no province chosen is not "another place".
+export const isElsewhere = () => !!selection.country && !(selection.country === API_AREA_NODE.country
+  && (selection.province == null || selection.province === API_AREA_NODE.province));
+
 // True for any spot or province of the backend's area, whichever data it currently shows.
 export const isAreaMarker = marker => isAreaNode(marker.countryKey, marker.provinceIndex);
 

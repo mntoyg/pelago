@@ -947,6 +947,10 @@ th {
   font-size: 15px;
   font-weight: 700;
 }
+/* The line naming the area a plan screen is about; kept clear of the header button above it on a phone. */
+.area-scope {
+  margin: 12px 0 8px;
+}
 .alert.red {
   background: #4a1414;
   border-color: #ff6b6b;

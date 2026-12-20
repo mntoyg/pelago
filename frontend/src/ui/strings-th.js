@@ -71,6 +71,9 @@ export const frozenTitle = dateText => `ข้อมูลย้อนหลั�
 export const FROZEN_DETAIL = 'เป็นผลคำนวณที่หยุดไว้เพื่อสาธิต ไม่ใช่การพยากรณ์ของวันนี้';
 export const FROZEN_SPOTS_LABEL = 'จุดจากข้อมูลวันที่หยุดไว้';
 export const FROZEN_CHIP_NOTE = 'ข้อมูลย้อนหลัง';
+export const AREA_SCOPE = 'คำตอบในหน้านี้เป็นของพื้นที่: สัตหีบ ชลบุรี';
+export const NOT_FOR_SELECTED = place => `คำตอบนี้ไม่ใช่ของ${place}ที่คุณเลือก`;
+export const SEA_UNKNOWN_AT = place => `ยังไม่ทราบสภาพทะเลของ${place} ห้ามใช้ตัดสินใจออกเรือ`;
 export const FROZEN_LAYER = 'ดัชนีจากข้อมูลย้อนหลัง';
 export const FROZEN_SIDE_NOTE = 'คะแนนของจุดคิดจากข้อมูลย้อนหลังของวันที่หยุดไว้ สีคลอโรฟิลล์บนแผนที่มาจาก NASA MODIS Aqua และไม่ใช่ใบอนุญาตให้จับ';
 

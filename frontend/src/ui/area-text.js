@@ -2,9 +2,11 @@
 // Everything shown comes from the tables below, never from free text in an API response, so API content cannot
 // reach innerHTML.
 import { DEMO_FALLBACK_LABEL, LEGAL_INCOMPLETE_LABEL, frozenDate, usingDeployedApi } from '../config.js';
-import { areaSpots, isFallbackMarker } from '../services/area-spots.js';
+import { areaSpots, isElsewhere, isFallbackMarker } from '../services/area-spots.js';
+import { COUNTRIES } from '../data/spots.js';
+import { selection } from '../state.js';
 import { thaiDate } from '../utils.js';
-import { lang, t } from './i18n.js';
+import { lang, latin, t } from './i18n.js';
 import { isApiConfigured } from '../services/api.js';
 import { areaLevel } from '../services/sea-verdict.js';
 import { S } from './strings.js';
@@ -54,13 +56,32 @@ export const areaSeaLevel = () => areaLevel({ apiConfigured: isApiConfigured(), 
 // The warning on top of the sea screens: the area banner; the red banner when spots were withheld because the sea is
 // red (that answer carries no sea state to print); and, when asked, a neutral box saying the area state is unknown.
 export function areaWarningBox({ unknown = false } = {}) {
-  if (seaStateNotice()) return seaStateBox();
+  // With another place selected, a green banner about the area would read as an answer for that place; a warning stays.
+  if (seaStateNotice()) return isElsewhere() && areaSpots.seaState.level === 'green' ? '' : seaStateBox();
   const level = areaSeaLevel();
   if (level === 'red') {
     const notice = noSpotsNotice();
     return `<div class="alert red" role=alert><b>${S().SEA_BANNER.red[0]}</b><span>${notice ? notice.text : ''}</span></div>`;
   }
-  return level === 'unknown' && unknown ? `<div class="alert" role=status><b>${t('sea.areaUnknown')}</b></div>` : '';
+  return level === 'unknown' && unknown ? unknownBox() : '';
+}
+
+// The neutral box for a sea state nobody knows.
+export const unknownBox = () => `<div class="alert" role=status><b>${t('sea.areaUnknown')}</b></div>`;
+
+// The selected place as the user sees it written (only meaningful when a country is selected).
+export function selectedPlaceName() {
+  const country = COUNTRIES[selection.country];
+  const province = selection.province != null ? country.provinces[selection.province] : null;
+  return province ? latin(province.name, t('place.coast') + ' ' + (selection.province + 1)) : latin(country.name, country.short);
+}
+
+// The go, route, sea and fuel screens are about one place. Name it, and say so when the selected place is another one.
+export function areaScopeBox() {
+  const name = `<p class="area-scope"><b>${S().AREA_SCOPE}</b></p>`;
+  if (!isElsewhere()) return name;
+  const chosen = selectedPlaceName();
+  return name + `<div class="alert" role=status><b>${S().NOT_FOR_SELECTED(chosen)}</b><span>${S().SEA_UNKNOWN_AT(chosen)}</span></div>`;
 }
 
 // The two labels of src/config.js in the current language.

@@ -112,9 +112,11 @@ check('a normal answer is unchanged: its sea box, no "unknown", no sample', () =
   assert.match(side, /class="alert red"/);
   assert.ok(side.includes(WORDS.th.frozenList), 'the frozen list label stays on a real frozen answer');
 });
-check('another province is unchanged: no area box there', () => {
+// Another province has no backend data at all: its sea is unknown (check-area-scope.mjs), and it is never the area's
+// sample.
+check('another province says unknown, without the sample banner', () => {
   set('fallback');
   const { side, card } = render(1);
-  for (const html of [side, card]) assert.ok(!html.includes(WORDS.th.unknown) && !html.includes(WORDS.th.sample));
+  for (const html of [side, card]) assert.ok(html.includes(WORDS.th.unknown) && !html.includes(WORDS.th.sample));
 });
 console.log('api-down check passed');
