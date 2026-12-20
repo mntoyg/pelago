@@ -1050,14 +1050,14 @@ input:focus-visible,
 }
 .verdict .huge {
   margin: 4px 0 8px;
-  font-size: clamp(56px, 9vw, 96px);
+  font-size: clamp(40px, 6vw, 64px);
   line-height: .95;
   letter-spacing: -1px;
 }
 .verdict .reason {
   margin: 0 auto 14px;
   max-width: 36rem;
-  font-size: 18px;
+  font-size: 16px;
 }
 .btn.next,
 .btn.sos {
