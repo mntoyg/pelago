@@ -239,6 +239,22 @@ those 76-byte links and the empty folders were deleted afterwards. **Python for 
 another chat had a removed folder open. Left in `.worktrees/`: `cx1b-noaa-area-check.py`, `cx1b-noaa-probe.py`,
 `cx1b-pm-mutations.py` (not worktrees, not touched).
 
+**Whole-demo test and the input fix (owner's request, same day):** backend 668 passed, 56 skipped (the same as on
+11 December; the skipped ones need a test database), `tools/local-demo/tests` 54 passed, 19 node checks; the local API
+walked (27 cases: wrong dates, class, area, month, methods, CORS limited to the demo page, ETag and 304, a day with no run
+answers `no_run`, rate limit 429 after 59 requests and clear a minute later); all 13 screens in Thai and English at
+1030 px and at 375 px (no `undefined`/`NaN`, no Thai letters in English, no sideways scroll); API down and a day with no
+data both show no real-looking spots. Found and fixed (`fix/user-input-safety` `5195943`, merged into local `main` as
+`d6175f2`): (1) text typed on the price and pin screens went into the page as HTML, so a tag typed there became an
+element (only on the person's own device); (2) a stored value that was not a list made those screens throw; (3) the fuel
+boxes took -50 (budget -630 baht) and 1e308. Now `esc()` on every typed field, `loadList()` keeps only list rows, and
+`setFuel()` holds the four fuel numbers between 0 and 1,000,000 (the boxes have `min=0`). New check
+`tests/frontend/check-user-input.mjs`: red on the old code and red with any one of the five guards removed (files put back
+byte for byte); 20/20 `check-*.mjs`. Tried in the browser on the restarted demo: all three fixed. The served copy
+`.local/r4/frontend` is level with `main` (old files in `.local/r4-frontend-before-input-fix`). Not checked: SOS and the
+GPS button, speech, a real phone, the network cut. Left as it is: the fuel distance cap of 1,000,000 km still allows a
+budget of 12.6 million baht (a sane cap would be the owner's choice); the reserve percentage can still exceed 100.
+
 ### Close of 2026-12-11 (PM 06)
 
 **Done:** `main` `d484c77` (local, not pushed; GitHub `main` is still `6898dc6`) holds the new UI, the safety fixes, the

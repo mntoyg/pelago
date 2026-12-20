@@ -40,7 +40,7 @@ using this shape. Do not edit or reorder older entries, except to fix a wrong ti
 | 2026-12-08 | 2 | Daily job stability (part 1); landing model re-test and Colab notebook. |
 | 2026-12-11 | 2 | Typed questions about landing data; close of day. |
 | 2026-12-14 | 2 | Demo started from a stopped state: one web start failure with unknown cause, then a full cold start. |
-| 2026-12-20 | 12 | Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed (mock-api, tests/frontend, ai); main pushed again; 18 merged worktrees removed; data sources of every screen audited; data-health chlorophyll row fixed.; AI and UI tested; demo restarted and its copy updated.; go screen text made smaller.; remaining worktrees removed. |
+| 2026-12-20 | 14 | Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed (mock-api, tests/frontend, ai); main pushed again; 18 merged worktrees removed; data sources of every screen audited; data-health chlorophyll row fixed.; AI and UI tested; demo restarted and its copy updated.; go screen text made smaller.; remaining worktrees removed.; whole demo tested; typed-text and fuel-number fixes. |
 
 ### Areas
 
@@ -50,8 +50,8 @@ using this shape. Do not edit or reorder older entries, except to fix a wrong ti
 | Reviews and merges | 18 | 2026-11-30 | 2026-12-05 | 2026-12-05 15:28, combine F-63, AIE 01 and SWE 01 into main, DONE |
 | Backend and database | 12 | 2026-11-30 | 2026-12-08 | 2026-12-08 13:00, daily job stability, part 1, DONE |
 | AI and landing model | 8 | 2026-12-01 | 2026-12-20 | 2026-12-20 13:24, AI panel and estimate accuracy tested, DONE |
-| Front end and UI | 9 | 2026-12-01 | 2026-12-20 | 2026-12-20 13:28, smaller verdict text on the go screen, DONE |
-| Demo run and deploy | 8 | 2026-12-06 | 2026-12-20 | 2026-12-20 13:24, demo restarted and its copy updated, DONE |
+| Front end and UI | 10 | 2026-12-01 | 2026-12-20 | 2026-12-20 13:48, typed text as text and sane fuel numbers, DONE |
+| Demo run and deploy | 9 | 2026-12-06 | 2026-12-20 | 2026-12-20 13:48, whole demo tested, DONE |
 | Repo, docs and planning | 18 | 2026-11-30 | 2026-12-20 | 2026-12-20 13:32, remaining worktrees removed, DONE |
 | Day closes and handoffs | 9 | 2026-12-01 | 2026-12-11 | 2026-12-11 13:14, close of day, DONE |
 
@@ -769,3 +769,15 @@ _Area-scope fix merged, demo checked on the real API, main pushed to origin; fol
 - **What:** owner's word: the 16 other worktrees removed (all but the main folder and the OmniAgent scratch one, left alone). Saved first in .local/worktree-backups-2026-12-20 (a patch of the uncommitted changes, the untracked files, STATE.txt per worktree, the two geojson layers found nowhere else). 12 needed --force because of uncommitted files; no branch deleted (3 hold commits not in main)
 - **Verified:** git worktree list -> 2 left; patch file counts equal the modified-file counts; r1 venv ran tools/local-demo/tests (54 passed) before the removal; .local/r3 and r4 venvs link to r1's real one; git status on main clean. Not checked: git apply of a patch, whether another chat had a removed folder open
 - **Next:** test Python is now .local/r1/backend/.venv/Scripts/python.exe; push on the owner's word
+
+#### 13:48 · claude (Pelago PM) · whole demo tested · DONE
+- **Area:** Demo run and deploy
+- **What:** owner's request: every automated suite, the local API (27 cases), all 13 screens in Thai and English at 1030 px and 375 px, API down, a day with no run, the rate limit. Found three things in what a person types (fixed in the next entry)
+- **Verified:** backend 668 passed and 56 skipped (as on 11 December); tools/local-demo/tests 54 passed; 19 node checks at that time; screens: no undefined or NaN, no Thai letters in English, no sideways scroll; API down and a day with no run show no real-looking spots; 429 after 59 requests and clear a minute later. Not checked: SOS and GPS, speech, a real phone, the network cut
+- **Next:** see the next entry
+
+#### 13:48 · claude (Pelago PM) · typed text as text and sane fuel numbers · DONE
+- **Area:** Front end and UI
+- **What:** owner's word: fix/user-input-safety 5195943 merged into local main as d6175f2. esc() on the typed fields of the price and pin screens (a typed tag had become an element), loadList() keeps only list rows (a stored object made those screens throw), setFuel() holds the fuel numbers between 0 and 1,000,000 (-50 gave a budget of -630 baht). New check tests/frontend/check-user-input.mjs. .local/r4/frontend brought level with main (old files in .local/r4-frontend-before-input-fix) and the web server restarted
+- **Verified:** new check red on the old code and red with each of the five guards removed (files restored equal); 20/20 check-*.mjs; in the browser on the demo: a typed tag shown as text, -50 gives 0, 1e308 capped, broken stored data renders. Not checked: GPS pins, a real phone
+- **Next:** push on the owner's word; a lower distance cap is the owner's choice
