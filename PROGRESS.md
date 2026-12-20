@@ -40,7 +40,7 @@ using this shape. Do not edit or reorder older entries, except to fix a wrong ti
 | 2026-12-08 | 2 | Daily job stability (part 1); landing model re-test and Colab notebook. |
 | 2026-12-11 | 2 | Typed questions about landing data; close of day. |
 | 2026-12-14 | 2 | Demo started from a stopped state: one web start failure with unknown cause, then a full cold start. |
-| 2026-12-20 | 3 | Area-scope fix merged, demo checked on the real API, main pushed to origin. |
+| 2026-12-20 | 4 | Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed (mock-api, tests/frontend, ai). |
 
 ### Areas
 
@@ -52,7 +52,7 @@ using this shape. Do not edit or reorder older entries, except to fix a wrong ti
 | AI and landing model | 7 | 2026-12-01 | 2026-12-11 | 2026-12-11 12:50, typed questions about landing data, DONE |
 | Front end and UI | 7 | 2026-12-01 | 2026-12-06 | 2026-12-06 19:10, UI fixes before the demo, DONE |
 | Demo run and deploy | 7 | 2026-12-06 | 2026-12-20 | 2026-12-20 08:30, push main to origin, DONE |
-| Repo, docs and planning | 13 | 2026-11-30 | 2026-12-05 | 2026-12-05 15:10, markdown cleanup into local main, DONE |
+| Repo, docs and planning | 14 | 2026-11-30 | 2026-12-20 | 2026-12-20 12:55, folder names: mock-api, tests/frontend, ai, DONE |
 | Day closes and handoffs | 9 | 2026-12-01 | 2026-12-11 | 2026-12-11 13:14, close of day, DONE |
 
 ## Log
@@ -696,7 +696,7 @@ _Demo started from a stopped state: one web start failure with unknown cause, th
 
 ### 2026-12-20
 
-_Area-scope fix merged, demo checked on the real API, main pushed to origin._
+_Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed._
 
 #### 08:10 · claude (Pelago PM) · merge the area-scope fix and update the demo copy · PARTIAL
 - **Area:** Demo run and deploy
@@ -715,3 +715,9 @@ _Area-scope fix merged, demo checked on the real API, main pushed to origin._
 - **What:** owner's word after the teammate set Root Directory frontend/: git push origin main 6898dc6..daea32a (fast-forward, 35 commits, no forbidden paths)
 - **Verified:** git ls-remote origin refs/heads/main -> daea32a1bf16fce89daa7ce8bb113b59a5688eb9 equals local main
 - **Next:** teammate deploys (TASK.md 4.2); this record is uncommitted
+
+#### 12:55 · claude (Pelago PM) · folder names: mock-api, tests/frontend, ai · DONE
+- **Area:** Repo, docs and planning
+- **What:** owner's yes: branch refactor/folder-structure d66c3e9 merged into local main as 930ad54 (not pushed). tools/api-mock/server.py -> tools/mock-api/server.py; 18 check-*.mjs -> tests/frontend/; AI/ -> ai/ (ai/Data moved with it, still ignored, old AI/Data/ line kept in .gitignore). frontend/ and backend/ keep their places; only comments and paths in backend/README.md and backend/tests/test_landing.py changed there. Earlier the same day the two doc commits were pushed (origin/main 97922be)
+- **Verified:** before and after: 18/18 check-*.mjs, tools/local-demo/tests 54 passed, backend/tests/test_landing.py 96 passed; 18/18 again on main; removing the ai/Data/ line turns the guard test red, restoring it (same hash) turns it green; 3 older branches already conflicted with main. Not run: other backend tests, browser, case-sensitive system
+- **Next:** push when the owner says; worktree cleanup needs the owner's yes (11 worktrees have uncommitted files)

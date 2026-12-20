@@ -137,6 +137,22 @@ example; no console errors. Not tested: a real phone, a yellow or green sea on t
 `daea32a1bf16fce89daa7ce8bb113b59a5688eb9`. The range held no `model.json`, `AI/Data`, env, key or `demo-data` path.
 Not pushed: the two commits that record this push (local only). Next is the teammate's deploy, section 4.2 steps 2 to 9.
 
+**Pushed again (owner's word, same day):** the two documentation commits (`27f24ce` PROGRESS.md restructured, `97922be`
+this record) went to `origin/main` as `daea32a..97922be`; `git ls-remote` printed `97922be457fc19c2a7fc338df8a876a58842657d`.
+
+**Folder names (owner's request, same day):** `refactor/folder-structure` (`d66c3e9`), merged into local `main` as
+`930ad54` (not pushed). `tools/api-mock/server.py` is now `tools/mock-api/server.py`; the 18 `tools/api-mock/check-*.mjs`
+are now `tests/frontend/check-*.mjs`; `AI/` is now `ai/` (`ai/Data` moved with it, still ignored; `.gitignore` also keeps
+the old `AI/Data/` line). `frontend/` and `backend/` keep their names and places (the host settings point at them);
+README has a folder map with a "Deployed" column. Only comments changed in `frontend/` and `backend/api/main.py`; paths
+changed in `backend/README.md` and `backend/tests/test_landing.py`. Old paths remain in this file, `PROGRESS.md` and
+`SPEC.md` line 32 because they are history. Checked before and after: 18/18 `check-*.mjs`, `tools/local-demo/tests` 54
+passed, `backend/tests/test_landing.py` 96 passed; removing the `ai/Data/` line from `.gitignore` turns the guard test red,
+restoring it (same hash) turns it green. Not run: the other backend tests, a browser, a case-sensitive system. Three
+older branches (`docs/pm-sea-and-model`, `refactor/architecture-safety-net`, `fix/f48-confidence-reasons`) conflict with
+`main` both before and after this change. Not done: removing old worktrees (needs the owner's yes per worktree; 11 have
+uncommitted files).
+
 ### Close of 2026-12-11 (PM 06)
 
 **Done:** `main` `d484c77` (local, not pushed; GitHub `main` is still `6898dc6`) holds the new UI, the safety fixes, the
