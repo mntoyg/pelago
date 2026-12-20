@@ -74,7 +74,7 @@ Backend/AI plug-in points (replace the body, keep the contract):
 - `frontend/src/services/marine-data.js` — `fetchSpotSignal(spot)` resolves `{ sst, sstT, chl, chlT, depth, moon }` and sets
   `spot.fsi` / `spot.signal`. FSI v1 is computed in the browser by `computeFsi`.
 - `frontend/src/services/api.js` + `area-spots.js` — the backend API client and the Chonburi area's state (decision D9: the demo
-  is used only after a network error or 5xx, never after a 200). `tools/api-mock/` is a stand-in with ILLUSTRATIVE data.
+  is used only after a network error or 5xx, never after a 200). `tools/mock-api/` is a stand-in with ILLUSTRATIVE data.
 - `frontend/src/services/weather.js` — `loadWeekForecast()` (7-day wave/wind from Open-Meteo).
 - `frontend/src/services/device.js` — `localStorage` lists, GPS, speech. Price reports (`pr`) and pins (`pins`) live in the
   browser only; the catch-journal screen shows static sample rows and saves nothing.

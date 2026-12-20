@@ -2,7 +2,7 @@
 // sample must never look like a result. The area's sea state is unknown, and the map panel and the spot card say so
 // before any spot or score:
 //
-//     node tools/api-mock/check-api-down.mjs
+//     node tests/frontend/check-api-down.mjs
 //
 // No network, no browser: a minimal stand-in DOM records what the modules write. Exits 1 on the first violation.
 import assert from 'node:assert/strict';

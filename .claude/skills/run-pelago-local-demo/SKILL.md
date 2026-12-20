@@ -51,7 +51,7 @@ Use for the local Windows workflow that ingests one Chonburi area/date, freezes 
   can be rerun on the same container.
 - A new worktree needs three git-ignored inputs: `backend/.venv` (the owner creates it or a junction), the frozen
   snapshot and its sidecar in `demo-data/` (compare SHA-256), and `backend/landing/model.json`
-  (`python -X utf8 AI/train.py --data <folder with the landing files>`).
+  (`python -X utf8 ai/train.py --data <folder with the landing files>`).
 - The spots answer is sent with `Cache-Control: public, max-age=3600`, so a reloaded page can still show five spots
   after the API has stopped. Before a demo, open `/v1/health`; a page that looks right proves nothing about the API.
 - Database tests need `PELAGO_TEST_ADMIN_URL` on a throwaway server and `PELAGO_REQUIRE_DB=1`. On `1b9b9c8` they end

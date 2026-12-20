@@ -1,6 +1,6 @@
 """Train the landing estimate model from local files and print how it compares with the baselines.
 
-    python -X utf8 AI/train.py --data AI/Data --out backend/landing/model.json
+    python -X utf8 ai/train.py --data ai/Data --out backend/landing/model.json
 
 The input files and the model stay on this machine: both are ignored by git until their licence is confirmed.
 """
@@ -21,7 +21,7 @@ from landing.model import ModelError, save_model, train  # noqa: E402
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--data", type=Path, default=ROOT / "AI" / "Data", help="folder with landing_*.csv/.xlsx")
+    parser.add_argument("--data", type=Path, default=ROOT / "ai" / "Data", help="folder with landing_*.csv/.xlsx")
     parser.add_argument("--out", type=Path, default=ROOT / "backend" / "landing" / "model.json")
     parser.add_argument("--test-year", type=int, default=2023, help="CE year that is never used for fitting")
     args = parser.parse_args(argv)

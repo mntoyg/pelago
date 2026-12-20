@@ -1,6 +1,6 @@
 // Check that a frozen run never calls the backend area's points "live", and never tags a coast "latest":
 //
-//     node tools/api-mock/check-frozen-rows.mjs
+//     node tests/frontend/check-frozen-rows.mjs
 //
 // No network, no browser: a minimal stand-in DOM records what the modules write. Exits 1 on the first violation.
 // Reference points of other coasts DO use a live temperature, so their rows keep saying so.

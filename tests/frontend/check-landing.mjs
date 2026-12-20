@@ -1,6 +1,6 @@
 // Check of the landing estimate client (src/services/landing-api.js): what each server answer becomes on screen.
 //
-//     node tools/api-mock/check-landing.mjs
+//     node tests/frontend/check-landing.mjs
 //
 // No browser, no network: fetch is a stub. A wrong input must read as "invalid", a missing model as "unavailable",
 // and a body that does not match the contract as "error", never as an answer. All bodies are ILLUSTRATIVE test data.

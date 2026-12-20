@@ -1,6 +1,6 @@
 // Check of the public frozen-day demo (F1: committed frozen date) and the single long first wait (F2).
 //
-//     node tools/api-mock/check-frozen-demo.mjs
+//     node tests/frontend/check-frozen-demo.mjs
 //
 // No network: fetch is replaced for every case (a case that forgets to set it gets one that throws), and the DOM is a
 // stub. Each case runs on its own temporary copy of src/ with config.js patched (it is read once at import). Timeouts

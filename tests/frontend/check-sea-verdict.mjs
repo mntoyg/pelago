@@ -1,6 +1,6 @@
 // Check of the go / no-go verdict rule: it is never better than the area sea-state banner.
 //
-//     node tools/api-mock/check-sea-verdict.mjs
+//     node tests/frontend/check-sea-verdict.mjs
 //
 // No network, no framework. Covers every area level against every live code, and checks that the "go" screen in
 // src/ui/views.js really calls the rule. Exits 1 on the first violation.

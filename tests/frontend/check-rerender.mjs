@@ -1,6 +1,6 @@
 // Check that a status screen is rebuilt when the weather or the area answer arrives:
 //
-//     node tools/api-mock/check-rerender.mjs
+//     node tests/frontend/check-rerender.mjs
 //
 // A phone opens on the go/no-go screen before either answer is there; without this wiring it keeps saying "waiting".
 // Screens with typed input or a shown position (fuel, price, pins, sos) must not be rebuilt. No network, no framework.

@@ -436,10 +436,10 @@ File-by-file map: see "Project structure" in [`README.md`](README.md). Behavior 
 
 ### Front end layout
 
-The page, its Playwright test, its spot generator and its static-host settings are in `frontend/`; `backend/`, `AI/` and
+The page, its Playwright test, its spot generator and its static-host settings are in `frontend/`; `backend/`, `ai/` and
 `tools/` stay beside it at the root. `frontend/src/` is split into `config`, `data`, `services` (the seam where a backend
 plugs in), `map` and `ui`. The only dependency is `@playwright/test` (`frontend/package.json`). The node checks stay in
-`tools/api-mock/` and read `frontend/src/` through a temporary copy. The local demo package ships `frontend/index.html`,
+`tools/mock-api/` and read `frontend/src/` through a temporary copy. The local demo package ships `frontend/index.html`,
 `frontend/styles.css` and `frontend/src/**`, and `serve-web.ps1` serves them with `index.html` at the web root. A static
 host that deploys this repository needs `frontend/` as its root directory.
 

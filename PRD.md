@@ -42,7 +42,7 @@ admin dashboard; official-warning feed; other countries or areas; any claim that
 | R8 | A back-test of coverage and sanity checks, stating that it is not evidence of accuracy | built, partial | TASK-009, REVIEW-004, REVIEW-006 |
 | R9 | A daily scheduled run and a deployment (database host, API host) | local daily runner built; scheduler and deployment not configured | `backend/jobs/run_daily.py`, TASK 4.11 |
 | R10 | A red-team review pass and a demo script | demo script exists; independent red-team and final rehearsal remain open | `TASK.md` section 8, SPEC CL-7 |
-| R11 | A trained estimate of commercial landings per province and month, measured against simple baselines | reader, model, training script, notebooks, two HTTP routes and a page panel built; local only; data licence unconfirmed | `AI/`, `backend/landing/` |
+| R11 | A trained estimate of commercial landings per province and month, measured against simple baselines | reader, model, training script, notebooks, two HTTP routes and a page panel built; local only; data licence unconfirmed | `ai/`, `backend/landing/` |
 
 ## 6. Acceptance criteria (the ones that can be checked today)
 

@@ -1,6 +1,6 @@
 // Check of decision D9: "a 200 never falls back to the demo; only a network error, a timeout or a 5xx does".
 //
-//     node tools/api-mock/check-d9.mjs
+//     node tests/frontend/check-d9.mjs
 //
 // No framework, no package.json, no network (fetch is replaced by a stub; nothing leaves the process). It exercises
 // the real src/services/api.js (fetchAreaSpots) and src/services/area-spots.js (loadAreaSpots) from a temporary copy

@@ -1,6 +1,6 @@
 // Check that the only backend area is never mistaken for the place the user selected:
 //
-//     node tools/api-mock/check-area-scope.mjs
+//     node tests/frontend/check-area-scope.mjs
 //
 // - A selected place without backend data says its sea state is unknown where its scored points appear (side panel
 //   and spot card).

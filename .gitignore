@@ -3,6 +3,8 @@
 .worktrees/
 
 # Landing data and the model built from it stay on this machine until their licence is confirmed
+ai/Data/
+# Old spelling of the same folder: keep it ignored on case-sensitive systems and in older checkouts
 AI/Data/
 backend/landing/model.json
 backend/landing/model.json.part

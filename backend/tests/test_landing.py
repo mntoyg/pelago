@@ -377,7 +377,7 @@ def test_train_script_writes_a_loadable_model(tmp_path):
         write_csv(folder / f"landing_{year}.csv", table_rows(years=[year]))
     out = tmp_path / "out" / "model.json"
 
-    done = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "AI" / "train.py"), "--data", str(folder),
+    done = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "ai" / "train.py"), "--data", str(folder),
                            "--out", str(out)], capture_output=True, text=True, encoding="utf-8", timeout=120)
 
     assert done.returncode == 0, done.stderr
@@ -434,8 +434,8 @@ def test_landing_data_stays_out_of_git_and_out_of_a_cli_deploy():
     ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").split()
     not_uploaded = (ROOT / ".vercelignore").read_text(encoding="utf-8").split()
 
-    assert "AI/Data/" in ignored and "backend/landing/model.json" in ignored
-    assert "AI/" in not_uploaded and "backend/" in not_uploaded
+    assert "ai/Data/" in ignored and "backend/landing/model.json" in ignored
+    assert "ai/" in not_uploaded and "backend/" in not_uploaded
 
 
 @pytest.mark.parametrize("folder", [".worktrees/", ".claude/", ".local/"])
@@ -484,7 +484,7 @@ def test_ask_answers_a_known_province_and_month(trained, province, month):
     (["how do I cook rice"], 2, "invalid input"), ([PROVINCES[0], "13"], 2, "invalid input"),
     ([PROVINCES[0], "3", "--recipe"], 2, "invalid input")])
 def test_ask_script_says_invalid_input_for_anything_but_a_province_and_a_month(trained, words, code, expected):
-    done = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "AI" / "ask.py"), "--model", str(trained), *words],
+    done = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "ai" / "ask.py"), "--model", str(trained), *words],
                           capture_output=True, text=True, encoding="utf-8", timeout=60)
 
     assert done.returncode == code, done.stdout + done.stderr
@@ -492,7 +492,7 @@ def test_ask_script_says_invalid_input_for_anything_but_a_province_and_a_month(t
 
 
 def test_ask_script_without_a_model_says_so(tmp_path):
-    done = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "AI" / "ask.py"), "--model", str(tmp_path / "no.json"),
+    done = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "ai" / "ask.py"), "--model", str(tmp_path / "no.json"),
                            PROVINCES[0], "3"], capture_output=True, text=True, encoding="utf-8", timeout=60)
 
     assert done.returncode == 1 and "model is not trained" in done.stderr
