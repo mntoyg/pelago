@@ -125,8 +125,12 @@ Not known to the PM: whether the 15 December deadline was moved or met, and whet
 **Same day, owner's yes:** the fix is committed as `d3c2146` on `fix/verdict-area-scope` (local only) and merged into
 local `main` as `35301df` (18/18 `check-*.mjs` and `node --check` on `frontend/src` re-run on `main`). The served files
 of `.local/r4/frontend` were replaced from `main` (8 files, identical to `main` by `diff`); the old copy is kept in
-`.local/r4-frontend-d484c77`. **Not yet checked:** the demo against the real API with this code: Docker Desktop was
-not running when `start-demo-r4.ps1` was tried (it stopped with its own message), so the page has not been opened.
+`.local/r4-frontend-d484c77`. **Checked after the owner opened Docker Desktop (08:10):** one run of
+`start-demo-r4.ps1` from a stopped state brought up database, frozen data, API and page; `/v1/health` database `ok`;
+in the browser at 1024 px with the real API: Chonburi go screen "ไม่ควรออก" in red with the area named and no "not for"
+box; Vietnam Quang Ninh side panel and card say the sea is unknown, and its go screen reads grey "ยังไม่ทราบ" with the red
+Chonburi banner below the "not for" box; the AI panel refuses "พรุ่งนี้ออกเรือได้ไหม" and answers the Chonburi December
+example; no console errors. Not tested: a real phone, a yellow or green sea on the real API.
 
 ### Close of 2026-12-11 (PM 06)
 
