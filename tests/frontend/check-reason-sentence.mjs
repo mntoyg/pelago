@@ -1,6 +1,6 @@
 // Check of the one-sentence reason in the spot card when chlorophyll is missing (UI polish):
 //
-//     node tools/api-mock/check-reason-sentence.mjs
+//     node tests/frontend/check-reason-sentence.mjs
 //
 // No network, no framework. With a null chlorophyll value the sentence must say plainly that chlorophyll data is
 // missing (once) and must not print an "age" for it; with a value it keeps the age. Exits 1 on the first violation.

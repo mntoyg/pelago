@@ -6,9 +6,9 @@ model output and not a recommendation. Never deploy it, never point a public pag
 
 Python standard library only. Examples:
 
-    python tools/api-mock/server.py                       # scenario "ok" on http://127.0.0.1:8010
-    python tools/api-mock/server.py --scenario empty:no_run
-    python tools/api-mock/server.py --list
+    python tools/mock-api/server.py                       # scenario "ok" on http://127.0.0.1:8010
+    python tools/mock-api/server.py --scenario empty:no_run
+    python tools/mock-api/server.py --list
 
 Then set API_BASE_URL = 'http://127.0.0.1:8010' in frontend/src/config.js (do not commit that change).
 """
@@ -124,7 +124,7 @@ class Handler(BaseHTTPRequestHandler):
     log = []   # last requests, readable at /__requests (mock only)
 
     def log_message(self, fmt, *args):   # one short line per request
-        sys.stderr.write("[api-mock] %s %s\n" % (self.command, self.path))
+        sys.stderr.write("[mock-api] %s %s\n" % (self.command, self.path))
 
     def send_json(self, status, body, ctype="application/json", extra=None):
         raw = body if isinstance(body, bytes) else json.dumps(body, sort_keys=True, ensure_ascii=False).encode("utf-8")
@@ -246,7 +246,7 @@ def main():
         return
     Handler.scenario = args.scenario
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)   # loopback only, on purpose
-    sys.stderr.write("[api-mock] ILLUSTRATIVE data only. scenario=%s on http://127.0.0.1:%d\n" % (args.scenario, args.port))
+    sys.stderr.write("[mock-api] ILLUSTRATIVE data only. scenario=%s on http://127.0.0.1:%d\n" % (args.scenario, args.port))
     try:
         server.serve_forever()
     except KeyboardInterrupt:

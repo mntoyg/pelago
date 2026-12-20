@@ -1,6 +1,6 @@
 // Check that every Thai safety and data string has an English twin with the same warnings:
 //
-//     node tools/api-mock/check-en-safety.mjs
+//     node tests/frontend/check-en-safety.mjs
 //
 // No network, no framework. The Thai text is the source of truth (src/ui/strings-th.js, the tables in src/ui/area-text.js,
 // the labels in src/config.js). The English twins live in src/ui/strings-en.js. Fails when a Thai key has no English key,

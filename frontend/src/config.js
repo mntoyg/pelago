@@ -9,7 +9,7 @@ export const OPEN_METEO_FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 
 // Pelago backend API (contract: backend/API_CONTRACT.md). Leave API_BASE_URL empty to run the browser-only demo
 // exactly as before. Set it to the deployed service's origin, https only (plain http is accepted for localhost, so
-// the mock in tools/api-mock can be used). No keys or tokens belong here: the API is public and read-only.
+// the mock in tools/mock-api can be used). No keys or tokens belong here: the API is public and read-only.
 export const API_BASE_URL_DEFAULT = '';
 // The DEPLOYED page's frozen day (YYYY-MM-DD, area-local). Used only with the committed https URL above: the page asks the
 // API for this day and says on screen that it is a frozen run, not today's forecast. Leave '' for live behaviour.

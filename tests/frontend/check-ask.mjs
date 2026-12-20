@@ -1,6 +1,6 @@
 // Check of the question box in the AI panel (GET /v1/landings/ask): client verdicts and what reaches the screen.
 //
-//     node tools/api-mock/check-ask.mjs
+//     node tests/frontend/check-ask.mjs
 //
 // No browser, no network: fetch is a stub and the DOM is a small stand-in that THROWS if anything assigns innerHTML,
 // so every string from the user or the server can only reach the screen as text. Bodies are ILLUSTRATIVE test data.

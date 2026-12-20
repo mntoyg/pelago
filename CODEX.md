@@ -9,7 +9,7 @@ there apply to you, and [`TASK.md`](TASK.md) has the current plan. This file cov
 - Use `git`, `node` (`node --check <file>` for syntax), `python` (`python -m http.server <port>` in `frontend/` serves the page) and
   `tar` (`git archive <sha> | tar -x -C <dir>`).
 - Tests: `python -m pytest` in `backend/`, `python -m pytest tools/local-demo/tests`, and the
-  `node tools/api-mock/check-*.mjs` scripts. Database tests skip without a database; report the skip count.
+  `node tests/frontend/check-*.mjs` scripts. Database tests skip without a database; report the skip count.
 - The front end has no build step, and `frontend/package.json` holds one dev dependency (Playwright). Ask the owner before adding another, a bundler or a
   dependency.
 

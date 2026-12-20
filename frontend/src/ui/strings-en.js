@@ -4,7 +4,7 @@
 //     src/config.js (LEGAL_INCOMPLETE_LABEL, DEMO_FALLBACK_LABEL).
 // The Thai text stays the source of truth. These lines say the same thing and keep the same warnings: red means do not
 // go, the points are not advice, the data is a trial, the legal data is incomplete. No accuracy figure is claimed.
-// tools/api-mock/check-en-safety.mjs fails when a Thai key has no English twin.
+// tests/frontend/check-en-safety.mjs fails when a Thai key has no English twin.
 // Status: WRITTEN BY AN AI, NOT YET READ BY A NATIVE ENGLISH SPEAKER OR A FISHERIES EXPERT (the species names below
 // especially: where an English market name is not certain, the Thai name is romanised instead of guessed).
 

@@ -1,6 +1,6 @@
 // Check of the map render loop with a hidden or zero-size map (UI polish, finding "createRadialGradient: non-finite").
 //
-//     node tools/api-mock/check-zero-size.mjs
+//     node tests/frontend/check-zero-size.mjs
 //
 // No browser, no network, no framework: the canvas context is a stub that counts what is drawn and, like a real
 // browser, throws a TypeError when a gradient gets a non-finite number. The flat Asia map draws paths, arcs and text

@@ -49,8 +49,8 @@ repository root; no network, no database):
 
 | Command | Input | Output and errors |
 | --- | --- | --- |
-| `python -X utf8 AI/train.py` | landing files in `AI/Data/` (local only) | writes `backend/landing/model.json` (local only), prints the measurement; exit 1 on bad data |
-| `python -X utf8 AI/ask.py <province> <month>` | a province name as in the files, a month 1 to 12 | JSON with `"ok": true` and at most five species; anything else is `"error": "invalid input"` with a `reason`, exit 2; exit 1 without a usable model |
+| `python -X utf8 ai/train.py` | landing files in `ai/Data/` (local only) | writes `backend/landing/model.json` (local only), prints the measurement; exit 1 on bad data |
+| `python -X utf8 ai/ask.py <province> <month>` | a province name as in the files, a month 1 to 12 | JSON with `"ok": true` and at most five species; anything else is `"error": "invalid input"` with a `reason`, exit 2; exit 1 without a usable model |
 
 ## 3. External services the project calls (not ours)
 

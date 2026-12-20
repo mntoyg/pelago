@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Generate src/data/spots.js.
 
-Shelf reference spots for coastal Asia. Does not read or write backend/ or AI/.
+Shelf reference spots for coastal Asia. Does not read or write backend/ or ai/.
 Points sit in each country's own nearshore water, outside the exclusion boxes
 below (disputed offshore features and marine parks). The FSI written at runtime
 is a habitat prior for ranking, not a measured catch hit rate.

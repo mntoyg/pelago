@@ -6,7 +6,7 @@ which aquatic animals are usually landed, about how many tonnes, and at about wh
 ## Layout
 
 ```text
-AI/
+ai/
   README.md      this file
   notebooks/     01_explore.ipynb, 02_train.ipynb (Google Colab or Jupyter), 03_evaluation_colab.ipynb
                  (error figures on held-out years; asks for a zip of landing/ and data/)
@@ -34,16 +34,16 @@ Name handling: spaces are trimmed and collapsed. `ปลาเลยผิวน
 From the repository root, with the Python that has `backend/requirements.txt`:
 
 ```powershell
-python -X utf8 AI/train.py --data AI/Data --out backend/landing/model.json
+python -X utf8 ai/train.py --data ai/Data --out backend/landing/model.json
 ```
 
 It prints the rows per year, the served method and, for the model and both baselines, the error on the test year. In
-Colab: clone the repository, put the files in `AI/Data/`, then run `notebooks/02_train.ipynb`.
+Colab: clone the repository, put the files in `ai/Data/`, then run `notebooks/02_train.ipynb`.
 
 ## Ask
 
 ```powershell
-python -X utf8 AI/ask.py ชลบุรี 12
+python -X utf8 ai/ask.py ชลบุรี 12
 ```
 
 It takes exactly a province name as written in the files and a month number from 1 to 12. Anything else, including a

@@ -264,7 +264,7 @@ been run live yet**, so the first tasks are the ones that turn built code into a
 
 | # | Check | State on 2026-11-30 |
 | --- | --- | --- |
-| A1 | A 200 never shows demo data as real; only a network error or a 5xx shows the labelled demo path (D9) | tested by `tools/api-mock/check-d9.mjs` (24 cases) and in the browser; MEASURED |
+| A1 | A 200 never shows demo data as real; only a network error or a 5xx shows the labelled demo path (D9) | tested by `tests/frontend/check-d9.mjs` (24 cases) and in the browser; MEASURED |
 | A2 | No spot in a land, outside-EEZ, unknown-legal, red-sea or no-forecast cell | tested on a real PostGIS (REVIEW-007, REVIEW-013); not yet tested on the real Chonburi layers |
 | A3 | Data date and confidence on every spot; the area labelled "trial: legal layers incomplete" | in the API and the UI; MEASURED with the mock and a real API body |
 | A4 | The system says honestly what it cannot do: no accuracy claim, no catch log, fish ID is a mock-up | labels exist; the demo script must repeat them |

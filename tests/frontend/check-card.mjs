@@ -1,7 +1,7 @@
 // Check of the spot card on a phone: it can be closed (a labelled button in Thai and English), stays closed until a spot
 // is chosen again, and the red sea-state box still comes first:
 //
-//     node tools/api-mock/check-card.mjs
+//     node tests/frontend/check-card.mjs
 //
 // No network, no browser: a minimal stand-in DOM records what the modules write. Exits 1 on the first violation.
 import assert from 'node:assert/strict';

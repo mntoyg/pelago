@@ -1,6 +1,6 @@
 """Ask the trained landing model about one province and month.
 
-    python -X utf8 AI/ask.py ชลบุรี 12
+    python -X utf8 ai/ask.py ชลบุรี 12
 
 Prints JSON. Exit code 0: an answer. Exit code 2: invalid input. Exit code 1: there is no usable model file.
 """
@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"the model file cannot be used: {exc}", file=sys.stderr)
         return 1
     if model is None:
-        print("the model is not trained yet: run AI/train.py first", file=sys.stderr)
+        print("the model is not trained yet: run ai/train.py first", file=sys.stderr)
         return 1
     if unknown or len(args.words) != 2:
         answer = invalid("expected_a_province_and_a_month")

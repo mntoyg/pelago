@@ -34,7 +34,7 @@ from .validation import (ValidationProblem, validate_area_id, validate_ask_query
 
 API_VERSION = "1.0"
 SERVICE_VERSION = "0.1.0"
-LANDING_MODEL_PATH = Path(__file__).resolve().parents[1] / "landing" / "model.json"  # local only, see AI/README.md
+LANDING_MODEL_PATH = Path(__file__).resolve().parents[1] / "landing" / "model.json"  # local only, see ai/README.md
 AREA_ID_RE = re.compile(r"^[a-z]{2}(-[a-z0-9]+)+$")
 DATASET_IDS = {
     "erddap_mur_sst": "jplMURSST41",

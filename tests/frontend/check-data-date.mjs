@@ -1,7 +1,7 @@
 // Check of the header date chip (UI-1): in the local demo it shows the DATE OF THE DATA, from the API's own `date`
 // field of a normal (status ok) answer; everywhere else it shows today and nothing changes.
 //
-//     node tools/api-mock/check-data-date.mjs
+//     node tests/frontend/check-data-date.mjs
 //
 // No network, no framework, no package.json: fetch and the one DOM element are stubs. Each case runs on its own fresh
 // temporary copy of src/ (config.js is read once at import). Prints one line per case, exits 1 on the first violation.

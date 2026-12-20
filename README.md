@@ -66,17 +66,22 @@ be `frontend/`, where `vercel.json` and `.vercelignore` now live.
 
 ## Repository layout
 
-| Path | Holds |
-| --- | --- |
-| root | the project documents and `render.yaml` |
-| `frontend/` | the static page (ES modules, no build), its Playwright test, its generator and its host settings |
-| `backend/` | ingest, masks, FSI, pick, API and daily job; notes in `backend/README.md` |
-| `tools/` | API mock and the Windows local demo kit |
+| Path | Holds | Deployed |
+| --- | --- | --- |
+| root | the project documents (`README.md`, `AGENTS.md`, `TASK.md`, ...) and `render.yaml` | no |
+| `frontend/` | the static page (ES modules, no build), its Playwright test, its generator and its host settings | yes: static host, Root Directory `frontend/` |
+| `backend/` | ingest, masks, FSI, pick, API and daily job; notes in `backend/README.md` | yes: API host, `rootDir: backend` in `render.yaml` |
+| `ai/` | landing estimate model: training script, notebooks, `ai/README.md`; `ai/Data/` is local only | no |
+| `tests/frontend/` | the `check-*.mjs` node checks of the page (run from the repository root) | no |
+| `tools/mock-api/` | stand-in for the backend API, ILLUSTRATIVE data only | no |
+| `tools/local-demo/` | the Windows local demo kit (scripts and their Python tests) | no |
+
+`frontend/` and `backend/` keep these names because the host settings point at them. Anything else may be renamed.
 
 ## Front end (`frontend/`)
 
 Everything that belongs only to the page lives in `frontend/`, so the repository root matches the other top-level
-folders (`backend/`, `AI/`, `tools/`).
+folders (`backend/`, `ai/`, `tools/`).
 
 | Path | Holds |
 | --- | --- |
@@ -90,7 +95,7 @@ folders (`backend/`, `AI/`, `tools/`).
   (`npx playwright install chromium`).
 - Run the test: `npm run test:i18n` in `frontend/`. It starts `python -m http.server 8771` and checks every screen in
   English mode for Thai letters.
-- Run the node checks from the repository root: `node tools/api-mock/check-d9.mjs` and the others in the table below.
+- Run the node checks from the repository root: `node tests/frontend/check-d9.mjs` and the others in the table below.
 - Regenerate the spot list: `python frontend/tools/build_asia_spots.py` rewrites `frontend/src/data/spots.js`.
 
 ## Project structure
@@ -128,7 +133,7 @@ frontend/src/
     i18n.js           Language switch (English and Thai).
     i18n-en.js        English copy; it must contain no Thai letters (frontend/tests/en-no-thai.spec.js).
     i18n-th.js        Thai copy, with the same keys as i18n-en.js.
-    landing-ai.js     "AI: landed seafood" panel with its question box (only with a backend API); client in services/landing-api.js, checks: node tools/api-mock/check-landing.mjs and check-ask.mjs.
+    landing-ai.js     "AI: landed seafood" panel with its question box (only with a backend API); client in services/landing-api.js, checks: node tests/frontend/check-landing.mjs and check-ask.mjs.
     area-text.js      Thai wording for the backend-driven area: no-spots reasons, the single confidence value, data age.
     overview.js       Date chip and time-of-day strip.
     layout.js         Workspace shell, page header, static tile map.
@@ -136,10 +141,11 @@ frontend/src/
     workspace.js      show() screen switching, nav bars, and the actions behind view buttons.
 frontend/tests/       Playwright test: English mode shows no Thai letters on any screen.
 frontend/tools/       build_asia_spots.py writes frontend/src/data/spots.js.
-tools/api-mock/       Stand-in for the backend API (Python stdlib, ILLUSTRATIVE data only, loopback only). Not deployed.
+tools/mock-api/       Stand-in for the backend API (Python stdlib, ILLUSTRATIVE data only, loopback only). Not deployed.
+tests/frontend/       Node checks of the page (check-*.mjs), run from the repository root: node tests/frontend/<name>.mjs.
 
-For a frozen local API snapshot, add `?date=YYYY-MM-DD` alongside an explicit loopback `api=` URL. The date is used only for `localhost`, `127.0.0.1` or `[::1]`; other API configurations keep their existing request behavior. Check it with `node tools/api-mock/check-local-date.mjs`.
-AI/                   Landing estimate model: README, notebooks, train.py; Data/ is local only (AI/README.md).
+For a frozen local API snapshot, add `?date=YYYY-MM-DD` alongside an explicit loopback `api=` URL. The date is used only for `localhost`, `127.0.0.1` or `[::1]`; other API configurations keep their existing request behavior. Check it with `node tests/frontend/check-local-date.mjs`.
+ai/                   Landing estimate model: README, notebooks, train.py; Data/ is local only (ai/README.md).
 backend/landing/      Reader, features and model used by both training and serving; model.json is local only.
 ```
 
@@ -169,11 +175,11 @@ the page behaves exactly as the browser-only demo. With it set, the Chonburi pro
   someone else's server; with no `api` parameter nothing changes. A launcher script can build this URL.
 - The Thai wording added for the local UI (banners, "how to read this", the one-sentence reason) is all in
   `frontend/src/ui/strings-th.js`; it has NOT yet been read by a native speaker who knows fishing.
-- Try it locally: `python tools/api-mock/server.py --scenario ok`, then set `API_BASE_URL = 'http://127.0.0.1:8010'`
+- Try it locally: `python tools/mock-api/server.py --scenario ok`, then set `API_BASE_URL = 'http://127.0.0.1:8010'`
   (do not commit that edit). The mock's data is ILLUSTRATIVE; never present it as real.
-- Check decision D9 without a browser: `node tools/api-mock/check-d9.mjs` (stubbed `fetch`, one line per case, exits 1 on
+- Check decision D9 without a browser: `node tests/frontend/check-d9.mjs` (stubbed `fetch`, one line per case, exits 1 on
   the first violation).
-- Check the map screen when the API cannot be reached: `node tools/api-mock/check-api-down.mjs` (the D9 sample spots sit
+- Check the map screen when the API cannot be reached: `node tests/frontend/check-api-down.mjs` (the D9 sample spots sit
   under an "area sea state unknown" box and the sample label, in both languages).
 
 ### Conventions
@@ -260,20 +266,20 @@ Do not describe a failed or incomplete ingest as live data. Use a previously val
 
 ## API mock and front-end checks
 
-`tools/api-mock/` is a stand-in for the backend ([`backend/API_CONTRACT.md`](backend/API_CONTRACT.md) section 4) that
+`tools/mock-api/` is a stand-in for the backend ([`backend/API_CONTRACT.md`](backend/API_CONTRACT.md) section 4) that
 needs only the Python standard library. Everything it returns is ILLUSTRATIVE: not real data, model output or advice.
 It listens on loopback only and is listed in `.vercelignore`; never point a public page at it.
 
 ```
-python tools/api-mock/server.py --list
-python tools/api-mock/server.py --scenario ok --port 8010
+python tools/mock-api/server.py --list
+python tools/mock-api/server.py --scenario ok --port 8010
 ```
 
 To use it in a browser, set `API_BASE_URL = 'http://127.0.0.1:8010'` in `frontend/src/config.js` (do not commit that edit) and
 serve `frontend/` with `python -m http.server 8000`. Scenarios cover 200 ok, 200 empty for each `status`, 304, 4xx, 500/503,
 malformed bodies, a dropped connection and a slow answer. `GET /__requests` lists the last requests the mock saw.
 
-From the repository root, run a check with `node tools/api-mock/<name>.mjs`. It needs no network and no `npm install` (Node 22 or newer):
+From the repository root, run a check with `node tests/frontend/<name>.mjs`. It needs no network and no `npm install` (Node 22 or newer):
 
 | Script | What it checks |
 | --- | --- |

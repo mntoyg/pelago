@@ -10,7 +10,7 @@ description: >
 
 ## Do not change
 
-Leave `backend/` and `AI/` byte-for-byte as they shipped. The Chonburi API area is
+Leave `backend/` and `ai/` byte-for-byte as they shipped. The Chonburi API area is
 `API_AREA_NODE = { country: 'th', province: 0 }`. Province 0 of `th` stays `ชลบุรี`.
 
 Regenerate the catalog from `tools/build_asia_spots.py`. Do not hand-edit the data
@@ -71,6 +71,6 @@ spots that already have a live reading.
 
 ## Deploy
 
-The Vercel project is the static site, and its Root Directory must be `frontend/`, so `backend/`, `AI/` and the root
+The Vercel project is the static site, and its Root Directory must be `frontend/`, so `backend/`, `ai/` and the root
 `tools/` are never uploaded and the CLI does not treat the project as Python. `frontend/.vercelignore` keeps `tools/`,
 `tests/` and the Playwright files out of the upload.
