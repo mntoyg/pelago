@@ -384,6 +384,7 @@ export const EN = {
   'admin.map': 'Back to the map',
   'admin.sst': 'Point temperature',
   'admin.chl': 'Chlorophyll map',
+  'admin.chlNote': 'Map image. Its status is not checked.',
   'admin.depth': 'Depth',
   'admin.wx': 'Wave and wind',
   'admin.none': 'Weekly hit rate, fuel saved, and people logging catches are not measured. The logs do not exist yet.',
