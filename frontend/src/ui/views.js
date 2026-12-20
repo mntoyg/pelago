@@ -1,5 +1,5 @@
 // The workspace screens (everything except the map). Each entry in VIEWS returns an HTML string.
-import { $, fm, f1 } from '../utils.js';
+import { $, fm, f1, esc } from '../utils.js';
 import { COUNTRIES, ALL_SPOTS } from '../data/spots.js';
 import { weekForecast, forecastAt } from '../services/weather.js';
 import { sourceStatus } from '../services/source-status.js';
@@ -13,6 +13,9 @@ import { combineSea, areaLimits } from '../services/sea-verdict.js';
 import { t, latin, moonLine, netLine, lang } from './i18n.js';
 
 export const fuelInputs = { km: 80, rate: 0.35, price: 30, res: 20 };
+
+// One typed fuel number. The box takes anything (-50, 1e308), so it is held between 0 and 1,000,000 and a non-number counts as 0.
+export const setFuel = (key, raw) => { const n = +raw; fuelInputs[key] = Number.isFinite(n) ? Math.min(1e6, Math.max(0, n)) : 0; };
 
 const PORT = [100.9, 12.66];
 
@@ -101,10 +104,10 @@ export const VIEWS = {
     return shell('fuel', pageHeader('fuel.eyebrow', 'fuel.title', 'fuel.sub', 'fuel.back', 'route') + areaScopeBox() + frozenBox() + areaWarningBox({ unknown: true }) +
       `<div class="g g2"><div class="card pd"><h3>${t('fuel.setup')}</h3><p>${t('fuel.setupSub')}</p>` +
       `<div class=fl>${t('fuel.boat')}<select><option>${t('route.boatValue')}</option></select></div>` +
-      `<div class=fl>${t('fuel.km')}<input type=number inputmode=decimal value=${m.km} oninput="M.km=+this.value||0;fu()"></div>` +
-      `<div class=fl>${t('fuel.rate')}<input type=number inputmode=decimal step=.01 value=${m.rate} oninput="M.rate=+this.value||0;fu()"></div>` +
-      `<div class=fl>${t('fuel.price')}<input type=number inputmode=decimal value=${m.price} oninput="M.price=+this.value||0;fu()"></div>` +
-      `<div class=fl>${t('fuel.reserve')}<input type=number inputmode=numeric value=${m.res} oninput="M.res=+this.value||0;fu()"></div></div>` +
+      `<div class=fl>${t('fuel.km')}<input type=number inputmode=decimal min=0 value=${m.km} oninput="setFuel('km',this.value);fu()"></div>` +
+      `<div class=fl>${t('fuel.rate')}<input type=number inputmode=decimal min=0 step=.01 value=${m.rate} oninput="setFuel('rate',this.value);fu()"></div>` +
+      `<div class=fl>${t('fuel.price')}<input type=number inputmode=decimal min=0 value=${m.price} oninput="setFuel('price',this.value);fu()"></div>` +
+      `<div class=fl>${t('fuel.reserve')}<input type=number inputmode=numeric min=0 value=${m.res} oninput="setFuel('res',this.value);fu()"></div></div>` +
       `<div class="card pd" id=fr></div></div>` +
       `<div class="g g2"><div class="card pd"><h3>${t('fuel.why')}</h3>${t('fuel.whyBody')}</div><div class="card pd"><h3>${t('fuel.check')}</h3>${t('fuel.checkBody')}</div></div>`);
   },
@@ -223,7 +226,7 @@ export const VIEWS = {
       `<div class=fl>${t('price.baht')}<input id=pv2 type=number inputmode=decimal></div>` +
       `<div class=fl>${t('price.pier')}<input id=pp placeholder="${t('price.pierPh')}"></div>` +
       `<button class=btn onclick="addPr()">${t('price.save')}</button>` +
-      `<table>${reports.map(row => `<tr><td>${latin(row[0], t('price.mackerel'))}<td>${row[1]} ${t('price.perKg')}<td>${latin(row[2], '—')}<td>${latin(row[3], row[3])}`).join('')}</table></div>`);
+      `<table>${reports.map(row => `<tr><td>${esc(latin(row[0], t('price.mackerel')))}<td>${esc(row[1])} ${t('price.perKg')}<td>${esc(latin(row[2], '—'))}<td>${esc(latin(row[3], row[3]))}`).join('')}</table></div>`);
   },
 
   bloom() {
@@ -243,7 +246,7 @@ export const VIEWS = {
     return shell('pins', pageHeader('pins.eyebrow', 'pins.title', 'pins.sub', 'pins.log', 'log') +
       `<div class="card pd"><div class=fl>${t('pins.name')}<input id=pn placeholder="${t('pins.ph')}"></div>` +
       `<button class=btn onclick="addPin()">${t('pins.save')}</button><p id=pm></p>` +
-      `<table>${pins.map((row, i) => `<tr><td>${latin(row[0], t('pins.default'))}<td>${row[1]}, ${row[2]}<td>${latin(row[3], row[3])}<td><button class=bd type="button" onclick="delPin(${i})">${t('pins.del')}</button>`).join('')}</table></div>`);
+      `<table>${pins.map((row, i) => `<tr><td>${esc(latin(row[0], t('pins.default')))}<td>${esc(row[1])}, ${esc(row[2])}<td>${esc(latin(row[3], row[3]))}<td><button class=bd type="button" onclick="delPin(${i})">${t('pins.del')}</button>`).join('')}</table></div>`);
   },
 
   sos() {

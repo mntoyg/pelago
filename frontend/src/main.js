@@ -18,7 +18,7 @@ import { speak } from './services/device.js';
 import { renderOverview } from './ui/overview.js';
 import { renderSelection, toggleLayer } from './ui/sidebar.js';
 import { closeCard } from './ui/popup.js';
-import { fuelInputs, renderFuelResult } from './ui/views.js';
+import { fuelInputs, renderFuelResult, setFuel } from './ui/views.js';
 import { show, mountBottomBar, addPrice, addPin, delPin, doSos, currentView } from './ui/workspace.js';
 import { t, setLang, lang } from './ui/i18n.js';
 import { refreshStatusView } from './ui/refresh.js';
@@ -41,6 +41,7 @@ Object.assign(window, {
   addPin, delPin, doSos, closeCard,
   fu: renderFuelResult,
   M: fuelInputs,
+  setFuel,
   setLang: () => applyLang(),
   retryWx, retryLive,
 });

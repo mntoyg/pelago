@@ -14,3 +14,6 @@ export const thaiDate = isoDate => new Date(isoDate + 'T00:00:00Z')
 
 // One decimal place.
 export const f1 = n => n.toFixed(1);
+
+// Text typed by a person (a pier, a pin name) goes into the page as text, never as markup.
+export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
