@@ -40,7 +40,7 @@ using this shape. Do not edit or reorder older entries, except to fix a wrong ti
 | 2026-12-08 | 2 | Daily job stability (part 1); landing model re-test and Colab notebook. |
 | 2026-12-11 | 2 | Typed questions about landing data; close of day. |
 | 2026-12-14 | 2 | Demo started from a stopped state: one web start failure with unknown cause, then a full cold start. |
-| 2026-12-20 | 10 | Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed (mock-api, tests/frontend, ai); main pushed again; 18 merged worktrees removed; data sources of every screen audited; data-health chlorophyll row fixed.; AI and UI tested; demo restarted and its copy updated. |
+| 2026-12-20 | 11 | Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed (mock-api, tests/frontend, ai); main pushed again; 18 merged worktrees removed; data sources of every screen audited; data-health chlorophyll row fixed.; AI and UI tested; demo restarted and its copy updated.; go screen text made smaller. |
 
 ### Areas
 
@@ -50,7 +50,7 @@ using this shape. Do not edit or reorder older entries, except to fix a wrong ti
 | Reviews and merges | 18 | 2026-11-30 | 2026-12-05 | 2026-12-05 15:28, combine F-63, AIE 01 and SWE 01 into main, DONE |
 | Backend and database | 12 | 2026-11-30 | 2026-12-08 | 2026-12-08 13:00, daily job stability, part 1, DONE |
 | AI and landing model | 8 | 2026-12-01 | 2026-12-20 | 2026-12-20 13:24, AI panel and estimate accuracy tested, DONE |
-| Front end and UI | 8 | 2026-12-01 | 2026-12-20 | 2026-12-20 13:12, data-health chlorophyll row, DONE |
+| Front end and UI | 9 | 2026-12-01 | 2026-12-20 | 2026-12-20 13:28, smaller verdict text on the go screen, DONE |
 | Demo run and deploy | 8 | 2026-12-06 | 2026-12-20 | 2026-12-20 13:24, demo restarted and its copy updated, DONE |
 | Repo, docs and planning | 17 | 2026-11-30 | 2026-12-20 | 2026-12-20 13:12, data sources of every screen, DONE |
 | Day closes and handoffs | 9 | 2026-12-01 | 2026-12-11 | 2026-12-11 13:14, close of day, DONE |
@@ -757,3 +757,9 @@ _Area-scope fix merged, demo checked on the real API, main pushed to origin; fol
 - **What:** owner's yes: start-demo-r4.ps1 rebuilt the database and reloaded the frozen day; the old API (stale password, 503) was stopped with stop-api.ps1 and restarted by the script; .local/r4/frontend brought level with main (5 files; old ones in .local/r4-frontend-before-admin-fix) and the web server restarted
 - **Verified:** /v1/health 200; 5 spots FSI 86, 85, 82, 80, 77, sea red; page "Stay ashore" and "30 Nov 2026 Past data"; data-health screen shows the new chlorophyll line in Thai and English; diff -rq frontend/src .local/r4/frontend/src empty
 - **Next:** teammate deploys (TASK.md 4.2); the demo processes keep running until stopped
+
+#### 13:28 · claude (Pelago PM) · smaller verdict text on the go screen · DONE
+- **Area:** Front end and UI
+- **What:** owner's request ("page 8", the go / no-go screen: the text was too big): verdict word clamp(56px, 9vw, 96px) -> clamp(40px, 6vw, 64px), reason 18px -> 16px, frontend/styles.css only. fix/go-verdict-size 3a3e861 merged into local main as 6661499; .local/r4/frontend/styles.css updated (old one in .local/r4-frontend-before-admin-fix) and the web server restarted
+- **Verified:** real served file: 61.8 px at 1030 px, 40 px at 375 px; "Stay ashore" on one line, no sideways scroll; 19/19 check-*.mjs. No check measures font sizes. Not checked: a real phone
+- **Next:** push on the owner's word

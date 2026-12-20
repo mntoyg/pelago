@@ -212,6 +212,14 @@ Past data". Then the served copy `.local/r4/frontend` was brought level with `ma
 (which stages its files when it starts) was stopped and started again, and the data-health screen showed the new
 chlorophyll line in Thai and English.
 
+**Smaller verdict text (owner's request, same day; page 8 of the menu is the go / no-go screen):** the verdict word was
+`clamp(56px, 9vw, 96px)` (56 px on a phone, about 93 px at 1030 px) and its reason 18 px; now `clamp(40px, 6vw, 64px)` and
+16 px (`frontend/styles.css`, two rules, nothing else). `fix/go-verdict-size` `3a3e861`, merged into local `main` as
+`6661499`. Checked: a trial style first, then the real file served by the restarted demo: 61.8 px at 1030 px, 40 px at
+375 px, "Stay ashore" now on one line (it wrapped to two lines at 56 px), no sideways scroll; 19/19 `check-*.mjs`. No check
+measures font sizes. The demo copy `.local/r4/frontend/styles.css` was updated (old one in
+`.local/r4-frontend-before-admin-fix`) and the web server restarted. Not checked: a real phone.
+
 ### Close of 2026-12-11 (PM 06)
 
 **Done:** `main` `d484c77` (local, not pushed; GitHub `main` is still `6898dc6`) holds the new UI, the safety fixes, the
