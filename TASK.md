@@ -169,6 +169,26 @@ file was worth keeping: 15 clean ones (`.claude/worktrees/repo-cleanup`; `.workt
 `D:/code-project/OmniAgent/.scratch/f59-red-guard/Project`, which is outside this workspace. Not checked: whether another
 chat still had a removed folder open.
 
+**Where each number comes from (owner's request, same day; read from `frontend/src` plus one browser run without an API
+on port 9000):** the page has five kinds of data. (A) From the backend run: the five Chonburi spots, their FSI, rank,
+confidence and the area sea state; one frozen day on the public demo until the daily job is scheduled. (B) Fetched live
+by the browser: the 7-day wave and wind at ONE point (12.31, 100.92, off Sattahip) used for every place, the sea
+temperature of each other spot (Open-Meteo; in the run 84 of 86 Thai spots answered, one said "no live temperature"),
+NASA GIBS map images. (C) Computed on the device: the moon and today's date. (D) Fixed in the code: every spot position,
+the regional factors on a card, the route (80 km, 840 baht), the fuel defaults, the six catch-log rows, the fish result,
+the time strip and the latitude targets of the temperature score. (E) The user's own entries (fuel inputs, prices,
+pins). (F) Not connected: rain, point chlorophyll, depth, tide, prices, rescue numbers, official forecasts. The score of
+a spot outside Chonburi is only temperature, moon and a fixed season value, because chlorophyll and depth are missing.
+Found: the data-health screen showed the chlorophyll map as "live" with yesterday's date without any request.
+Not checked: other time zones (the 7-day labels use the device clock), a phone, the free Open-Meteo quota with many
+visitors. Also seen: `sameKeys()` in `i18n.js` is called by no check, so nothing fails when a Thai key has no English twin.
+
+**Fix (owner's word, same day):** `fix/admin-chl-status` `f9e03a4`, merged into local `main` as `728074a` (not pushed):
+the chlorophyll row of the data-health screen now says "map image, status not checked" in Thai and English. New check
+`tests/frontend/check-admin-status.mjs`: red before the fix, red with the old row put back and with the English string
+removed, green after; 19/19 `check-*.mjs` and `node --check` on `main`. Not done: the served copy in `.local/r4` still
+has the old files; no browser check of the changed screen.
+
 ### Close of 2026-12-11 (PM 06)
 
 **Done:** `main` `d484c77` (local, not pushed; GitHub `main` is still `6898dc6`) holds the new UI, the safety fixes, the

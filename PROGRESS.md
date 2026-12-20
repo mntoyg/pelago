@@ -40,7 +40,7 @@ using this shape. Do not edit or reorder older entries, except to fix a wrong ti
 | 2026-12-08 | 2 | Daily job stability (part 1); landing model re-test and Colab notebook. |
 | 2026-12-11 | 2 | Typed questions about landing data; close of day. |
 | 2026-12-14 | 2 | Demo started from a stopped state: one web start failure with unknown cause, then a full cold start. |
-| 2026-12-20 | 6 | Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed (mock-api, tests/frontend, ai); main pushed again; 18 merged worktrees removed. |
+| 2026-12-20 | 8 | Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed (mock-api, tests/frontend, ai); main pushed again; 18 merged worktrees removed; data sources of every screen audited; data-health chlorophyll row fixed. |
 
 ### Areas
 
@@ -50,9 +50,9 @@ using this shape. Do not edit or reorder older entries, except to fix a wrong ti
 | Reviews and merges | 18 | 2026-11-30 | 2026-12-05 | 2026-12-05 15:28, combine F-63, AIE 01 and SWE 01 into main, DONE |
 | Backend and database | 12 | 2026-11-30 | 2026-12-08 | 2026-12-08 13:00, daily job stability, part 1, DONE |
 | AI and landing model | 7 | 2026-12-01 | 2026-12-11 | 2026-12-11 12:50, typed questions about landing data, DONE |
-| Front end and UI | 7 | 2026-12-01 | 2026-12-06 | 2026-12-06 19:10, UI fixes before the demo, DONE |
+| Front end and UI | 8 | 2026-12-01 | 2026-12-20 | 2026-12-20 13:12, data-health chlorophyll row, DONE |
 | Demo run and deploy | 7 | 2026-12-06 | 2026-12-20 | 2026-12-20 08:30, push main to origin, DONE |
-| Repo, docs and planning | 16 | 2026-11-30 | 2026-12-20 | 2026-12-20 13:01, remove merged worktrees, DONE |
+| Repo, docs and planning | 17 | 2026-11-30 | 2026-12-20 | 2026-12-20 13:12, data sources of every screen, DONE |
 | Day closes and handoffs | 9 | 2026-12-01 | 2026-12-11 | 2026-12-11 13:14, close of day, DONE |
 
 ## Log
@@ -696,7 +696,7 @@ _Demo started from a stopped state: one web start failure with unknown cause, th
 
 ### 2026-12-20
 
-_Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed; merged worktrees removed._
+_Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed; merged worktrees removed; data sources audited._
 
 #### 08:10 · claude (Pelago PM) · merge the area-scope fix and update the demo copy · PARTIAL
 - **Area:** Demo run and deploy
@@ -733,3 +733,15 @@ _Area-scope fix merged, demo checked on the real API, main pushed to origin; fol
 - **What:** owner's word: 18 of 38 worktrees removed with git worktree remove (no --force): branch fully in main, nothing uncommitted, no ignored file worth keeping; 3 of them held only copies of demo-data/ (hashes equal to main). No branch deleted. Kept: 9 with uncommitted files, 3 not merged, 4 with model.json, .geojson layers or .venv, and 1 outside this workspace (list in TASK.md)
 - **Verified:** git worktree list -> 18 left; git status -sb on main -> ## main...origin/main; demo-data/ and .local/r1/demo-data still hold both files; sample branches still listed. Not checked: another chat with a removed folder open
 - **Next:** the 9 dirty worktrees need a look by their owners before removal; push this record only on the owner's word
+
+#### 13:12 · claude (Pelago PM) · data sources of every screen · DONE
+- **Area:** Repo, docs and planning
+- **What:** owner's request: read frontend/src and ran the page without an API on port 9000 to sort every number into backend run, live from the browser, computed on the device, fixed in the code, the user's own entry, or not connected. Full text in TASK.md ("Where each number comes from"). Found: the data-health screen showed the chlorophyll map as live with yesterday's date; sameKeys() in i18n.js is used by no check
+- **Verified:** browser run: Open-Meteo wave/wind answered 200 for point 12.31, 100.92; 84 of 86 Thai spots got a live sea temperature. Not checked: other time zones, a phone, the free Open-Meteo quota with many visitors
+- **Next:** schedule the daily job (teammate); decide what the page shows when today's run is missing
+
+#### 13:12 · claude (Pelago PM) · data-health chlorophyll row · DONE
+- **Area:** Front end and UI
+- **What:** owner's word: fix/admin-chl-status f9e03a4 merged into local main as 728074a (not pushed). The chlorophyll row says "map image, status not checked" in Thai and English. New check tests/frontend/check-admin-status.mjs
+- **Verified:** check red before the fix, red with the old row put back and with the English string removed (hashes restored equal), green after; 19/19 check-*.mjs and node --check on main. Not checked: the screen in a browser; .local/r4 still has the old files
+- **Next:** push on the owner's word; copy views.js, i18n-th.js and i18n-en.js into .local/r4/frontend/src/ui only if the admin screen will be shown
