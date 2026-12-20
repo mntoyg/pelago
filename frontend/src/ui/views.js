@@ -254,16 +254,16 @@ export const VIEWS = {
   },
 
   admin() {
+    // The chlorophyll layer is a NASA map image: the page makes no request for it, so there is no state to show.
     const row = (name, state, when, retry) =>
-      `<div class="card pd health"><h3>${name}</h3>${state === 'failed' && retry ? `<p class="net fail"><b>${t('net.failed')}</b> <button type="button" class="retry" onclick="${retry}">${t('net.retry')}</button></p>` : netLine(state, when)}</div>`;
+      `<div class="card pd health"><h3>${name}</h3>${state === 'image' ? `<p class="net unset"><b>${t('admin.chlNote')}</b></p>` : state === 'failed' && retry ? `<p class="net fail"><b>${t('net.failed')}</b> <button type="button" class="retry" onclick="${retry}">${t('net.retry')}</button></p>` : netLine(state, when)}</div>`;
     const sst = sourceStatus.sst === 1 ? 'live' : sourceStatus.sst === -1 ? 'failed' : 'loading';
     const sstAt = (ALL_SPOTS.find(entry => entry.spot.signal && entry.spot.signal.sstT) || { spot: { signal: {} } }).spot.signal.sstT;
     const sstTime = sstAt ? String(sstAt).slice(0, 16).replace('T', ' ') : '';
-    const chlDay = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
     return shell('admin', pageHeader('admin.eyebrow', 'admin.title', 'admin.sub', 'admin.map', 'survey') +
       `<div class="g g2">` +
       row(t('admin.sst'), sst, sstTime, 'retryLive()') +
-      row(t('admin.chl'), 'live', chlDay, '') +
+      row(t('admin.chl'), 'image', '', '') +
       row(t('admin.depth'), 'unset', '', '') +
       row(t('admin.wx'), wxState(), forecastAt, 'retryWx()') +
       `</div><div class=wn>${t('admin.none')}</div>`);
