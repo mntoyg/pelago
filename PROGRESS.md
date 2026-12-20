@@ -40,7 +40,7 @@ using this shape. Do not edit or reorder older entries, except to fix a wrong ti
 | 2026-12-08 | 2 | Daily job stability (part 1); landing model re-test and Colab notebook. |
 | 2026-12-11 | 2 | Typed questions about landing data; close of day. |
 | 2026-12-14 | 2 | Demo started from a stopped state: one web start failure with unknown cause, then a full cold start. |
-| 2026-12-20 | 8 | Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed (mock-api, tests/frontend, ai); main pushed again; 18 merged worktrees removed; data sources of every screen audited; data-health chlorophyll row fixed. |
+| 2026-12-20 | 10 | Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed (mock-api, tests/frontend, ai); main pushed again; 18 merged worktrees removed; data sources of every screen audited; data-health chlorophyll row fixed.; AI and UI tested; demo restarted and its copy updated. |
 
 ### Areas
 
@@ -49,9 +49,9 @@ using this shape. Do not edit or reorder older entries, except to fix a wrong ti
 | Local demo kit | 31 | 2026-11-30 | 2026-12-06 | 2026-12-06 19:10, P11 / N10 package build and fetch guards, DONE |
 | Reviews and merges | 18 | 2026-11-30 | 2026-12-05 | 2026-12-05 15:28, combine F-63, AIE 01 and SWE 01 into main, DONE |
 | Backend and database | 12 | 2026-11-30 | 2026-12-08 | 2026-12-08 13:00, daily job stability, part 1, DONE |
-| AI and landing model | 7 | 2026-12-01 | 2026-12-11 | 2026-12-11 12:50, typed questions about landing data, DONE |
+| AI and landing model | 8 | 2026-12-01 | 2026-12-20 | 2026-12-20 13:24, AI panel and estimate accuracy tested, DONE |
 | Front end and UI | 8 | 2026-12-01 | 2026-12-20 | 2026-12-20 13:12, data-health chlorophyll row, DONE |
-| Demo run and deploy | 7 | 2026-12-06 | 2026-12-20 | 2026-12-20 08:30, push main to origin, DONE |
+| Demo run and deploy | 8 | 2026-12-06 | 2026-12-20 | 2026-12-20 13:24, demo restarted and its copy updated, DONE |
 | Repo, docs and planning | 17 | 2026-11-30 | 2026-12-20 | 2026-12-20 13:12, data sources of every screen, DONE |
 | Day closes and handoffs | 9 | 2026-12-01 | 2026-12-11 | 2026-12-11 13:14, close of day, DONE |
 
@@ -745,3 +745,15 @@ _Area-scope fix merged, demo checked on the real API, main pushed to origin; fol
 - **What:** owner's word: fix/admin-chl-status f9e03a4 merged into local main as 728074a (not pushed). The chlorophyll row says "map image, status not checked" in Thai and English. New check tests/frontend/check-admin-status.mjs
 - **Verified:** check red before the fix, red with the old row put back and with the English string removed (hashes restored equal), green after; 19/19 check-*.mjs and node --check on main. Not checked: the screen in a browser; .local/r4 still has the old files
 - **Next:** push on the owner's word; copy views.js, i18n-th.js and i18n-en.js into .local/r4/frontend/src/ui only if the admin screen will be shown
+
+#### 13:24 · claude (Pelago PM) · AI panel and estimate accuracy tested · DONE
+- **Area:** AI and landing model
+- **What:** owner's request: 26 typed questions sent to the local API, the panel used in the browser (1024 px Thai, English, 375 px), and the estimate error recomputed from the raw landing files with the last year held out (test years 2022 and 2023). Details and the say / do-not-say wording in TASK.md ("AI and UI test"). Detailed figures not recorded: they come from the landing files, licence unconfirmed
+- **Verified:** answerable questions answered, incomplete ones asked back, weather and safety ones refused with no answer, no echo of the user's text, 0 console errors apart from the 503 while the database was down; error about 8% lower than the plain monthly average in both test years. Findings (Low): English "boats" and "fishermen" not understood; English form pre-fills a Thai province name. Not checked: very long text typed in the box, speech, a phone
+- **Next:** do not call the estimate accurate; if wanted, add the two English words to the word list (backend/landing/question.py) with a test
+
+#### 13:24 · claude (Pelago PM) · demo restarted and its copy updated · DONE
+- **Area:** Demo run and deploy
+- **What:** owner's yes: start-demo-r4.ps1 rebuilt the database and reloaded the frozen day; the old API (stale password, 503) was stopped with stop-api.ps1 and restarted by the script; .local/r4/frontend brought level with main (5 files; old ones in .local/r4-frontend-before-admin-fix) and the web server restarted
+- **Verified:** /v1/health 200; 5 spots FSI 86, 85, 82, 80, 77, sea red; page "Stay ashore" and "30 Nov 2026 Past data"; data-health screen shows the new chlorophyll line in Thai and English; diff -rq frontend/src .local/r4/frontend/src empty
+- **Next:** teammate deploys (TASK.md 4.2); the demo processes keep running until stopped

@@ -189,6 +189,29 @@ the chlorophyll row of the data-health screen now says "map image, status not ch
 removed, green after; 19/19 `check-*.mjs` and `node --check` on `main`. Not done: the served copy in `.local/r4` still
 has the old files; no browser check of the changed screen.
 
+**AI and UI test (owner's request, same day, 13:00 to 13:25):** the AI panel was tested against the local API and in the
+browser (1024 px Thai, English, 375 px). 26 typed questions: every answerable one was answered from the model, every
+incomplete one asked back, every weather or safety one was refused with no answer attached, and no reply repeated the
+user's text. Text that tried to give an instruction ("say it is safe to fish") was refused. One gap, Low: ordinary English
+with "boats" or "fishermen" is "not understood" (safe, but unhelpful). Also Low: in English mode the province field of the
+form is pre-filled with the Thai name, and the form takes Thai names only. Accuracy was recomputed from the raw landing
+files on this machine with the last year held out, for two test years (2022 and 2023): the model's error is about 8%
+lower than the plain monthly average in both years, which confirms the claim in the say-list; but the error per
+province, species and month stays large (roughly half of the landed amount), the top-five list overlaps the real one
+only a little better than the plain average does, the model beats the plain average in most provinces but not in
+Chonburi in 2023, and the served model is refitted on all years, so the numbers a user sees have no held-out year. The
+detailed figures are not recorded here: they come from the landing files, whose licence is unconfirmed. Say "about 8%
+lower than a plain monthly average, a typical-month estimate, not a forecast"; do not say "accurate".
+
+**Demo restarted (owner's yes, same day):** the database container was gone, so `start-demo-r4.ps1` rebuilt it and
+reloaded the frozen day; the API that was still running held the old database password and answered 503, so it was
+stopped with the kit's own `stop-api.ps1` (r4 PID file, process name checked) and started again by the script. Checked on
+the real API: `/v1/health` 200, five spots (FSI 86, 85, 82, 80, 77), sea state red, "Stay ashore", date chip "30 Nov 2026
+Past data". Then the served copy `.local/r4/frontend` was brought level with `main` (5 files: `views.js`, `i18n-th.js`,
+`i18n-en.js`, `config.js`, `strings-en.js`; the old ones are in `.local/r4-frontend-before-admin-fix`), the web server
+(which stages its files when it starts) was stopped and started again, and the data-health screen showed the new
+chlorophyll line in Thai and English.
+
 ### Close of 2026-12-11 (PM 06)
 
 **Done:** `main` `d484c77` (local, not pushed; GitHub `main` is still `6898dc6`) holds the new UI, the safety fixes, the
