@@ -40,7 +40,7 @@ using this shape. Do not edit or reorder older entries, except to fix a wrong ti
 | 2026-12-08 | 2 | Daily job stability (part 1); landing model re-test and Colab notebook. |
 | 2026-12-11 | 2 | Typed questions about landing data; close of day. |
 | 2026-12-14 | 2 | Demo started from a stopped state: one web start failure with unknown cause, then a full cold start. |
-| 2026-12-20 | 4 | Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed (mock-api, tests/frontend, ai). |
+| 2026-12-20 | 6 | Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed (mock-api, tests/frontend, ai); main pushed again; 18 merged worktrees removed. |
 
 ### Areas
 
@@ -52,7 +52,7 @@ using this shape. Do not edit or reorder older entries, except to fix a wrong ti
 | AI and landing model | 7 | 2026-12-01 | 2026-12-11 | 2026-12-11 12:50, typed questions about landing data, DONE |
 | Front end and UI | 7 | 2026-12-01 | 2026-12-06 | 2026-12-06 19:10, UI fixes before the demo, DONE |
 | Demo run and deploy | 7 | 2026-12-06 | 2026-12-20 | 2026-12-20 08:30, push main to origin, DONE |
-| Repo, docs and planning | 14 | 2026-11-30 | 2026-12-20 | 2026-12-20 12:55, folder names: mock-api, tests/frontend, ai, DONE |
+| Repo, docs and planning | 16 | 2026-11-30 | 2026-12-20 | 2026-12-20 13:01, remove merged worktrees, DONE |
 | Day closes and handoffs | 9 | 2026-12-01 | 2026-12-11 | 2026-12-11 13:14, close of day, DONE |
 
 ## Log
@@ -696,7 +696,7 @@ _Demo started from a stopped state: one web start failure with unknown cause, th
 
 ### 2026-12-20
 
-_Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed._
+_Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed; merged worktrees removed._
 
 #### 08:10 · claude (Pelago PM) · merge the area-scope fix and update the demo copy · PARTIAL
 - **Area:** Demo run and deploy
@@ -721,3 +721,15 @@ _Area-scope fix merged, demo checked on the real API, main pushed to origin; fol
 - **What:** owner's yes: branch refactor/folder-structure d66c3e9 merged into local main as 930ad54 (not pushed). tools/api-mock/server.py -> tools/mock-api/server.py; 18 check-*.mjs -> tests/frontend/; AI/ -> ai/ (ai/Data moved with it, still ignored, old AI/Data/ line kept in .gitignore). frontend/ and backend/ keep their places; only comments and paths in backend/README.md and backend/tests/test_landing.py changed there. Earlier the same day the two doc commits were pushed (origin/main 97922be)
 - **Verified:** before and after: 18/18 check-*.mjs, tools/local-demo/tests 54 passed, backend/tests/test_landing.py 96 passed; 18/18 again on main; removing the ai/Data/ line turns the guard test red, restoring it (same hash) turns it green; 3 older branches already conflicted with main. Not run: other backend tests, browser, case-sensitive system
 - **Next:** push when the owner says; worktree cleanup needs the owner's yes (11 worktrees have uncommitted files)
+
+#### 13:01 · claude (Pelago PM) · push main with the folder rename · DONE
+- **Area:** Repo, docs and planning
+- **What:** owner's word: git push origin main 97922be..54b6cd1 (fast-forward, 3 commits, no model.json, Data/, env, key, demo-data, .local or docs/ path in the range)
+- **Verified:** git ls-remote origin refs/heads/main -> 54b6cd14efd9e8c918fdea08fe6d5d5fee09adf6 equals local HEAD
+- **Next:** teammate deploys (TASK.md 4.2); worktree cleanup needs the owner's yes
+
+#### 13:01 · claude (Pelago PM) · remove merged worktrees · DONE
+- **Area:** Repo, docs and planning
+- **What:** owner's word: 18 of 38 worktrees removed with git worktree remove (no --force): branch fully in main, nothing uncommitted, no ignored file worth keeping; 3 of them held only copies of demo-data/ (hashes equal to main). No branch deleted. Kept: 9 with uncommitted files, 3 not merged, 4 with model.json, .geojson layers or .venv, and 1 outside this workspace (list in TASK.md)
+- **Verified:** git worktree list -> 18 left; git status -sb on main -> ## main...origin/main; demo-data/ and .local/r1/demo-data still hold both files; sample branches still listed. Not checked: another chat with a removed folder open
+- **Next:** the 9 dirty worktrees need a look by their owners before removal; push this record only on the owner's word

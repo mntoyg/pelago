@@ -153,6 +153,22 @@ older branches (`docs/pm-sea-and-model`, `refactor/architecture-safety-net`, `fi
 `main` both before and after this change. Not done: removing old worktrees (needs the owner's yes per worktree; 11 have
 uncommitted files).
 
+**Pushed (owner's word):** `main` `97922be..54b6cd1` (the folder rename, its merge and its record); `git ls-remote`
+printed `54b6cd14efd9e8c918fdea08fe6d5d5fee09adf6`.
+
+**Worktrees cleaned (owner's word, same day):** 38 worktrees before, 18 after (counting the main folder). Removed with
+`git worktree remove`, no `--force`, only when the branch was fully in `main`, nothing was uncommitted and no ignored
+file was worth keeping: 15 clean ones (`.claude/worktrees/repo-cleanup`; `.worktrees/` `aie-d1`, `fe-asia`, `aie-daily`,
+`fe-phone`, `sae-deploy`, `fe-layout`, `aie-colab`, `pm-warn`, `pm-meteo`, `pm-deploy`, `fe-apidown`, `aie-ask`, `fe-ask`,
+`fe-area-scope`) and 3 whose only ignored files were copies of `demo-data/` (SHA-256 equal to `main` and
+`.local/r1/demo-data`) plus demo-kit staging folders (`swe-pkg`, `swe-p11`, `integration-ui`). No branch was deleted. Kept:
+9 with uncommitted files (`fe-fix`, `aie-n3`, `cx2-backend-api`, `cx3-daily-job`, `local-demo-codex`, `local-demo-server`,
+`fix-f42-require-db`, `merge-1204`, `merge-prep-1130`); 3 not merged (`f48-confidence-reasons`, `merge-1201`,
+`trusting-davinci-9c9f07`); 4 holding files that are hard to rebuild (`landing-model` and `swe-d1`: `model.json`;
+`f63-national-waters`: two `.geojson` layers; `merge-1203` and `swe-d1`: `.venv`); and
+`D:/code-project/OmniAgent/.scratch/f59-red-guard/Project`, which is outside this workspace. Not checked: whether another
+chat still had a removed folder open.
+
 ### Close of 2026-12-11 (PM 06)
 
 **Done:** `main` `d484c77` (local, not pushed; GitHub `main` is still `6898dc6`) holds the new UI, the safety fixes, the
