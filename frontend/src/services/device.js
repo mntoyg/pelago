@@ -1,8 +1,11 @@
 // Browser/device access: localStorage lists, GPS and speech.
 
-// Reads a JSON list from localStorage; returns [] when missing or unreadable.
+// Reads a JSON list of rows from localStorage; returns [] when missing or unreadable, and keeps only the rows that are lists.
 export const loadList = key => {
-  try { return JSON.parse(localStorage.getItem(key)) || []; } catch (e) { return []; }
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(value) ? value.filter(Array.isArray) : [];
+  } catch (e) { return []; }
 };
 
 // Stores a value as JSON; silently does nothing when storage is unavailable (e.g. private mode).

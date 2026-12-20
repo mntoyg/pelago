@@ -294,6 +294,7 @@ From the repository root, run a check with `node tests/frontend/<name>.mjs`. It 
 | `check-frozen-rows.mjs` | a frozen run never calls the area's points "live" and never tags a coast "latest" |
 | `check-area-scope.mjs` | another selected place says its sea is unknown, and the plan screens name the area they are about |
 | `check-admin-status.mjs` | the data-health screen never shows the chlorophyll map image as live or dated; it says its status is not checked |
+| `check-user-input.mjs` | text typed on the price and pin screens is shown as text (no HTML), broken stored lists do not crash a screen, and the four fuel boxes never hold a negative or enormous number |
 | `check-zero-size.mjs` | a hidden or 0 x 0 map does not break the render loop, and a sized map draws only finite numbers |
 
 ## Data sources and attribution
