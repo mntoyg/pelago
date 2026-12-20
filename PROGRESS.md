@@ -40,7 +40,7 @@ using this shape. Do not edit or reorder older entries, except to fix a wrong ti
 | 2026-12-08 | 2 | Daily job stability (part 1); landing model re-test and Colab notebook. |
 | 2026-12-11 | 2 | Typed questions about landing data; close of day. |
 | 2026-12-14 | 2 | Demo started from a stopped state: one web start failure with unknown cause, then a full cold start. |
-| 2026-12-20 | 11 | Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed (mock-api, tests/frontend, ai); main pushed again; 18 merged worktrees removed; data sources of every screen audited; data-health chlorophyll row fixed.; AI and UI tested; demo restarted and its copy updated.; go screen text made smaller. |
+| 2026-12-20 | 12 | Area-scope fix merged, demo checked on the real API, main pushed to origin; folders renamed (mock-api, tests/frontend, ai); main pushed again; 18 merged worktrees removed; data sources of every screen audited; data-health chlorophyll row fixed.; AI and UI tested; demo restarted and its copy updated.; go screen text made smaller.; remaining worktrees removed. |
 
 ### Areas
 
@@ -52,7 +52,7 @@ using this shape. Do not edit or reorder older entries, except to fix a wrong ti
 | AI and landing model | 8 | 2026-12-01 | 2026-12-20 | 2026-12-20 13:24, AI panel and estimate accuracy tested, DONE |
 | Front end and UI | 9 | 2026-12-01 | 2026-12-20 | 2026-12-20 13:28, smaller verdict text on the go screen, DONE |
 | Demo run and deploy | 8 | 2026-12-06 | 2026-12-20 | 2026-12-20 13:24, demo restarted and its copy updated, DONE |
-| Repo, docs and planning | 17 | 2026-11-30 | 2026-12-20 | 2026-12-20 13:12, data sources of every screen, DONE |
+| Repo, docs and planning | 18 | 2026-11-30 | 2026-12-20 | 2026-12-20 13:32, remaining worktrees removed, DONE |
 | Day closes and handoffs | 9 | 2026-12-01 | 2026-12-11 | 2026-12-11 13:14, close of day, DONE |
 
 ## Log
@@ -763,3 +763,9 @@ _Area-scope fix merged, demo checked on the real API, main pushed to origin; fol
 - **What:** owner's request ("page 8", the go / no-go screen: the text was too big): verdict word clamp(56px, 9vw, 96px) -> clamp(40px, 6vw, 64px), reason 18px -> 16px, frontend/styles.css only. fix/go-verdict-size 3a3e861 merged into local main as 6661499; .local/r4/frontend/styles.css updated (old one in .local/r4-frontend-before-admin-fix) and the web server restarted
 - **Verified:** real served file: 61.8 px at 1030 px, 40 px at 375 px; "Stay ashore" on one line, no sideways scroll; 19/19 check-*.mjs. No check measures font sizes. Not checked: a real phone
 - **Next:** push on the owner's word
+
+#### 13:32 · claude (Pelago PM) · remaining worktrees removed · DONE
+- **Area:** Repo, docs and planning
+- **What:** owner's word: the 16 other worktrees removed (all but the main folder and the OmniAgent scratch one, left alone). Saved first in .local/worktree-backups-2026-12-20 (a patch of the uncommitted changes, the untracked files, STATE.txt per worktree, the two geojson layers found nowhere else). 12 needed --force because of uncommitted files; no branch deleted (3 hold commits not in main)
+- **Verified:** git worktree list -> 2 left; patch file counts equal the modified-file counts; r1 venv ran tools/local-demo/tests (54 passed) before the removal; .local/r3 and r4 venvs link to r1's real one; git status on main clean. Not checked: git apply of a patch, whether another chat had a removed folder open
+- **Next:** test Python is now .local/r1/backend/.venv/Scripts/python.exe; push on the owner's word

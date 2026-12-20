@@ -220,6 +220,25 @@ chlorophyll line in Thai and English.
 measures font sizes. The demo copy `.local/r4/frontend/styles.css` was updated (old one in
 `.local/r4-frontend-before-admin-fix`) and the web server restarted. Not checked: a real phone.
 
+**Remaining worktrees removed (owner's word, same day):** 16 more (all except the main folder and
+`D:/code-project/OmniAgent/.scratch/f59-red-guard/Project`, which is outside this workspace and was left alone): from
+`.claude/worktrees` `merge-1201`, `merge-1203`, `merge-1204`, `merge-prep-1130`, `trusting-davinci-9c9f07`; from `.worktrees`
+`aie-n3`, `cx2-backend-api`, `cx3-daily-job`, `f48-confidence-reasons`, `f63-national-waters`, `fe-fix`, `fix-f42-require-db`,
+`landing-model`, `local-demo-codex`, `local-demo-server`, `swe-d1`. Before that, what git would lose was saved in
+`.local/worktree-backups-2026-12-20` (git-ignored, 44 files, 1.2 MB): per worktree a `tracked-changes.patch` (the number
+of files in each patch equals the number of modified files), the untracked files, and a `STATE.txt` with the branch and HEAD;
+plus the two ignored layers `eez.geojson` and `internal_waters.geojson` (the same bytes in both worktrees that held them,
+found nowhere else). `model.json` (same hash as `.local/r4`) and `demo-data/` (same hash as `main`) were not copied.
+Removed with `git worktree remove`; 12 held uncommitted files, so `--force` was used for those after the backup check, the
+other 4 went without it. No branch was deleted; three of them hold commits that are not in `main`
+(`docs/pm-sea-and-model` 1, `refactor/architecture-safety-net` 4, `fix/f48-confidence-reasons` 1). Two folders
+(`merge-1203`, `swe-d1`) were left behind by git because each held a link `.venv` to the removed `local-demo-codex` venv; only
+those 76-byte links and the empty folders were deleted afterwards. **Python for the tests is now
+`.local/r1/backend/.venv/Scripts/python.exe`** (54 passed on `tools/local-demo/tests` with it, run before the removal);
+`.local/r3` and `.local/r4` link to that venv, which is a real folder. Not checked: `git apply` of a backup patch, whether
+another chat had a removed folder open. Left in `.worktrees/`: `cx1b-noaa-area-check.py`, `cx1b-noaa-probe.py`,
+`cx1b-pm-mutations.py` (not worktrees, not touched).
+
 ### Close of 2026-12-11 (PM 06)
 
 **Done:** `main` `d484c77` (local, not pushed; GitHub `main` is still `6898dc6`) holds the new UI, the safety fixes, the
