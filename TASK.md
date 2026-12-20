@@ -97,6 +97,37 @@ database `ok`, five spots, red warning, one AI example answered, no console erro
 
 **Left:** timed talk; backup video.
 
+**UI test before deploy (SWE 01, same day, running demo, no code changed):** no Critical or High on the Thailand >
+Chonburi path at 1280 and 375 px, Thai and English (REPORTED). **To fix**, both `[Medium]`, re-checked by the PM at
+desktop width: (1) coasts without backend data show scored points and no sea warning, not even "unknown" (seen on
+Vietnam, Quang Ninh); (2) go, route, sea and fuel ignore the selected country and keep showing the Sattahip area; on a
+phone the go screen does not name the area. `[Low]`, REPORTED: the "N" button is "back to Asia"; "historical data" chip
+over points using today's temperature; the desktop fuel tile does nothing on click; two small-target or overlap issues
+on the phone card. Not tested: a real phone, GPS buttons, speech, API-down, a yellow or green sea.
+
+**Both `[Medium]` fixed by SWE 01, reviewed by the PM** (`fix/verdict-area-scope` from `29ef4d1`, uncommitted in
+`.worktrees/fe-area-scope`): another place now says its sea is unknown, and go, route, sea and fuel name Sattahip,
+Chonburi. PM checks: 18/18 `check-*.mjs`, the new one red on the old sources and with each of three guards removed;
+against the mock API at 375 px (Thai) and 1280 px (English) as described, Chonburi unchanged, no console errors. The PM
+added one CSS spacing rule.
+
+**Follow-up the owner asked SWE 01 for, same branch, reviewed:** with another place selected the go verdict is a grey
+"unknown" (also spoken), with no trip costs, and a green Chonburi banner or green word is not shown for that place.
+PM checks: 18/18, red with each of three new guards removed, and on a mock green day at 375 px Chonburi stays
+"normal" while Rayong and Vietnam read "unknown". **Left:** real API with this code, a real phone, a yellow area in the
+browser.
+
+**State check 2026-12-20 07:51 (PM, machine clock):** nothing had moved since 2026-12-14. Local `main` `29ef4d1` was 31
+commits ahead of GitHub `main` `6898dc6` (not pushed); the demo processes (database, API 8500, page 9000) were stopped.
+Not known to the PM: whether the 15 December deadline was moved or met, and whether the teammate has set Root Directory
+`frontend/` or received the two frozen data files.
+
+**Same day, owner's yes:** the fix is committed as `d3c2146` on `fix/verdict-area-scope` (local only) and merged into
+local `main` as `35301df` (18/18 `check-*.mjs` and `node --check` on `frontend/src` re-run on `main`). The served files
+of `.local/r4/frontend` were replaced from `main` (8 files, identical to `main` by `diff`); the old copy is kept in
+`.local/r4-frontend-d484c77`. **Not yet checked:** the demo against the real API with this code: Docker Desktop was
+not running when `start-demo-r4.ps1` was tried (it stopped with its own message), so the page has not been opened.
+
 ### Close of 2026-12-11 (PM 06)
 
 **Done:** `main` `d484c77` (local, not pushed; GitHub `main` is still `6898dc6`) holds the new UI, the safety fixes, the
