@@ -3,11 +3,11 @@ import { $ } from '../utils.js';
 import { COUNTRIES } from '../data/spots.js';
 import { selection, layers } from '../state.js';
 import { renderPopup, prefetchSignals } from './popup.js';
-import { isFallbackMarker, isInAreaNode } from '../services/area-spots.js';
+import { isElsewhere, isFallbackMarker, isInAreaNode } from '../services/area-spots.js';
 import { frozenDate, isFrozenRun } from '../config.js';
 import { S } from './strings.js';
 import { hasLiveSignal, liveProgress } from '../services/marine-data.js';
-import { noSpotsNotice, areaWarningBox, fallbackBox, fallbackLabel, legalBox, howToReadBox, frozenBox, wakingBox, confidenceText } from './area-text.js';
+import { noSpotsNotice, areaWarningBox, unknownBox, fallbackBox, fallbackLabel, legalBox, howToReadBox, frozenBox, wakingBox, confidenceText } from './area-text.js';
 import { t, latin } from './i18n.js';
 
 const chevron = '<span style="color:var(--mu)">›</span>';
@@ -32,6 +32,7 @@ export function renderSelection() {
   // For the backend area the safety banners come FIRST (before the headline and the selects, so they are not buried on a phone).
   let h = wakingBox();
   if (province && isInAreaNode()) h += frozenBox() + areaWarningBox({ unknown: true }) + fallbackBox() + (province.spots.length ? legalBox(province.spots[0]) : '');
+  else if (isElsewhere()) h += unknownBox();   // other places have scored points but no sea state
   const cname = country ? latin(country.name, country.short) : '';
   const pname = province ? latin(province.name, t('place.coast') + ' ' + (selection.province + 1)) : '';
   h += '<div class=eb>OCEAN INTELLIGENCE</div>';

@@ -64,6 +64,9 @@ export const frozenTitle = dateText => `Data from ${dateText}, not from today`;
 export const FROZEN_DETAIL = 'This is a calculation frozen for the demo. It is not today\'s forecast.';
 export const FROZEN_SPOTS_LABEL = 'Points from the frozen data date';
 export const FROZEN_CHIP_NOTE = 'Past data';
+export const AREA_SCOPE = 'This screen is about: Sattahip, Chonburi';
+export const NOT_FOR_SELECTED = place => `This answer is not for ${place}, the place you selected`;
+export const SEA_UNKNOWN_AT = place => `The sea state of ${place} is unknown. Do not use this to decide to go out in a boat.`;
 export const FROZEN_LAYER = 'Score from past data';
 export const FROZEN_SIDE_NOTE = 'Point scores come from past data of the frozen date. The chlorophyll colour on the map is from NASA MODIS Aqua. This is not a fishing permit.';
 

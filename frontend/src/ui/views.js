@@ -6,7 +6,9 @@ import { sourceStatus } from '../services/source-status.js';
 import { loadList } from '../services/device.js';
 import { shell, pageHeader, tileMap } from './layout.js';
 import { DATA_ATTRIBUTION } from './strings-th.js';
-import { seaStateNotice, frozenBox, areaSeaLevel, areaWarningBox, noSpotsNotice } from './area-text.js';
+import { seaStateNotice, frozenBox, areaSeaLevel, areaWarningBox, areaScopeBox, selectedPlaceName, noSpotsNotice } from './area-text.js';
+import { isElsewhere } from '../services/area-spots.js';
+import { S } from './strings.js';
 import { combineSea, areaLimits } from '../services/sea-verdict.js';
 import { t, latin, moonLine, netLine, lang } from './i18n.js';
 
@@ -51,7 +53,7 @@ export const VIEWS = {
   route() {
     const spots = COUNTRIES.th.provinces[0].spots;
     const a = spots[0], b = spots[1] || spots[0];
-    return shell('route', pageHeader('route.eyebrow', 'route.title', 'route.sub', 'route.fuel', 'fuel') + frozenBox() + areaWarningBox({ unknown: true }) +
+    return shell('route', pageHeader('route.eyebrow', 'route.title', 'route.sub', 'route.fuel', 'fuel') + areaScopeBox() + frozenBox() + areaWarningBox({ unknown: true }) +
       `<div class="g g2"><div class="card pd">${tileMap(100.95, 12.5, 10, 380, [[PORT[0], PORT[1], 'A'], [b.coord[0], b.coord[1], '02'], [a.coord[0], a.coord[1], '01']], 1)}` +
       `<p class="muted">${t('route.demo')}</p></div>` +
       `<div class="card pd"><span class="trial">${t('trial.badge')}</span><h3>${t('route.yours')}</h3><p>${dateLabel()} · ${t('route.depart')}</p>` +
@@ -72,7 +74,7 @@ export const VIEWS = {
     // green word or green "live" mark, numbers and date only, labelled as the general forecast and not the area state
     // (see services/sea-verdict.js). Worse forecasts (caution, stop) keep their word unless the area is already red.
     const level = areaSeaLevel();
-    const guarded = level !== 'green';
+    const guarded = level !== 'green' || isElsewhere();
     const hideWord = code => level === 'red' || (guarded && code === 'ok');
     const generalNote = guarded ? `<p class="muted">${t('sea.general')}</p>` : '';
     const fresh = html => (guarded ? html.replace('net live', 'net wait') : html);
@@ -84,7 +86,7 @@ export const VIEWS = {
       }).join('')}</div><p>${t('sea.liveNote')}</p>`
       : netLine(state, forecastAt);
     return shell('sea', pageHeader('sea.eyebrow', 'sea.title', 'sea.sub', 'sea.route', 'route') +
-      frozenBox() + areaWarningBox({ unknown: true }) + generalNote +
+      areaScopeBox() + frozenBox() + areaWarningBox({ unknown: true }) + generalNote +
       `<div class="g g4"><div class="card pd">${t('sea.wave')}<b>${state === 'live' ? weekForecast.wave[0] + ' ' + t('unit.m') : '—'}</b>${fresh(netLine(state, forecastAt))}</div>` +
       `<div class="card pd">${t('sea.wind')}<b>${state === 'live' ? weekForecast.wind[0] + ' ' + t('unit.kmh') : '—'}</b><span class="muted">${t('sea.windDir')}</span></div>` +
       `<div class="card pd">${t('sea.rain')}<b>—</b>${netLine('unset')}</div>` +
@@ -96,7 +98,7 @@ export const VIEWS = {
 
   fuel() {
     const m = fuelInputs;
-    return shell('fuel', pageHeader('fuel.eyebrow', 'fuel.title', 'fuel.sub', 'fuel.back', 'route') + frozenBox() + areaWarningBox({ unknown: true }) +
+    return shell('fuel', pageHeader('fuel.eyebrow', 'fuel.title', 'fuel.sub', 'fuel.back', 'route') + areaScopeBox() + frozenBox() + areaWarningBox({ unknown: true }) +
       `<div class="g g2"><div class="card pd"><h3>${t('fuel.setup')}</h3><p>${t('fuel.setupSub')}</p>` +
       `<div class=fl>${t('fuel.boat')}<select><option>${t('route.boatValue')}</option></select></div>` +
       `<div class=fl>${t('fuel.km')}<input type=number inputmode=decimal value=${m.km} oninput="M.km=+this.value||0;fu()"></div>` +
@@ -176,7 +178,9 @@ export const VIEWS = {
     const area = seaStateNotice();
     const level = areaSeaLevel();
     const unknownArea = level === 'unknown';
-    const verdict = combineSea(level, liveCode);
+    // Another place is selected: neither the area's sea state nor today's forecast is about it, so no verdict.
+    const elsewhere = isElsewhere();
+    const verdict = elsewhere ? 'unknown' : combineSea(level, liveCode);
     const code = verdict === 'normal' ? 'ok' : verdict;
     const decided = code !== 'wait' && code !== 'unknown';
     const word = decided ? seaWord(code) : code === 'unknown' ? t('go.unknown') : t('go.wait');
@@ -185,24 +189,25 @@ export const VIEWS = {
     const byArea = areaLimits(level, liveCode);
     // Area limits the verdict: say the area state first, then today's forecast as a neutral secondary line. Spots
     // withheld for a red sea have no sea-state line, only the sentence that says why.
-    const reason = code === 'unknown' ? t('sea.areaUnknown') : byArea ? (area ? area.text : noSpotsNotice().text) : liveReason;
+    const reason = elsewhere ? S().SEA_UNKNOWN_AT(selectedPlaceName())
+      : code === 'unknown' ? t('sea.areaUnknown') : byArea ? (area ? area.text : noSpotsNotice().text) : liveReason;
     // A bad forecast over an unknown area still has to say that the area is unknown.
     const also = unknownArea && code !== 'unknown' ? t('sea.areaUnknown') : '';
-    const general = state === 'live' && (byArea || code === 'unknown') ? t('go.general', { wave, wind, time: forecastAt }) : '';
+    const general = !elsewhere && state === 'live' && (byArea || code === 'unknown') ? t('go.general', { wave, wind, time: forecastAt }) : '';
     const more = [also, general].filter(Boolean).map(line => `<p class="muted">${line}</p>`).join('');
     const next = state === 'failed'
       ? `<button class="btn next" onclick="retryWx()">${t('go.nextRetry')}</button>`
       : `<button class="btn next" onclick="show('survey')">${t('go.nextMap')}</button>`;
     const f = fuelEstimate();
     // The spoken text follows the combined verdict, the same words as the screen.
-    const spoken = [decided ? word : '', reason, also, general].filter(Boolean).join('. ');
+    const spoken = [decided || elsewhere ? word : '', reason, also, general].filter(Boolean).join('. ');
     return shell('go', pageHeader('go.eyebrow', 'go.title', 'go.sub', 'go.nextMap', 'survey') +
-      frozenBox() + areaWarningBox() +
+      areaScopeBox() + frozenBox() + areaWarningBox() +
       `<section class="verdict" style="border-color:${color}">` +
       `<p class="trial">${t('trial.badge')}</p>` +
       `<h2 class="huge" style="color:${color}">${word}</h2>` +
       `<p class="reason">${reason}</p>${more}${next}</section>` +
-      (state === 'live' && code !== 'stop' && !unknownArea ?`<div class="g g3"><div class="card pd">${t('go.km')}<b>${fuelInputs.km} ${t('unit.km')}</b></div><div class="card pd">${t('go.cost')}<b>${t('unit.thb')} ${fm(f.totalCost)}</b></div><div class="card pd">${t('go.profit')}<b class="small">${t('go.profitUnset')}</b></div></div>` : '') +
+      (state === 'live' && code !== 'stop' && !unknownArea && !elsewhere ?`<div class="g g3"><div class="card pd">${t('go.km')}<b>${fuelInputs.km} ${t('unit.km')}</b></div><div class="card pd">${t('go.cost')}<b>${t('unit.thb')} ${fm(f.totalCost)}</b></div><div class="card pd">${t('go.profit')}<b class="small">${t('go.profitUnset')}</b></div></div>` : '') +
       (code === 'caution' ? `<div class=wn>${t('go.cautionNote')}</div>` : '') +
       `<div class="card pd">${t('go.moon')}<b class="small">${moonLine()}</b></div>` +
       `<button class="btn ghost" onclick="say(this.dataset.t)" data-t="${spoken.replace(/"/g, '')}">${t('go.listen')}</button>` +
