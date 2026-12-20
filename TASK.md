@@ -132,6 +132,11 @@ box; Vietnam Quang Ninh side panel and card say the sea is unknown, and its go s
 Chonburi banner below the "not for" box; the AI panel refuses "พรุ่งนี้ออกเรือได้ไหม" and answers the Chonburi December
 example; no console errors. Not tested: a real phone, a yellow or green sea on the real API.
 
+**Pushed (owner's word, after the owner said the teammate had set Root Directory `frontend/`):** `git push origin main`
+`6898dc6..daea32a`, a fast-forward of 35 commits; `git ls-remote origin refs/heads/main` prints
+`daea32a1bf16fce89daa7ce8bb113b59a5688eb9`. The range held no `model.json`, `AI/Data`, env, key or `demo-data` path.
+Not pushed: the two commits that record this push (local only). Next is the teammate's deploy, section 4.2 steps 2 to 9.
+
 ### Close of 2026-12-11 (PM 06)
 
 **Done:** `main` `d484c77` (local, not pushed; GitHub `main` is still `6898dc6`) holds the new UI, the safety fixes, the
