@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Button, DatePicker, Heading, Inline, Lozenge, SectionMessage, Select, Stack, Strong, Text, Textfield, useProductContext } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { PLACES } from '../places.js';
-import { planDay } from '../forecast.js';
+import { coordinateProblem, planDay } from '../forecast.js';
 import { PROTOTYPE_NOTE, SOURCE_NOTE, describe } from '../messages.js';
 
 const CUSTOM = 'custom';
@@ -51,6 +51,8 @@ const App = () => {
   const place = PLACES.find(item => item.id === placeId);
   const point = placeId === CUSTOM ? { lat, lon } : { lat: place.lat, lon: place.lon };
   const label = placeId === CUSTOM ? 'Custom point' : `${place.name} coast`;
+  // Only for a typed point: why the check would refuse it. The preset coasts are always valid, so they never get a message.
+  const pointProblem = placeId === CUSTOM ? coordinateProblem(lat, lon) : null;
 
   const check = async () => {
     setBusy(true);
@@ -93,6 +95,7 @@ const App = () => {
           <Textfield placeholder="Longitude, e.g. 100.92" defaultValue="" onChange={event => { setLon(event.target.value); setResult(null); }} />
         </Inline>
       )}
+      {pointProblem && <SectionMessage appearance="error" title={pointProblem} />}
       <DatePicker
         key={`day-${dateKey}`}
         defaultValue={date}

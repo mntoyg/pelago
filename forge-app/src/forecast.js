@@ -13,16 +13,36 @@ export function isIsoDate(value) {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
+const LAT_LIMIT = 90, LON_LIMIT = 180;
+
+// A coordinate given as a number or plain decimal text, otherwise null.
+const readCoordinate = value => {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string' && NUMBER.test(value.trim())) return Number(value.trim());
+  return null;
+};
+const within = (value, limit) => value >= -limit && value <= limit;
+
 // { lat, lon } for a coordinate given as numbers or plain decimal text, otherwise null.
 export function checkPoint(lat, lon) {
-  const read = value => {
-    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-    if (typeof value === 'string' && NUMBER.test(value.trim())) return Number(value.trim());
-    return null;
-  };
-  const a = read(lat), b = read(lon);
-  if (a === null || b === null || a < -90 || a > 90 || b < -180 || b > 180) return null;
+  const a = readCoordinate(lat), b = readCoordinate(lon);
+  if (a === null || b === null || !within(a, LAT_LIMIT) || !within(b, LON_LIMIT)) return null;
   return { lat: a, lon: b };
+}
+
+const isBlank = value => value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
+
+// Why a typed point would be refused: one short sentence per wrong field, or null when checkPoint() accepts it. Uses the same reader and
+// limits as checkPoint(), so the panel's hint and the check can never disagree. A gap is asked for, never read as 0.
+export function coordinateProblem(lat, lon) {
+  if (isBlank(lat) || isBlank(lon)) return 'Type both latitude and longitude.';
+  const problems = [];
+  const a = readCoordinate(lat), b = readCoordinate(lon);
+  if (a === null) problems.push('Latitude must be a number, for example 12.31.');
+  else if (!within(a, LAT_LIMIT)) problems.push(`Latitude must be between -${LAT_LIMIT} and ${LAT_LIMIT}.`);
+  if (b === null) problems.push('Longitude must be a number, for example 100.92.');
+  else if (!within(b, LON_LIMIT)) problems.push(`Longitude must be between -${LON_LIMIT} and ${LON_LIMIT}.`);
+  return problems.length ? problems.join(' ') : null;
 }
 
 // The two requests (highest wave per day, highest wind per day). Throws on a point that is not a coordinate.

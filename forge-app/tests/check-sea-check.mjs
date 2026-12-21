@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { checkSea } from '../src/check.js';
 import { describe, commentLines, cleanLabel, REASON_TEXT } from '../src/messages.js';
 import { PLACES } from '../src/places.js';
-import { checkPoint, planDay } from '../src/forecast.js';
+import { checkPoint, coordinateProblem, planDay } from '../src/forecast.js';
 
 const fail = message => { console.error('FAIL ' + message); process.exit(1); };
 async function check(name, fn) { try { await fn(); console.log('ok   ' + name); } catch (e) { fail(`${name}: ${e.message}`); } }
@@ -149,6 +149,39 @@ await check('describe(): a short label that fits a lozenge, and wind is shown wi
   }
   assert.equal(describe(ok).label, 'Caution');
   assert.match(commentLines(ok, 'Chonburi').join('\n'), /29\.6 km\/h/, 'the comment rounds 29.6 up to 30 beside a caution verdict');
+});
+
+await check('coordinateProblem(): a short visible reason for every typed coordinate the check would refuse, nothing for a valid one', () => {
+  // Valid, including the four limits: no message.
+  for (const [lat, lon] of [['12.42', '100.98'], [12.42, 100.98], ['90', '180'], ['-90', '-180'], [' 12.31 ', ' 100.92 '], ['0', '0']]) {
+    assert.equal(coordinateProblem(lat, lon), null, `valid ${lat}, ${lon}`);
+  }
+  // Out of range: the message names the field and the limits.
+  assert.match(coordinateProblem('999', '100'), /^Latitude must be between -90 and 90\.$/);
+  assert.match(coordinateProblem('-91', '100'), /^Latitude must be between -90 and 90\.$/);
+  assert.match(coordinateProblem('12', '181'), /^Longitude must be between -180 and 180\.$/);
+  assert.match(coordinateProblem('12', '-180.5'), /^Longitude must be between -180 and 180\.$/);
+  assert.match(coordinateProblem('90.0001', '0'), /Latitude must be between -90 and 90/);
+  // Both wrong: both are named.
+  assert.match(coordinateProblem('999', '999'), /Latitude must be between -90 and 90.*Longitude must be between -180 and 180/);
+  // A gap in either field, or both: asked to type both, never read as 0.
+  for (const [lat, lon] of [['', ''], ['12', ''], ['', '100'], ['  ', '100'], [undefined, undefined], [null, '100']]) {
+    assert.equal(coordinateProblem(lat, lon), 'Type both latitude and longitude.', `gap ${JSON.stringify([lat, lon])}`);
+  }
+  // Not a number: text, NaN, Infinity, numbers too large to read, exponent form.
+  for (const bad of ['abc', '1e999', '1e2', 'NaN', 'Infinity', '12,5', '--1', '12.', NaN, Infinity, -Infinity, {}, [], true]) {
+    assert.match(coordinateProblem(bad, '100'), /^Latitude must be a number, for example 12\.31\.$/, `latitude ${String(bad)}`);
+    assert.match(coordinateProblem('12', bad), /^Longitude must be a number, for example 100\.92\.$/, `longitude ${String(bad)}`);
+  }
+  // One rule set: a message exists exactly when checkPoint() refuses the point (no second copy of the rules).
+  const samples = ['', ' ', '0', '-0', '12.5', '90', '-90', '90.1', '-90.1', '180', '-180', '180.1', '999', 'abc', 'NaN', '1e999', '1e2', '.5', '+5', 5, NaN, Infinity, null, undefined];
+  for (const lat of samples) for (const lon of samples) {
+    assert.equal(coordinateProblem(lat, lon) === null, checkPoint(lat, lon) !== null, `disagree on ${String(lat)}, ${String(lon)}`);
+  }
+  // The wording never reassures and never claims the sea is fine.
+  for (const text of [coordinateProblem('999', '999'), coordinateProblem('', ''), coordinateProblem('abc', 'abc')]) {
+    assert.ok(!/\bsafe\b|\bnormal\b|all clear/i.test(text), text);
+  }
 });
 
 console.log('Sea check passed');
