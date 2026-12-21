@@ -14,17 +14,22 @@ public satellite data. The long-term goal is a service across Asia that reaches 
 
 A second, separate piece of this repository is [`forge-app/`](forge-app/README.md): a Jira issue panel that checks the wave and wind
 forecast for the day and the place of a trip, next to the work item that plans the trip. The demo below uses a place that is **not**
-in the list of 15 preset coasts: the person types a latitude and a longitude. Each step stays on screen for 5 to 9 seconds.
+in the list of 15 preset coasts: the person types a latitude and a longitude. Each step stays on screen for 6 to 10 seconds.
 
-![Pelago Sea Check in Jira, step by step: choose Other point, type a latitude and a longitude, press Check the sea and read the result](forge-app/media/sea-check-other-point.gif)
+<p align="center">
+  <video src="forge-app/media/sea-check-demo.mp4" poster="forge-app/media/sea-check-demo-poster.png" controls muted width="100%"></video>
+</p>
 
-*Demo, recorded on 2026-12-21 on a Jira Cloud demo site with the production version of the app (live Open-Meteo data, so the numbers change from day to day):*
+<p align="center"><a href="forge-app/media/sea-check-demo.mp4"><b>Watch the demo video</b></a> (about 1 minute, MP4, no sound; captions are in the picture)</p>
 
-1. Open a Jira work item. The Pelago Sea Check panel starts on a preset coast.
-2. Choose **Other point** to check a place that is not in the list. The panel asks for a latitude and a longitude.
-3. Type a latitude (here 9.5). Until both numbers are valid, a red hint says what is missing; a number outside -90 to 90 (latitude) or -180 to 180 (longitude) is explained the same way.
-4. Type a longitude (here 99.9). The hint disappears.
-5. **Check the sea** reads the highest wave and the highest wind of that day at that point and shows one of: do not plan to go, caution, no forecast warning (sea state unknown) or no usable forecast. In the demo: wave 0.5 m, wind 21.9 km/h, so **Caution** (limits: caution from 1.0 m or 20 km/h, stop from 1.5 m or 30 km/h). **Post the result to this issue** would add the result as a comment (not pressed in the demo).
+*Demo, recorded on 2026-12-21 in Chrome on a Jira Cloud demo site with the production version of the app (live Open-Meteo data, so the numbers change from day to day):*
+
+1. Open a Jira work item that plans a trip. The Pelago Sea Check button is in the toolbar under the title; its panel opens further down the page.
+2. The panel starts on a preset coast and the day of the trip.
+3. Choose **Other point** to check a place that is not in the list. The panel asks for a latitude and a longitude.
+4. A number that cannot be a position (for example latitude 999) shows a red hint that says why; a latitude must be between -90 and 90 and a longitude between -180 and 180.
+5. Type a valid point, here latitude 9.5 and longitude 99.9. The hint disappears.
+6. **Check the sea** reads the highest wave and the highest wind of that day at that point and shows one of: do not plan to go, caution, no forecast warning (sea state unknown) or no usable forecast. In the demo: wave 0.5 m, wind 21.9 km/h, so **Caution** (limits: caution from 1.0 m or 20 km/h, stop from 1.5 m or 30 km/h). **Post the result to this issue** would add the result as a comment (not pressed in the demo).
 
 It is a prototype forecast warning, not a safety decision, and it never shows a trip as "safe". The app stores nothing; it sends only the point
 and the day to Open-Meteo (CC BY 4.0). How it meets the Forge requirements, how to install it and its privacy policy are in
