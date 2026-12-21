@@ -6,7 +6,8 @@ services:
     region: singapore
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: python -m uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    # --no-access-log: the typed question of /v1/landings/ask is in the query string; backend/README.md says never to enable the access log.
+    startCommand: python -m uvicorn api.main:app --host 0.0.0.0 --port $PORT --no-access-log
     healthCheckPath: /v1/health
     numInstances: 1
     autoDeployTrigger: "off"
