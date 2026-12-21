@@ -16,11 +16,9 @@ A second, separate piece of this repository is [`forge-app/`](forge-app/README.m
 forecast for the day and the place of a trip, next to the work item that plans the trip. The demo below uses a place that is **not**
 in the list of 15 preset coasts: the person types a latitude and a longitude. Each step stays on screen for 6 to 10 seconds.
 
-<p align="center">
-  <video src="forge-app/media/sea-check-demo.mp4" poster="forge-app/media/sea-check-demo-poster.png" controls muted width="100%"></video>
-</p>
+https://github.com/user-attachments/assets/4f04a12f-bcaf-4d57-80b3-99bf539c0d20
 
-<p align="center"><a href="forge-app/media/sea-check-demo.mp4"><b>Watch the demo video</b></a> (about 1 minute, MP4, no sound; captions are in the picture)</p>
+<p align="center">If the player above does not show, <a href="forge-app/media/sea-check-demo.mp4"><b>open the demo video file</b></a> (about 1 minute, MP4, no sound; captions are in the picture).</p>
 
 *Demo, recorded on 2026-12-21 in Chrome on a Jira Cloud demo site with the production version of the app (live Open-Meteo data, so the numbers change from day to day):*
 
