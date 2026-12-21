@@ -38,6 +38,20 @@ export function forecastUrls(lat, lon) {
   };
 }
 
+const addDays = (isoDate, count) => {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + count)).toISOString().slice(0, 10);
+};
+
+// The day the panel starts with. The forecast covers today and the six days after it, so the due date of the issue is the day only
+// when it falls in that window; otherwise the panel starts on today and says why. `todayIso` is the viewer's own date.
+export function planDay(dueDate, todayIso) {
+  if (!isIsoDate(todayIso)) return { date: null, source: 'none' };
+  if (!isIsoDate(dueDate)) return { date: todayIso, source: 'none' };
+  if (dueDate >= todayIso && dueDate <= addDays(todayIso, 6)) return { date: dueDate, source: 'due_date' };
+  return { date: todayIso, source: 'due_date_outside', due: dueDate };
+}
+
 const days = answer => (answer && answer.daily && Array.isArray(answer.daily.time) ? answer.daily.time : null);
 const series = (answer, key) => (answer && answer.daily && Array.isArray(answer.daily[key]) ? answer.daily[key] : null);
 const usable = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;

@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { checkSea } from '../src/check.js';
 import { describe, commentLines, cleanLabel, REASON_TEXT } from '../src/messages.js';
 import { PLACES } from '../src/places.js';
-import { checkPoint } from '../src/forecast.js';
+import { checkPoint, planDay } from '../src/forecast.js';
 
 const fail = message => { console.error('FAIL ' + message); process.exit(1); };
 async function check(name, fn) { try { await fn(); console.log('ok   ' + name); } catch (e) { fail(`${name}: ${e.message}`); } }
@@ -125,6 +125,30 @@ await check('PLACES: unique ids and real coordinates, Thai coasts from the web p
   for (const place of PLACES) {
     assert.ok(place.name && checkPoint(place.lat, place.lon), place.id);
   }
+});
+
+await check('planDay: the due date is the day only when the forecast covers it, otherwise today and a reason', () => {
+  assert.deepEqual(planDay('2026-12-23', '2026-12-21'), { date: '2026-12-23', source: 'due_date' });
+  assert.deepEqual(planDay('2026-12-21', '2026-12-21'), { date: '2026-12-21', source: 'due_date' });
+  assert.deepEqual(planDay('2026-12-27', '2026-12-21'), { date: '2026-12-27', source: 'due_date' });        // today + 6 is the last day
+  assert.deepEqual(planDay('2026-12-28', '2026-12-21'), { date: '2026-12-21', source: 'due_date_outside', due: '2026-12-28' });
+  assert.deepEqual(planDay('2025-08-14', '2026-12-21'), { date: '2026-12-21', source: 'due_date_outside', due: '2025-08-14' });
+  assert.deepEqual(planDay(null, '2026-12-21'), { date: '2026-12-21', source: 'none' });
+  assert.deepEqual(planDay('not a date', '2026-12-21'), { date: '2026-12-21', source: 'none' });
+  assert.deepEqual(planDay('2027-01-02', '2026-12-30'), { date: '2027-01-02', source: 'due_date' });        // across the new year
+  assert.deepEqual(planDay('2026-12-23', 'bad'), { date: null, source: 'none' });
+});
+
+await check('describe(): a short label that fits a lozenge, and wind is shown with the decimal that decided the verdict', async () => {
+  const ok = await checkSea({ lat: 1, lon: 1, date: '2026-12-22' }, stub([0, 0.7, 0], [0, 29.6, 0]));
+  assert.equal(ok.verdict.word, 'caution');
+  for (const result of [ok, await checkSea({ lat: 1, lon: 1, date: '2026-12-22' }, stub([0, 1.6, 0], [0, 5, 0])),
+    await checkSea({ lat: 1, lon: 1, date: '2026-12-21' }, stub([0.1, 0, 0], [3, 0, 0])), { ok: false, reason: 'source_unavailable' }]) {
+    const label = describe(result).label;
+    assert.ok(label && label.length <= 24, `label "${label}" is too long for a lozenge`);
+  }
+  assert.equal(describe(ok).label, 'Caution');
+  assert.match(commentLines(ok, 'Chonburi').join('\n'), /29\.6 km\/h/, 'the comment rounds 29.6 up to 30 beside a caution verdict');
 });
 
 console.log('Sea check passed');

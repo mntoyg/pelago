@@ -18,16 +18,18 @@ export const PROTOTYPE_NOTE = 'Prototype: not a safety decision. Check official 
 export const SOURCE_NOTE = 'Weather data: Open-Meteo.com (CC BY 4.0).';
 
 const HEADLINE = { stop: 'Do not plan to go (forecast warning)', caution: 'Caution (forecast warning)', unknown: 'No forecast warning, sea state unknown' };
+// Short words for the lozenge, which cuts off anything longer than about 24 characters.
+const LABEL = { stop: 'Do not plan to go', caution: 'Caution', unknown: 'Sea state unknown' };
 
 // { tone: 'stop' | 'caution' | 'unknown', headline, detail } for a result of checkSea().
 export function describe(result) {
   if (result && result.ok) {
     const { word, reason } = result.verdict;
     const tone = word === 'stop' || word === 'caution' ? word : 'unknown';
-    return { tone, headline: HEADLINE[tone], detail: REASON_TEXT[reason] || REASON_TEXT.forecast_missing };
+    return { tone, label: LABEL[tone], headline: HEADLINE[tone], detail: REASON_TEXT[reason] || REASON_TEXT.forecast_missing };
   }
   const reason = result && result.reason;
-  return { tone: 'unknown', headline: 'No usable forecast', detail: REASON_TEXT[reason] || REASON_TEXT.bad_answer };
+  return { tone: 'unknown', label: 'No usable forecast', headline: 'No usable forecast', detail: REASON_TEXT[reason] || REASON_TEXT.bad_answer };
 }
 
 // One short line of text: control, invisible and direction characters removed, tabs and line breaks folded into single spaces, at most 80 characters.
@@ -46,7 +48,7 @@ export function commentLines(result, label, date) {
   if (result && result.ok) {
     lines.push(`Place: ${place} (${result.point.lat}, ${result.point.lon})`);
     lines.push(`Planned day: ${result.day.date}`);
-    lines.push(`Highest wave ${shown(result.day.wave)} m, highest wind ${Math.round(result.day.wind)} km/h`);
+    lines.push(`Highest wave ${shown(result.day.wave)} m, highest wind ${shown(result.day.wind)} km/h`);
   } else {
     lines.push(`Place: ${place}`);
     if (date) lines.push(`Planned day: ${date}`);

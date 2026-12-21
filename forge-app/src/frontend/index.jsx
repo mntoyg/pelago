@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Heading, Inline, Lozenge, SectionMessage, Select, Stack, Strong, Text, Textfield, useProductContext } from '@forge/react';
+import ForgeReconciler, { Button, DatePicker, Heading, Inline, Lozenge, SectionMessage, Select, Stack, Strong, Text, Textfield, useProductContext } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { PLACES } from '../places.js';
+import { planDay } from '../forecast.js';
 import { PROTOTYPE_NOTE, SOURCE_NOTE, describe } from '../messages.js';
 
 const CUSTOM = 'custom';
@@ -10,7 +11,13 @@ const OPTIONS = [
   { label: 'Other point (type latitude and longitude)', value: CUSTOM },
 ];
 const LOZENGE = { stop: 'accent-red', caution: 'accent-yellow', unknown: 'accent-gray' };
-const today = () => new Date().toISOString().slice(0, 10);
+const pad = number => String(number).padStart(2, '0');
+// Today in the viewer's own time zone, written YYYY-MM-DD.
+const today = (offsetDays = 0) => {
+  const day = new Date();
+  day.setDate(day.getDate() + offsetDays);
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+};
 
 const App = () => {
   const context = useProductContext();
@@ -20,16 +27,25 @@ const App = () => {
   const [lat, setLat] = useState('');
   const [lon, setLon] = useState('');
   const [date, setDate] = useState(today());
+  const [dateKey, setDateKey] = useState(0);
+  const [plan, setPlan] = useState(null);
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const [posted, setPosted] = useState(null);
 
   useEffect(() => {
     if (!issueKey) return;
-    invoke('getIssue', { issueKey }).then(found => {
-      setIssue(found);
-      if (found && found.ok && found.dueDate) setDate(found.dueDate);
-    });
+    invoke('getIssue', { issueKey })
+      .then(found => {
+        setIssue(found);
+        const planned = planDay(found && found.ok ? found.dueDate : null, today());
+        setPlan(planned);
+        if (planned.date) {
+          setDate(planned.date);
+          setDateKey(key => key + 1);
+        }
+      })
+      .catch(() => setIssue({ ok: false, reason: 'issue_unreadable' }));
   }, [issueKey]);
 
   const place = PLACES.find(item => item.id === placeId);
@@ -58,22 +74,33 @@ const App = () => {
   };
 
   const view = result ? describe(result) : null;
+  const dayNote = !plan ? ''
+    : plan.source === 'due_date' ? ' The day is the due date of this issue.'
+    : plan.source === 'due_date_outside' ? ` The due date (${plan.due}) is outside the 7-day forecast: choose a day within it.`
+    : ' This issue has no due date: choose the day.';
 
   return (
     <Stack space="space.200">
       <Heading size="medium">Sea check for this trip</Heading>
       <Text>
         {issue && issue.ok ? issue.summary : 'Choose the sea point and the day of the trip.'}
-        {issue && issue.ok && issue.dueDate ? ' The day is the due date of this issue.' : ' This issue has no due date: type the day.'}
+        {dayNote}
       </Text>
       <Select options={OPTIONS} value={OPTIONS.find(option => option.value === placeId)} onChange={option => { setPlaceId(option.value); setResult(null); setPosted(null); }} />
       {placeId === CUSTOM && (
         <Inline space="space.100">
-          <Textfield placeholder="Latitude, e.g. 12.31" value={lat} onChange={event => { setLat(event.target.value); setResult(null); }} />
-          <Textfield placeholder="Longitude, e.g. 100.92" value={lon} onChange={event => { setLon(event.target.value); setResult(null); }} />
+          <Textfield placeholder="Latitude, e.g. 12.31" defaultValue="" onChange={event => { setLat(event.target.value); setResult(null); }} />
+          <Textfield placeholder="Longitude, e.g. 100.92" defaultValue="" onChange={event => { setLon(event.target.value); setResult(null); }} />
         </Inline>
       )}
-      <Textfield placeholder="Day of the trip, YYYY-MM-DD" value={date} onChange={event => { setDate(event.target.value); setResult(null); setPosted(null); }} />
+      <DatePicker
+        key={`day-${dateKey}`}
+        defaultValue={date}
+        shouldShowCalendarButton
+        minDate={today()}
+        maxDate={today(6)}
+        onChange={value => { setDate(value); setResult(null); setPosted(null); }}
+      />
       <Inline space="space.100">
         <Button appearance="primary" isDisabled={busy} onClick={check}>Check the sea</Button>
         <Button isDisabled={busy || !result} onClick={post}>Post the result to this issue</Button>
@@ -81,11 +108,11 @@ const App = () => {
       {view && (
         <Stack space="space.100">
           <Inline space="space.100">
-            <Lozenge appearance={LOZENGE[view.tone]}>{view.headline}</Lozenge>
+            <Lozenge appearance={LOZENGE[view.tone]}>{view.label}</Lozenge>
           </Inline>
           {result.ok && (
             <Text>
-              <Strong>{result.day.date}</Strong>: highest wave {Number(result.day.wave.toFixed(1))} m, highest wind {Math.round(result.day.wind)} km/h at {result.point.lat}, {result.point.lon}.
+              <Strong>{result.day.date}</Strong>: highest wave {Number(result.day.wave.toFixed(1))} m, highest wind {Number(result.day.wind.toFixed(1))} km/h at {result.point.lat}, {result.point.lon}.
             </Text>
           )}
           <Text>{view.detail}</Text>
