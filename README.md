@@ -10,6 +10,26 @@ public satellite data. The long-term goal is a service across Asia that reaches 
 > no-go layers are incomplete, and the fish ID screen is a mock-up. In the browser demo, spot positions, starting FSI
 > values and catch-journal rows are demo data, and the UI says so. Do not use it to decide where or whether to go to sea.
 
+## Pelago Sea Check: a Jira panel on Atlassian Forge (Codegeist 2026)
+
+A second, separate piece of this repository is [`forge-app/`](forge-app/README.md): a Jira issue panel that checks the wave and wind
+forecast for the day and the place of a trip, next to the work item that plans the trip. The demo below uses a place that is **not**
+in the list of 15 preset coasts: the person types a latitude and a longitude. Each step stays on screen for 5 to 9 seconds.
+
+![Pelago Sea Check in Jira, step by step: choose Other point, type a latitude and a longitude, press Check the sea and read the result](forge-app/media/sea-check-other-point.gif)
+
+*Demo, recorded on 2026-12-21 on a Jira Cloud demo site with the production version of the app (live Open-Meteo data, so the numbers change from day to day):*
+
+1. Open a Jira work item. The Pelago Sea Check panel starts on a preset coast.
+2. Choose **Other point** to check a place that is not in the list. The panel asks for a latitude and a longitude.
+3. Type a latitude (here 9.5). Until both numbers are valid, a red hint says what is missing; a number outside -90 to 90 (latitude) or -180 to 180 (longitude) is explained the same way.
+4. Type a longitude (here 99.9). The hint disappears.
+5. **Check the sea** reads the highest wave and the highest wind of that day at that point and shows one of: do not plan to go, caution, no forecast warning (sea state unknown) or no usable forecast. In the demo: wave 0.5 m, wind 21.9 km/h, so **Caution** (limits: caution from 1.0 m or 20 km/h, stop from 1.5 m or 30 km/h). **Post the result to this issue** would add the result as a comment (not pressed in the demo).
+
+It is a prototype forecast warning, not a safety decision, and it never shows a trip as "safe". The app stores nothing; it sends only the point
+and the day to Open-Meteo (CC BY 4.0). How it meets the Forge requirements, how to install it and its privacy policy are in
+[`forge-app/README.md`](forge-app/README.md).
+
 ## What is in the prototype
 
 - A satellite globe (NASA GIBS and Esri imagery) with layer toggles and drill-down from country to province to
