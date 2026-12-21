@@ -115,6 +115,26 @@ is typed by the owner), a Devpost registration ("Join Hackathon") and a YouTube 
 link tested from another browser and the video uploaded; 2026-12-22 20:00 submitted.
 **Not known yet:** whether the free site has Rovo; whether Open-Meteo accepts calls from Forge's servers; the real time Forge needs.
 
+**State at 09:48 on 2026-12-21 (the app works):** Forge app `pelago-sea-check` (app id `ari:cloud:ecosystem::app/08f0efec-bc78-44ce-a5bf-7e80e0db6c2f`,
+Developer Space `Pelago-dev`) lives in `forge-app/` on branch `feature/forge-sea-check` (last commit `a1221b2`, not merged, not pushed). Registered with
+`forge create --template jira-issue-panel-ui-kit` (the owner accepted the Forge terms). Module: `jira:issuePanel` (UI Kit) plus a resolver; scopes
+`read:jira-work` and `write:jira-work`; egress `marine-api.open-meteo.com` and `api.open-meteo.com`. Installed (development) on the demo site
+`one-atlas-o8v1i.atlassian.net`; production deployed as version 2.0.0 (not yet installed anywhere). Tried in the owner's Chrome on issue FAC-272: button
+"Pelago Sea Check" in the issue toolbar, panel with preset coasts and "Other point"; Open-Meteo answers from Forge's servers; stop, caution, no-forecast
+(gap, bad coordinate, day outside the forecast) all behave; the post button wrote a full comment as the owner. Not seen in a browser: the quiet "no warning,
+sea state unknown" state (the monsoon wind was too high everywhere that day; covered by checks), another user or another project type.
+**How to run (everything with the Forge login runs in the owner's terminal, never through the Bash tool: the Bash tool sees an app-private `%APPDATA%`):**
+`forge lint`, `forge deploy -e development|production`, `forge install --demo-site -e development`; tests: `node forge-app/tests/check-sea-rules.mjs` and
+`node forge-app/tests/check-sea-check.mjs`. After production is shared, do not change scopes or egress (a major version needs each site admin's approval); other
+code changes are minor versions and reach every installed site by themselves.
+**Left (in order):** (1) Developer console > Distribution (`https://developer.atlassian.com/console/myapps/08f0efec-bc78-44ce-a5bf-7e80e0db6c2f/manage/distribution`):
+"Sharing with anyone", install onto Jira, and the required details (company or department, customer support contact, privacy policy URL; the owner supplies them), then copy
+the installation link; (2) install the production version on the demo site from that link and repeat the check, from a second browser if possible; (3) merge the branch
+into `main` and push only on the owner's word; (4) screenshots and an English video under 5 minutes, public on YouTube (the owner records and uploads); (5) the English
+text and the link on Devpost, and the owner presses Submit before 2026-12-22 20:00 Thai time (deadline 2026-12-23 03:00 Thai). The app's README for the judges is
+`forge-app/README.md` (add the installation link to it when it exists).
+**Meter at 09:48:** 5-hour 65% (resets 12:30 Thai), week 35% of a 42% day-3 limit; this chat's context is 83% full, so expect a compaction: this paragraph is the hand-over.
+
 ### 2026-12-14: demo start from a stopped state (PM 07)
 
 **Done:** the owner ran `.local/r4-run/start-demo-r4.ps1` from a stopped state. Database init, frozen-data load and API
