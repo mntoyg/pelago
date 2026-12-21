@@ -135,6 +135,33 @@ text and the link on Devpost, and the owner presses Submit before 2026-12-22 20:
 `forge-app/README.md` (add the installation link to it when it exists).
 **Meter at 09:48:** 5-hour 65% (resets 12:30 Thai), week 35% of a 42% day-3 limit; this chat's context is 83% full, so expect a compaction: this paragraph is the hand-over.
 
+**State on 2026-12-21 after PM 08 (supersedes "not merged, not pushed" and the "Left" list above; items 1-3 of "Left" are done):**
+- **Sharing is on.** Developer console > Distribution: "Sharing with anyone", Jira, Company "Pelago", support contact and privacy policy
+  (`forge-app/README.md#privacy-policy`) saved, "Stores personal data?" No. The installation link is in `forge-app/README.md` ("Install and try"; read back
+  from the console and compared character by character). Pushed as `6c8f415`, merged to `main` as `a38920e`.
+- **Production installed and checked on the demo site** `one-atlas-o8v1i.atlassian.net`. The link refused to install while the development install was on the
+  same site ("App already installed on this site"), so the owner approved `forge uninstall -e development` and the production install from the link.
+  `forge install list` then showed one row: production, version 2, Up-to-date. Check and Post worked on FAC-272 (a comment was written). Note: a development
+  and a production install on one site show two panels (the development one is labelled "DEV").
+- **One UI change, code only (minor version, no manifest change):** a typed point that the check would refuse now shows a visible message in the panel
+  (`coordinateProblem()` in `forge-app/src/forecast.js`, `SectionMessage` in `forge-app/src/frontend/index.jsx`). Done by "Pelago SWE 01" as `6bbf616`, merged as
+  `920d4a0`. PM 08 first wrote that the Check button was disabled for a bad coordinate: **that was wrong** (the code only disables it while a check runs; the button
+  was greyed in a screenshot taken during the request). Tested in Jira on development, then `forge deploy -e production` (owner's yes, 10:17 Thai). The new
+  message reached the production panel after about 3-5 minutes (hard reload at once showed the old panel). Seen in a browser on production: empty fields, latitude
+  999, valid point, the message gone and a "Do not plan to go" result (0.8 m, 32.7 km/h at 12.42, 100.98), also in the Browser pane at a narrow width and light theme.
+- **Web back end read (no run):** all routes are GET/HEAD, the database transaction is READ ONLY, there is no user table and nothing writes user input; pins,
+  price reports and language stay in `localStorage`. Found and fixed: `render.yaml` started uvicorn without `--no-access-log` although `backend/README.md` says
+  the access log must never be on (the typed question of `/v1/landings/ask` is in the query string). `42dd06e`, merged as `756a56b`. Not known whether a Render
+  service exists; if it does, it must be redeployed for this to count, and the host may keep its own logs.
+- **Not tested:** another user or Jira site, another browser profile with the install link, a real phone, the quiet state "no warning, sea state unknown" in a
+  browser (wind is 20 km/h or more at every point tried; covered by `check-sea-rules.mjs` and `check-sea-check.mjs`), Post on production after the last deploy.
+- **Texts:** the Devpost text and the video script are in `.local/codegeist-submission.txt` (ignored, not committed). It holds the installation link only as `...`;
+  copy the full link from `forge-app/README.md`.
+- **Left for the owner:** screenshots, the English video (under 5 minutes, public on YouTube), join the hackathon and fill the Devpost form (category
+  "Apps for Specialized Industries"), then press Submit before 2026-12-22 20:00 Thai (deadline 2026-12-23 03:00 Thai). Never change `manifest.yml` scopes or
+  egress now (Sharing is on).
+- **Meter at about 13:00 Thai:** 5-hour 7% (resets 17:50 Thai), week 40% of a 42% day-3 limit.
+
 ### 2026-12-14: demo start from a stopped state (PM 07)
 
 **Done:** the owner ran `.local/r4-run/start-demo-r4.ps1` from a stopped state. Database init, frozen-data load and API
