@@ -41,6 +41,23 @@ The limits are the ones of the Pelago Asia web prototype this app comes from. Th
 
 No configuration, account, key or setting is needed. The app stores nothing.
 
+## Privacy policy
+
+Pelago Sea Check (team Pelago) is a prototype built for Codegeist 2026. This is everything it does with data:
+
+- **What it reads.** The summary and the due date of the Jira work item where the panel is open, through Jira's REST API and with the permissions of the
+  person using the panel (scope `read:jira-work`).
+- **What it writes.** Only when the person presses **Post the result to this issue**: one comment on that work item, written as that person (scope `write:jira-work`).
+  The comment holds the place, the day, the wave and wind numbers, the result and the notes shown in the panel.
+- **What it sends out.** The latitude, longitude and day of the check are sent to Open-Meteo (open-meteo.com) to get the wave and wind forecast. Nothing about the
+  person, the work item, the Jira site or its text is sent.
+- **What it stores.** Nothing. The app has no database, uses no Forge storage and writes no logs of its own. Forge itself handles each request as described in Atlassian's
+  terms for Forge apps.
+- **Sharing.** The app does not share data with anyone other than Open-Meteo, as above. It has no analytics and no advertising.
+- **Contact.** Use the support contact shown on the app's installation page.
+
+It is a prototype and its result is a forecast warning, not a safety decision.
+
 ## Data and credits
 
 Weather data: [Open-Meteo.com](https://open-meteo.com), licence CC BY 4.0, free API for non-commercial use. The preset points are the
