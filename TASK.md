@@ -79,6 +79,42 @@ route and fuel; no live request storm on the Asia view; no console errors.
 **After the deadline:** sticky warning header, home port and distance for spots, silent price-form errors, rescue
 numbers per country, one database connection per query, medium-boat results, stale run sheet (N14).
 
+### 2026-12-21: Codegeist 2026 (Atlassian Forge) entry (PM 07)
+
+**Decision (owner, 09:08):** submit to Codegeist 2026 (`https://codegeist2026.devpost.com/`, rules at `/rules`, read on 2026-12-21).
+The docs call the event "CodeAegis 2026" and name an earlier Devpost goal of 2026-12-06; the owner confirmed Codegeist is the one.
+
+**Rules that decide the work (read from the official rules page, 2026-12-21):**
+- **Deadline: Tue 2026-12-22 12:00 Pacific = Wed 2026-12-23 03:00 Thai time.** Target for the real submission: 2026-12-22 before 20:00 Thai.
+- The entry must be an app **on Atlassian Forge** (a Forge manifest and at least one Forge module) that integrates **at least one**
+  Atlassian product or capability (Jira, Confluence, Jira Service Management, Bitbucket, Teamwork Graph, Rovo). Categories: software
+  teams, business teams, specialized industries. Stage One is pass or fail: it must fit the theme and really use the required APIs.
+- Submit: an **installation link** for the judges (deploy to production, then Developer console > Distribution > Sharing, copy the
+  link; the installer must be a site admin) with full setup instructions; a **video under 5 minutes, public on YouTube**; a text
+  description; how it meets the main technology requirement; the category and bonus prizes. **All materials in English** (or
+  with an English translation). Third-party data and APIs must be used within their terms.
+- Judging, 20% each: technological implementation (a real, non-trivial app, not a hard-coded demo path), design, potential impact,
+  innovation, presentation (the video shows it working end to end).
+
+**What we build:** "Pelago Sea Check", a Jira issue panel for trip plans (category: specialized industries, small-scale fishing and
+coastal operators). It reads the issue's due date and a chosen point, gets the wave and wind forecast for that day from Open-Meteo
+(CC BY 4.0, free for non-commercial use), and shows stop / caution / unknown with the web page's own rules; it never reads "normal"
+for an area whose sea state is not known, and a gap is never turned into 0. A button posts the result to the issue as a comment.
+Prototype wording on every screen: not for safety decisions. It does **not** use the Chonburi frozen day, the landing data or
+`model.json` (no data-licence question, no dependence on the teammate's deployment). Rovo agent and a Confluence macro only if time is left.
+
+**Done 09:08:** Forge CLI 16.2.0 installed (`npm install -g @forge/cli`, owner's yes; Node 22.24.0 meets the 22.23.4 minimum).
+Branch `feature/forge-sea-check`: `forge-app/src/sea-rules.js` and `forge-app/src/forecast.js` with
+`forge-app/tests/check-sea-rules.mjs` (13 checks, red before the modules existed, red under five mutations, green).
+
+**To do (owner):** an Atlassian account, a free Jira Cloud developer site, an Atlassian API scoped token (never in chat; `forge login`
+is typed by the owner), a Devpost registration ("Join Hackathon") and a YouTube channel; record and upload the video; press Submit.
+**To do (PM or SWE):** `forge create` (Jira issue panel template), resolver with the Open-Meteo calls, panel UI, comment action,
+`forge deploy` and `forge install` to the dev site, production deploy and Sharing link, English README and description.
+**Checkpoints (Thai time):** 17:00 on 2026-12-21 the panel works on the owner's site, otherwise decide at once; 2026-12-22 15:00 install
+link tested from another browser and the video uploaded; 2026-12-22 20:00 submitted.
+**Not known yet:** whether the free site has Rovo; whether Open-Meteo accepts calls from Forge's servers; the real time Forge needs.
+
 ### 2026-12-14: demo start from a stopped state (PM 07)
 
 **Done:** the owner ran `.local/r4-run/start-demo-r4.ps1` from a stopped state. Database init, frozen-data load and API
