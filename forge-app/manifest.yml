@@ -1,0 +1,30 @@
+modules:
+  jira:issuePanel:
+    - key: pelago-sea-check-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Pelago Sea Check
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+  external:
+    fetch:
+      backend:
+        - address: marine-api.open-meteo.com
+        - address: api.open-meteo.com
+app:
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/08f0efec-bc78-44ce-a5bf-7e80e0db6c2f

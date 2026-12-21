@@ -1,0 +1,130 @@
+// Check of the sea check itself (everything the Forge resolver does except talking to Jira):
+//
+//     node forge-app/tests/check-sea-check.mjs
+//
+// - checkSea() asks Open-Meteo for the point, reads the planned day and gives a verdict; every failure is a named reason and
+//   never a number or a clear verdict.
+// - It refuses a bad point or date before any request is made, and only ever calls the two Open-Meteo hosts.
+// - The texts say "prototype, not a safety decision" and name the data source; a quiet forecast is never called a clearance.
+// - The preset places are real coordinates.
+//
+// No network (fetch is a stub). Exits 1 on the first violation.
+import assert from 'node:assert/strict';
+import { checkSea } from '../src/check.js';
+import { describe, commentLines, cleanLabel, REASON_TEXT } from '../src/messages.js';
+import { PLACES } from '../src/places.js';
+import { checkPoint } from '../src/forecast.js';
+
+const fail = message => { console.error('FAIL ' + message); process.exit(1); };
+async function check(name, fn) { try { await fn(); console.log('ok   ' + name); } catch (e) { fail(`${name}: ${e.message}`); } }
+
+const DAYS = ['2026-12-21', '2026-12-22', '2026-12-23'];
+const answers = (wave, wind) => ({
+  'marine-api.open-meteo.com': { daily: { time: DAYS, wave_height_max: wave } },
+  'api.open-meteo.com': { daily: { time: DAYS, wind_speed_10m_max: wind } },
+});
+function stub(wave, wind, calls = []) {
+  const table = answers(wave, wind);
+  return async url => {
+    const host = new URL(url).host;
+    calls.push(host);
+    return { ok: true, status: 200, json: async () => table[host] };
+  };
+}
+
+await check('a quiet day is "unknown", not a clearance, and carries the numbers', async () => {
+  const calls = [];
+  const result = await checkSea({ lat: 12.31, lon: 100.92, date: '2026-12-22' }, stub([0.3, 0.4, 0.5], [8, 9, 10], calls));
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.day, { ok: true, date: '2026-12-22', wave: 0.4, wind: 9 });
+  assert.deepEqual(result.verdict, { word: 'unknown', reason: 'forecast_quiet_area_unknown' });
+  assert.deepEqual(calls.sort(), ['api.open-meteo.com', 'marine-api.open-meteo.com']);
+});
+
+await check('stop and caution days', async () => {
+  const wave = [0.3, 1.6, 0.6], wind = [8, 12, 28];
+  assert.equal((await checkSea({ lat: 12.31, lon: 100.92, date: '2026-12-22' }, stub(wave, wind))).verdict.word, 'stop');
+  assert.equal((await checkSea({ lat: 12.31, lon: 100.92, date: '2026-12-23' }, stub(wave, wind))).verdict.word, 'caution');
+});
+
+await check('a bad point or date is refused before any request', async () => {
+  let called = 0;
+  const counting = async () => { called += 1; throw new Error('must not be called'); };
+  assert.deepEqual(await checkSea({ lat: 99, lon: 0, date: '2026-12-22' }, counting), { ok: false, reason: 'bad_point' });
+  assert.deepEqual(await checkSea({ lat: 'x', lon: 0, date: '2026-12-22' }, counting), { ok: false, reason: 'bad_point' });
+  assert.deepEqual(await checkSea({ lat: 1, lon: 1, date: '2026-02-30' }, counting), { ok: false, reason: 'bad_date' });
+  assert.deepEqual(await checkSea({}, counting), { ok: false, reason: 'bad_point' });
+  assert.deepEqual(await checkSea(undefined, counting), { ok: false, reason: 'bad_point' });
+  assert.equal(called, 0);
+});
+
+await check('a failing source is "source_unavailable": HTTP error, thrown error, answer that is not JSON', async () => {
+  const point = { lat: 12.31, lon: 100.92, date: '2026-12-22' };
+  const http500 = async () => ({ ok: false, status: 500, json: async () => ({}) });
+  const thrown = async () => { throw new Error('network'); };
+  const notJson = async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('x'); } });
+  for (const fetchImpl of [http500, thrown, notJson]) {
+    assert.deepEqual(await checkSea(point, fetchImpl), { ok: false, reason: 'source_unavailable' });
+  }
+});
+
+await check('a day outside the forecast, a gap and a broken answer are named reasons', async () => {
+  const point = { lat: 12.31, lon: 100.92 };
+  assert.equal((await checkSea({ ...point, date: '2027-02-01' }, stub([1, 1, 1], [1, 1, 1]))).reason, 'day_not_in_forecast');
+  assert.equal((await checkSea({ ...point, date: '2026-12-22' }, stub([1, null, 1], [1, 1, 1]))).reason, 'value_missing');
+  const empty = async () => ({ ok: true, status: 200, json: async () => ({}) });
+  assert.equal((await checkSea({ ...point, date: '2026-12-22' }, empty)).reason, 'bad_answer');
+});
+
+await check('describe(): one word, one tone, no "normal", a reason text for every code', async () => {
+  const stop = describe(await checkSea({ lat: 1, lon: 1, date: '2026-12-22' }, stub([0, 1.6, 0], [0, 0, 0])));
+  const caution = describe(await checkSea({ lat: 1, lon: 1, date: '2026-12-21' }, stub([1.2, 0, 0], [0, 0, 0])));
+  const quiet = describe(await checkSea({ lat: 1, lon: 1, date: '2026-12-23' }, stub([0, 0, 0.1], [0, 0, 5])));
+  const failed = describe({ ok: false, reason: 'source_unavailable' });
+  assert.equal(stop.tone, 'stop');
+  assert.equal(caution.tone, 'caution');
+  assert.equal(quiet.tone, 'unknown');
+  assert.equal(failed.tone, 'unknown');
+  assert.match(quiet.detail, /not a clearance/i);
+  for (const d of [stop, caution, quiet, failed]) {
+    assert.ok(d.headline && d.detail, JSON.stringify(d));
+    assert.ok(!/\bnormal\b|\bsafe\b|all clear/i.test(d.headline + ' ' + d.detail.replace(/not safe|unsafe|not a clearance/gi, '')), 'reassuring wording: ' + d.detail);
+  }
+  for (const code of ['forecast_stop', 'forecast_caution', 'forecast_quiet_area_unknown', 'forecast_missing', 'bad_point', 'bad_date',
+    'source_unavailable', 'bad_answer', 'days_differ', 'day_not_in_forecast', 'value_missing']) {
+    assert.ok(typeof REASON_TEXT[code] === 'string' && REASON_TEXT[code].length > 10, 'no text for ' + code);
+  }
+});
+
+await check('the comment states the numbers, the prototype warning and the data source', async () => {
+  const result = await checkSea({ lat: 12.42, lon: 100.98, date: '2026-12-22' }, stub([0.3, 1.6, 0.5], [8, 12, 10]));
+  const text = commentLines(result, 'Chonburi').join('\n');
+  assert.match(text, /Chonburi/);
+  assert.match(text, /2026-12-22/);
+  assert.match(text, /1\.6 m/);
+  assert.match(text, /12 km\/h/);
+  assert.match(text, /prototype/i);
+  assert.match(text, /not .*safety decision/i);
+  assert.match(text, /Open-Meteo/);
+  const failed = commentLines({ ok: false, reason: 'day_not_in_forecast' }, 'Chonburi').join('\n');
+  assert.ok(!/\d+(\.\d+)? (m|km\/h)\b/.test(failed), 'numbers in a failed check');
+  assert.match(failed, /prototype/i);
+});
+
+await check('cleanLabel keeps one short line of text', () => {
+  assert.equal(cleanLabel('  Chonburi \n coast  '), 'Chonburi coast');
+  assert.equal(cleanLabel('x'.repeat(300)).length, 80);
+  assert.equal(cleanLabel(null), '');
+  assert.equal(cleanLabel({ a: 1 }), '');
+  assert.equal(cleanLabel('a\u0000b\u202Ec'), 'abc');
+});
+
+await check('PLACES: unique ids and real coordinates, Thai coasts from the web page data', () => {
+  assert.ok(PLACES.length >= 10);
+  assert.equal(new Set(PLACES.map(p => p.id)).size, PLACES.length);
+  for (const place of PLACES) {
+    assert.ok(place.name && checkPoint(place.lat, place.lon), place.id);
+  }
+});
+
+console.log('Sea check passed');
