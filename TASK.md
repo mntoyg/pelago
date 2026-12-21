@@ -79,6 +79,62 @@ route and fuel; no live request storm on the Asia view; no console errors.
 **After the deadline:** sticky warning header, home port and distance for spots, silent price-form errors, rescue
 numbers per country, one database connection per query, medium-boat results, stale run sheet (N14).
 
+### 2026-12-21: Codegeist 2026 (Atlassian Forge) entry (PM 07)
+
+**Decision (owner, 09:08):** submit to Codegeist 2026 (`https://codegeist2026.devpost.com/`, rules at `/rules`, read on 2026-12-21).
+The docs call the event "CodeAegis 2026" and name an earlier Devpost goal of 2026-12-06; the owner confirmed Codegeist is the one.
+
+**Rules that decide the work (read from the official rules page, 2026-12-21):**
+- **Deadline: Tue 2026-12-22 12:00 Pacific = Wed 2026-12-23 03:00 Thai time.** Target for the real submission: 2026-12-22 before 20:00 Thai.
+- The entry must be an app **on Atlassian Forge** (a Forge manifest and at least one Forge module) that integrates **at least one**
+  Atlassian product or capability (Jira, Confluence, Jira Service Management, Bitbucket, Teamwork Graph, Rovo). Categories: software
+  teams, business teams, specialized industries. Stage One is pass or fail: it must fit the theme and really use the required APIs.
+- Submit: an **installation link** for the judges (deploy to production, then Developer console > Distribution > Sharing, copy the
+  link; the installer must be a site admin) with full setup instructions; a **video under 5 minutes, public on YouTube**; a text
+  description; how it meets the main technology requirement; the category and bonus prizes. **All materials in English** (or
+  with an English translation). Third-party data and APIs must be used within their terms.
+- Judging, 20% each: technological implementation (a real, non-trivial app, not a hard-coded demo path), design, potential impact,
+  innovation, presentation (the video shows it working end to end).
+
+**What we build:** "Pelago Sea Check", a Jira issue panel for trip plans (category: specialized industries, small-scale fishing and
+coastal operators). It reads the issue's due date and a chosen point, gets the wave and wind forecast for that day from Open-Meteo
+(CC BY 4.0, free for non-commercial use), and shows stop / caution / unknown with the web page's own rules; it never reads "normal"
+for an area whose sea state is not known, and a gap is never turned into 0. A button posts the result to the issue as a comment.
+Prototype wording on every screen: not for safety decisions. It does **not** use the Chonburi frozen day, the landing data or
+`model.json` (no data-licence question, no dependence on the teammate's deployment). Rovo agent and a Confluence macro only if time is left.
+
+**Done 09:08:** Forge CLI 16.2.0 installed (`npm install -g @forge/cli`, owner's yes; Node 22.24.0 meets the 22.23.4 minimum).
+Branch `feature/forge-sea-check`: `forge-app/src/sea-rules.js` and `forge-app/src/forecast.js` with
+`forge-app/tests/check-sea-rules.mjs` (13 checks, red before the modules existed, red under five mutations, green).
+
+**To do (owner):** an Atlassian account, a free Jira Cloud developer site, an Atlassian API scoped token (never in chat; `forge login`
+is typed by the owner), a Devpost registration ("Join Hackathon") and a YouTube channel; record and upload the video; press Submit.
+**To do (PM or SWE):** `forge create` (Jira issue panel template), resolver with the Open-Meteo calls, panel UI, comment action,
+`forge deploy` and `forge install` to the dev site, production deploy and Sharing link, English README and description.
+**Checkpoints (Thai time):** 17:00 on 2026-12-21 the panel works on the owner's site, otherwise decide at once; 2026-12-22 15:00 install
+link tested from another browser and the video uploaded; 2026-12-22 20:00 submitted.
+**Not known yet:** whether the free site has Rovo; whether Open-Meteo accepts calls from Forge's servers; the real time Forge needs.
+
+**State at 09:48 on 2026-12-21 (the app works):** Forge app `pelago-sea-check` (app id `ari:cloud:ecosystem::app/08f0efec-bc78-44ce-a5bf-7e80e0db6c2f`,
+Developer Space `Pelago-dev`) lives in `forge-app/` on branch `feature/forge-sea-check` (last commit `a1221b2`, not merged, not pushed). Registered with
+`forge create --template jira-issue-panel-ui-kit` (the owner accepted the Forge terms). Module: `jira:issuePanel` (UI Kit) plus a resolver; scopes
+`read:jira-work` and `write:jira-work`; egress `marine-api.open-meteo.com` and `api.open-meteo.com`. Installed (development) on the demo site
+`one-atlas-o8v1i.atlassian.net`; production deployed as version 2.0.0 (not yet installed anywhere). Tried in the owner's Chrome on issue FAC-272: button
+"Pelago Sea Check" in the issue toolbar, panel with preset coasts and "Other point"; Open-Meteo answers from Forge's servers; stop, caution, no-forecast
+(gap, bad coordinate, day outside the forecast) all behave; the post button wrote a full comment as the owner. Not seen in a browser: the quiet "no warning,
+sea state unknown" state (the monsoon wind was too high everywhere that day; covered by checks), another user or another project type.
+**How to run (everything with the Forge login runs in the owner's terminal, never through the Bash tool: the Bash tool sees an app-private `%APPDATA%`):**
+`forge lint`, `forge deploy -e development|production`, `forge install --demo-site -e development`; tests: `node forge-app/tests/check-sea-rules.mjs` and
+`node forge-app/tests/check-sea-check.mjs`. After production is shared, do not change scopes or egress (a major version needs each site admin's approval); other
+code changes are minor versions and reach every installed site by themselves.
+**Left (in order):** (1) Developer console > Distribution (`https://developer.atlassian.com/console/myapps/08f0efec-bc78-44ce-a5bf-7e80e0db6c2f/manage/distribution`):
+"Sharing with anyone", install onto Jira, and the required details (company or department, customer support contact, privacy policy URL; the owner supplies them), then copy
+the installation link; (2) install the production version on the demo site from that link and repeat the check, from a second browser if possible; (3) merge the branch
+into `main` and push only on the owner's word; (4) screenshots and an English video under 5 minutes, public on YouTube (the owner records and uploads); (5) the English
+text and the link on Devpost, and the owner presses Submit before 2026-12-22 20:00 Thai time (deadline 2026-12-23 03:00 Thai). The app's README for the judges is
+`forge-app/README.md` (add the installation link to it when it exists).
+**Meter at 09:48:** 5-hour 65% (resets 12:30 Thai), week 35% of a 42% day-3 limit; this chat's context is 83% full, so expect a compaction: this paragraph is the hand-over.
+
 ### 2026-12-14: demo start from a stopped state (PM 07)
 
 **Done:** the owner ran `.local/r4-run/start-demo-r4.ps1` from a stopped state. Database init, frozen-data load and API
