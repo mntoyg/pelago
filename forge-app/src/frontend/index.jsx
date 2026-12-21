@@ -103,7 +103,7 @@ const App = () => {
       />
       <Inline space="space.100">
         <Button appearance="primary" isDisabled={busy} onClick={check}>Check the sea</Button>
-        <Button isDisabled={busy || !result} onClick={post}>Post the result to this issue</Button>
+        <Button isDisabled={busy || !result || !result.ok} onClick={post}>Post the result to this issue</Button>
       </Inline>
       {view && (
         <Stack space="space.100">
