@@ -184,6 +184,17 @@ text and the link on Devpost, and the owner presses Submit before 2026-12-22 20:
 - **Left for the owner (unchanged):** Devpost video and form, press Submit before 2026-12-22 20:00 Thai (deadline 2026-12-23 03:00 Thai). Do not change scopes or egress.
 - **Meter:** 5-hour 7%, week 42% of a 56% day-4 limit.
 
+**Update 2026-12-22 (PM 09):**
+- **Fresh-eyes pass, nothing broken.** `origin/main` was `937941c` at the start. The installation link (1444 characters) opens the "pelago-sea-check" page (permissions: view Jira issue data, create and manage issues; data shared with 2 domains); the button "Install" was not pressed. The Devpost Additional info form holds the 1444-character link, start date 2026-12-21 and "New". The Devpost public preview cannot be opened while the project is a DRAFT (it redirects to login). The GitHub README renders.
+- **Checks re-run by PM 09 (all green):** `forge-app/tests/check-sea-rules.mjs` and `check-sea-check.mjs`; `tests/frontend/check-*.mjs` 20 of 20; backend `pytest` 668 passed, 56 skipped. Note: `--basetemp` must be outside the repository (five cache tests fail with a folder inside it).
+- **Web page with no backend** (`python -m http.server` on `frontend/`, port 8123; 8765 is blocked by Windows): no console errors, all local files 200, live wave and wind card, fuel manual, tide "not connected".
+- **Chonburi database demo, cold start from current `main`, tested in the owner's terminal:** no `pelago-local-demo-postgis` container existed and the image `postgis/postgis:16-3.7` was already local. `start-db.ps1`, `init-db.ps1 -RecreatePostgisExtension`, `load-frozen.ps1 -Date 2026-11-30`, `start-api.ps1` (port 8000) and `serve-web.ps1 -Date 2026-11-30` (port 9000) all ran. `/v1/health` database ok; the frozen day returns 5 spots, area sea state red (`wind_danger`), legal layers labelled incomplete, top spot FSI 86; today (2026-12-22) returns `no_run` as expected. The page at `http://127.0.0.1:9000/?api=http%3A%2F%2F127.0.0.1%3A8000&date=2026-11-30` shows the red banner first, the 5 spots and no console errors. Not tested: a second cold start after `docker stop`, route, fuel and price screens, a phone.
+- **Two things to know before presenting that demo:** the main checkout has no `backend/.venv` (`start-api.ps1` needs it), so a junction `backend/.venv` to `.local/r1/backend/.venv` was made (git ignores it; remove it with `cmd /c rmdir backend\.venv`). The wave and wind card shows today's live forecast next to the frozen 30 November banner.
+- **README:** a ready-to-use / in-development area map and a "how to check without running any command" section, pushed to `main` as `fab0a50` (branch `docs/readme-area-map`, owner's word).
+- **State left running at the time of writing:** database container, API 8000, web page 9000 (owner's terminal tabs). Stop with `stop-api.ps1`, `docker stop pelago-local-demo-postgis` and Ctrl+C in the web tab.
+- **Left for the owner (unchanged):** Devpost video (the teammate records it), the Additional info page (submitter type, country, province, organization, two opinion questions, three checkboxes; confirm the AI tools list), then Submit before 2026-12-22 20:00 Thai. The GitHub repo "About" text still says "CodeAegis 2026 hackathon". Re-open the install link once just before Submit.
+- **Meter (estimate):** 5-hour about 33%, week about 46% of a 56% day-4 limit.
+
 ### 2026-12-14: demo start from a stopped state (PM 07)
 
 **Done:** the owner ran `.local/r4-run/start-demo-r4.ps1` from a stopped state. Database init, frozen-data load and API
