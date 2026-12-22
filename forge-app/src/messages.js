@@ -11,7 +11,7 @@ export const REASON_TEXT = {
   bad_answer: 'The weather service sent an answer the app cannot read.',
   days_differ: 'The two weather answers cover different days, so the app will not use them.',
   day_not_in_forecast: 'That day is outside the forecast (about 7 days ahead). Choose a day within it.',
-  value_missing: 'The forecast has a gap for that day.',
+  value_missing: 'The forecast has no value for that day. If the point is on land or inland, choose a point at sea.',
 };
 
 export const PROTOTYPE_NOTE = 'Prototype: not a safety decision. Check official marine warnings before any trip.';
@@ -29,6 +29,11 @@ export function describe(result) {
     return { tone, label: LABEL[tone], headline: HEADLINE[tone], detail: REASON_TEXT[reason] || REASON_TEXT.forecast_missing };
   }
   const reason = result && result.reason;
+  // The forecast days are the point's own local days, which can differ by one from the viewer's date: name them.
+  if (reason === 'day_not_in_forecast' && result.first && result.last) {
+    const detail = `That day is not in the forecast for this point. It covers ${result.first} to ${result.last} (days in the point's local time). Choose a day in it.`;
+    return { tone: 'unknown', label: 'No usable forecast', headline: 'No usable forecast', detail };
+  }
   return { tone: 'unknown', label: 'No usable forecast', headline: 'No usable forecast', detail: REASON_TEXT[reason] || REASON_TEXT.bad_answer };
 }
 

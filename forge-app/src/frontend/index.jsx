@@ -58,7 +58,14 @@ const App = () => {
     setBusy(true);
     setPosted(null);
     try {
-      setResult(await invoke('checkSea', { ...point, date }));
+      const answer = await invoke('checkSea', { ...point, date });
+      setResult(answer);
+      // The forecast days are the point's own local days, so the viewer's date can be one day off: move the picker to the nearest day
+      // the point has (the person presses Check again; nothing is checked for a day they did not see).
+      if (answer && answer.reason === 'day_not_in_forecast' && answer.first && answer.last) {
+        const nearest = date < answer.first ? answer.first : date > answer.last ? answer.last : date;
+        if (nearest !== date) { setDate(nearest); setDateKey(key => key + 1); }
+      }
     } catch (error) {
       setResult({ ok: false, reason: 'source_unavailable' });
     }
@@ -100,8 +107,8 @@ const App = () => {
         key={`day-${dateKey}`}
         defaultValue={date}
         shouldShowCalendarButton
-        minDate={today()}
-        maxDate={today(6)}
+        minDate={today(-1)}
+        maxDate={today(7)}
         onChange={value => { setDate(value); setResult(null); setPosted(null); }}
       />
       <Inline space="space.100">
