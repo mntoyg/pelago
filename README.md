@@ -66,6 +66,37 @@ So that nothing here is confusing: this table says what you can use today and wh
 
 **Legend.** **Open now** = works today for anyone, with real data. **Demo data** = you can see it, but the content is sample data and the screen says so. **Local only** = the code runs on our machines (instructions below), not on a public link. **Not built** = not started, or a mock-up that says it is one.
 
+### Area map: ready to use, and in development
+
+**Ready to use today (the submission).** You can try all of this by clicking the [install link][install]; nothing has to be run.
+
+| Area | Mark | What you can do |
+| --- | --- | --- |
+| Pelago Sea Check (Jira app): check one day at one place | **READY** | Wave and wind forecast from Open-Meteo, one clear result next to the work item. |
+| Sea Check: any sea point in the world (type a latitude and a longitude) | **READY** | Tried at a point in the Gulf of Thailand and one off New Zealand. |
+| Sea Check: the 15 preset Thai coasts | **READY** | Same code for all 15; we tried Chonburi and Songkhla live. |
+| Sea Check: post the result as a Jira comment | **READY** | Written as the person who presses the button. |
+
+**In development (not part of what we claim works for the judges).** The code and the screens exist, but they depend on data or services that are not public yet, or they are not built.
+
+| Area | Mark | Why it is not ready to use |
+| --- | --- | --- |
+| Pelago Asia web map of 34 countries and 717 spots | **IN DEVELOPMENT** (demo data) | The spots and values are samples and the page says so. It is not on a public link. |
+| Fish-suitability map for the Chonburi coast (real satellite data, database and API) | **IN DEVELOPMENT** (runs on our machines only) | Needs Docker, PostGIS and a frozen sample day. A cold start from the setup scripts was tested on 2026-12-22 (database, frozen 2026-11-30 data, API and page; 5 spots and a red sea warning shown). Legal layers are not loaded, so the API labels the result incomplete. |
+| Estimate of commercial landings by province and month | **IN DEVELOPMENT** | The data file is not published because its licence is not confirmed. |
+| Fish identification by AI, SOS messaging, tides, official marine warnings | **NOT BUILT** | Mock-ups or planned; the screens say so. |
+| Sea Check in Thai, Rovo agent, Confluence macro | **NOT BUILT** | Planned. The panel is English only. |
+
+### How to check that it works without running any command
+
+You do not need a terminal, a database or an account of ours.
+
+1. **Click the [install link][install]** on a Jira Cloud site where you are an administrator, open any work item, and press **Pelago Sea Check**. This is the real production app.
+2. **Watch the [one-minute demo](#watch-the-demo)** if you would rather not install. It was recorded on the production version, with live data.
+3. **Read the automated checks** that we ran on 2026-12-22: the two Forge check scripts (`forge-app/tests/`) pass, the 20 web page check scripts (`tests/frontend/`) pass, and the backend suite reports 668 passed and 56 skipped (the skipped tests need PostGIS). Everything is in this public repository.
+
+Anything marked **IN DEVELOPMENT** or **NOT BUILT** above is shown only to be honest about the roadmap; it is not needed to judge Pelago Sea Check.
+
 ### Which places can I check?
 
 | Place | Pelago Sea Check (Jira app, the submission) | Pelago Asia (web prototype) |
