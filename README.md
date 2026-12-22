@@ -10,6 +10,7 @@
 > 3. Choose a coast, or **Other point** and type a latitude and longitude (for example 9.5 and 99.9), then press **Check the sea**.
 >
 > Not ready to install? [Watch the one-minute demo](#watch-the-demo) or read [how it meets the Forge requirements](forge-app/README.md#how-it-meets-the-technology-requirement).
+> Confused about what is live and what is still in development? See [**Status at a glance**](#status-at-a-glance-what-is-open-and-what-is-in-development).
 > It is a **prototype forecast warning, not a safety decision**.
 
 ## Pelago Sea Check: a Jira panel on Atlassian Forge (Codegeist 2026)
@@ -58,6 +59,47 @@ It is a prototype forecast warning, **not a safety decision**; the limits are pr
 - **Data:** the app stores nothing (no database, no Forge storage); it sends only the point and the day to Open-Meteo. Privacy policy, tests and setup details: [`forge-app/README.md`](forge-app/README.md).
 
 [install]: https://developer.atlassian.com/console/install/08f0efec-bc78-44ce-a5bf-7e80e0db6c2f?signature=AYABePs7xaO5XZhSbICmMo97NlcAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBVqEIVraB%2BPAUzb0i5D3x0wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNkEAfABQeSTQZqR3QIBEIA7Sg75AA6fNQDR0K8jpNDrGGwkFWc0EYEK%2Ft1vnLy1R7JIZprao9On0W7SVfbYoZRx8Sxj7GBayceC1icAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGPluEMs%2FN%2F8xsjnGQannc0AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMDN8kmII6iEHs%2F55AAgEQgDsGnS6Ie5g4dGIMmOo5WmG43ApAtP1GZOwWuNPfx3M34afXhYEzrI%2FXBSb3bL3yNeU4sKPSkGPth5u%2BVgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAWc86Remlh7yjcKMAaTZPbkAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxjMbiofCbZkuwHMnQCARCAO3WoOF7cDDQlrYUJaHjXgaCwGio%2Fs82FuXGuYr8YZbhDFYvT1MPPhKFAqKxVGxhWeMAa6rJdn5ubfr1%2FAgAAAAAMAAAQAAAAAAAAAAAAAAAAAJhL1uvdAuephCTVqbZtv67%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJEkzcL5QoQKgnFk8K2wEcdH621pgMELlLSAis3KLr%2FfUgU8nH3L2KY8MdMdF3lena7BB85WpOdhV7Znq7Q%2BM8ORs8%3D&product=jira
+
+## Status at a glance: what is open and what is in development
+
+So that nothing here is confusing: this table says what you can use today and what is still being built. Checked on 2026-12-22.
+
+**Legend.** **Open now** = works today for anyone, with real data. **Demo data** = you can see it, but the content is sample data and the screen says so. **Local only** = the code runs on our machines (instructions below), not on a public link. **Not built** = not started, or a mock-up that says it is one.
+
+### Which places can I check?
+
+| Place | Pelago Sea Check (Jira app, the submission) | Pelago Asia (web prototype) |
+| --- | --- | --- |
+| The 15 preset Thai coasts: Chonburi, Rayong, Chanthaburi, Prachuap Khiri Khan, Chumphon, Surat Thani, Nakhon Si Thammarat, Songkhla, Pattani, Ranong, Phang Nga, Phuket, Krabi, Trang, Satun | **Open now.** Real wave and wind forecast from Open-Meteo for today and the next 6 days. We tried Chonburi and Songkhla live in Jira; the other 13 use the same code but were not each tried. | **Demo data.** The provinces and their fishing spots are sample positions and sample fish-suitability values. |
+| Chonburi coast (Gulf of Thailand, about 100.7 to 101.2 E and 12.2 to 13.2 N) | **Open now.** | **Local only.** The one area with a real data pipeline (satellite sea temperature and chlorophyll, land and 5 km sea-border masks, fish-suitability index) behind a read-only API. It runs from a frozen sample day on our machines. Several legal layers (disputed waters, protected areas, closed seasons, boat zones) are not loaded, so the API labels its result incomplete. |
+| Any other sea point in the world (type a latitude and a longitude) | **Open now.** We tried a point in the Gulf of Thailand (9.5, 99.9) and one off New Zealand. | **Not available.** The map shows 34 countries with 717 demo spots, none with real data. |
+| A point on land or inland | Answers "No usable forecast" and says the point may be on land. | Not applicable. |
+| Official marine warnings, tides, local sea state | **Not built.** This is why a quiet forecast is shown as "sea state unknown", never as safe. | **Not built.** The screens say the sea state of the area is unknown and must not be used to decide whether to go out. |
+
+### Feature checklist
+
+| Feature | Status | What to know |
+| --- | --- | --- |
+| **Jira app:** check one day at one place | **Open now** | Production version 2. Tested in Jira on 2026-12-22. No AI model is used: the result comes from fixed wave and wind limits. |
+| **Jira app:** post the result as a Jira comment | **Open now** | Written as the person who presses the button. Tested on one issue. |
+| **Jira app:** install on your own Jira site | **Open now** | Install link above. Tried by us on one demo site, not yet by other people. |
+| **Jira app:** Thai language, official marine warnings, Rovo agent, Confluence macro | **Not built** | Planned. The panel is English only. |
+| **Web:** map of 34 countries with 717 spots | **Demo data** | Positions and values are samples and the page says so. |
+| **Web:** sea conditions and go / no-go (live Open-Meteo wave and wind) | **Local only** | Works when you run the page. Labelled prototype, "not an official forecast", "sea state of the area unknown". |
+| **Web:** fish-suitability map from real data for the Chonburi coast | **Local only** | Needs the local database and API (see "Local demo" below). Not on a public link. |
+| **Web:** catch journal | **Demo data** | The rows are made-up samples; the page says so. |
+| **Web:** fish identification by AI | **Not built** | A mock-up. There is no model and no photo upload; the screen says "sample result, not analysed by a real AI". |
+| **Web:** estimate of commercial landings by province and month, and typed questions about it | **Local only** | A statistical model with no language model. It needs the landing data file, which is not on any public page because the data licence is not confirmed yet. |
+| **Web:** fish prices and "my points" | **Local only** | Saved in your own browser. There is no server that collects reports. |
+| **Web:** SOS button | **Not built** | It only asks for your position and copies the coordinates. It messages nobody and no rescue number is set. |
+| **Web:** chat apps (LINE, Zalo, WhatsApp, ...) and user accounts | **Not built** | None. |
+
+### What we checked on 2026-12-22
+
+- **Jira app:** used live in Jira on production: a preset coast, a typed point, an invalid latitude, a point on land and a day outside the forecast. Its check scripts pass.
+- **Web page:** served locally; the 12 workspace screens open with no errors and no broken text; the front-end check scripts pass (20 of 20).
+- **Backend:** 668 tests pass and 56 are skipped (the database tests need PostGIS and were not run here).
+- **Not tested:** other Jira sites or users, phones, and a deployed backend (there is none).
 
 ## Pelago Asia: the web prototype
 
