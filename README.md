@@ -1,5 +1,66 @@
 # Pelago Asia
 
+> ### Codegeist 2026 judges: start here
+>
+> This repository holds two things. **The submission is Pelago Sea Check**, a Jira app built on Atlassian Forge (folder [`forge-app/`](forge-app/README.md)).
+> Everything else is [Pelago Asia](#pelago-asia-the-web-prototype), our earlier web prototype.
+>
+> 1. **[Install Pelago Sea Check on your Jira site][install]** (production version, Jira Cloud; you must be a site administrator; no account, key or setup needed).
+> 2. Open any Jira work item and press **Pelago Sea Check** in the toolbar under the title (reload the page once if the button is missing).
+> 3. Choose a coast, or **Other point** and type a latitude and longitude (for example 9.5 and 99.9), then press **Check the sea**.
+>
+> Not ready to install? [Watch the one-minute demo](#watch-the-demo) or read [how it meets the Forge requirements](forge-app/README.md#how-it-meets-the-technology-requirement).
+> It is a **prototype forecast warning, not a safety decision**.
+
+## Pelago Sea Check: a Jira panel on Atlassian Forge (Codegeist 2026)
+
+**The problem.** Small-scale fishers and coastal operators plan a trip as a task, with a date. The sea forecast lives somewhere else, so checking it is easy to skip.
+
+**What it is.** A Jira issue panel ([`forge-app/`](forge-app/README.md)) that checks the wave and wind forecast for the day and the place of a trip, right next to the work item that plans the trip. It reads the work item's due date, asks [Open-Meteo](https://open-meteo.com) for the day's highest wave and wind at the chosen point, and shows one clear result.
+
+### Try it yourself
+
+1. **[Install Pelago Sea Check][install]** on a Jira Cloud site where you are an administrator (production version; no account, key or setup needed).
+2. Open any work item. Press **Pelago Sea Check** in the toolbar under the title; the panel opens further down the page. If the button is missing, reload the page once.
+3. Pick one of 15 preset Thai coasts, or choose **Other point** and type any latitude and longitude. Keep the day or choose another within the next 7 days.
+4. Press **Check the sea**. Optionally press **Post the result to this issue** to add the result as a comment (written as you).
+
+### Watch the demo
+
+https://github.com/user-attachments/assets/4f04a12f-bcaf-4d57-80b3-99bf539c0d20
+
+<p align="center">If the player above does not show, <a href="forge-app/media/sea-check-demo.mp4"><b>open the demo video file</b></a> (about 1 minute, MP4, no sound; captions are in the picture).</p>
+
+*Recorded on 2026-12-21 in Chrome on a Jira Cloud demo site with the production version (live Open-Meteo data, so the numbers change from day to day). It checks a place that is **not** one of the 15 presets:*
+
+1. Open a work item that plans a trip; the panel starts on a preset coast and the day of the trip.
+2. Choose **Other point**. The panel asks for a latitude and a longitude.
+3. A number that cannot be a position (for example latitude 999) shows a red hint that says why. Nothing is checked until the numbers are valid.
+4. Type a valid point, here 9.5 and 99.9. The hint disappears.
+5. **Check the sea** reads the highest wave and wind of that day: 0.5 m and 21.9 km/h, so **Caution**.
+
+### What the result means
+
+| Result | When | 
+| --- | --- |
+| **Do not plan to go** (forecast warning) | wave 1.5 m or more, or wind 30 km/h or more |
+| **Caution** (forecast warning) | wave 1.0 m or more, or wind 20 km/h or more |
+| **No forecast warning, sea state unknown** | below both limits. It is never shown as "safe": the app does not know the sea state of an area |
+| **No usable forecast** | the weather service did not answer, the day is outside the 7-day forecast, the point is on land, or the data has a gap (a gap is never read as 0) |
+
+It is a prototype forecast warning, **not a safety decision**; the limits are prototype values, not a safety standard. It uses one model forecast for one point (no official marine warnings, no tide, no local knowledge). We have tested it on one Jira Cloud demo site, not yet with other users, other project types or on phones.
+
+### For the judges: how it meets the requirements
+
+- **Forge app:** `manifest.yml` with a `jira:issuePanel` module (UI Kit) and a function module for the resolver.
+- **Jira integration:** reads the work item (`GET /rest/api/3/issue/{key}`: summary and due date) and writes a comment (`POST /rest/api/3/issue/{key}/comment`), both as the signed-in user (`api.asUser().requestJira`), so Jira's own permissions apply. Scopes: `read:jira-work`, `write:jira-work`.
+- **External calls:** Forge `fetch` to two declared hosts only, `marine-api.open-meteo.com` and `api.open-meteo.com`. Weather data: Open-Meteo.com, CC BY 4.0.
+- **Data:** the app stores nothing (no database, no Forge storage); it sends only the point and the day to Open-Meteo. Privacy policy, tests and setup details: [`forge-app/README.md`](forge-app/README.md).
+
+[install]: https://developer.atlassian.com/console/install/08f0efec-bc78-44ce-a5bf-7e80e0db6c2f?signature=AYABePs7xaO5XZhSbICmMo97NlcAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBVqEIVraB%2BPAUzb0i5D3x0wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNkEAfABQeSTQZqR3QIBEIA7Sg75AA6fNQDR0K8jpNDrGGwkFWc0EYEK%2Ft1vnLy1R7JIZprao9On0W7SVfbYoZRx8Sxj7GBayceC1icAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGPluEMs%2FN%2F8xsjnGQannc0AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMDN8kmII6iEHs%2F55AAgEQgDsGnS6Ie5g4dGIMmOo5WmG43ApAtP1GZOwWuNPfx3M34afXhYEzrI%2FXBSb3bL3yNeU4sKPSkGPth5u%2BVgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAWc86Remlh7yjcKMAaTZPbkAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxjMbiofCbZkuwHMnQCARCAO3WoOF7cDDQlrYUJaHjXgaCwGio%2Fs82FuXGuYr8YZbhDFYvT1MPPhKFAqKxVGxhWeMAa6rJdn5ubfr1%2FAgAAAAAMAAAQAAAAAAAAAAAAAAAAAJhL1uvdAuephCTVqbZtv67%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJEkzcL5QoQKgnFk8K2wEcdH621pgMELlLSAis3KLr%2FfUgU8nH3L2KY8MdMdF3lena7BB85WpOdhV7Znq7Q%2BM8ORs8%3D&product=jira
+
+## Pelago Asia: the web prototype
+
 Pelago Asia is a Thai-language prototype, built for the CodeAegis 2026 hackathon, of a platform that tells small-scale
 fishers each morning where fish are likely to be, whether the sea is safe and what the trip will cost in fuel, using
 public satellite data. The long-term goal is a service across Asia that reaches fishers in the chat app they already use
@@ -9,29 +70,6 @@ public satellite data. The long-term goal is a service across Asia that reaches 
 > pipeline for one area that the page can read when `API_BASE_URL` is set. There is no chat integration, the legal and
 > no-go layers are incomplete, and the fish ID screen is a mock-up. In the browser demo, spot positions, starting FSI
 > values and catch-journal rows are demo data, and the UI says so. Do not use it to decide where or whether to go to sea.
-
-## Pelago Sea Check: a Jira panel on Atlassian Forge (Codegeist 2026)
-
-A second, separate piece of this repository is [`forge-app/`](forge-app/README.md): a Jira issue panel that checks the wave and wind
-forecast for the day and the place of a trip, next to the work item that plans the trip. The demo below uses a place that is **not**
-in the list of 15 preset coasts: the person types a latitude and a longitude. Each step stays on screen for 6 to 10 seconds.
-
-https://github.com/user-attachments/assets/4f04a12f-bcaf-4d57-80b3-99bf539c0d20
-
-<p align="center">If the player above does not show, <a href="forge-app/media/sea-check-demo.mp4"><b>open the demo video file</b></a> (about 1 minute, MP4, no sound; captions are in the picture).</p>
-
-*Demo, recorded on 2026-12-21 in Chrome on a Jira Cloud demo site with the production version of the app (live Open-Meteo data, so the numbers change from day to day):*
-
-1. Open a Jira work item that plans a trip. The Pelago Sea Check button is in the toolbar under the title; its panel opens further down the page.
-2. The panel starts on a preset coast and the day of the trip.
-3. Choose **Other point** to check a place that is not in the list. The panel asks for a latitude and a longitude.
-4. A number that cannot be a position (for example latitude 999) shows a red hint that says why; a latitude must be between -90 and 90 and a longitude between -180 and 180.
-5. Type a valid point, here latitude 9.5 and longitude 99.9. The hint disappears.
-6. **Check the sea** reads the highest wave and the highest wind of that day at that point and shows one of: do not plan to go, caution, no forecast warning (sea state unknown) or no usable forecast. In the demo: wave 0.5 m, wind 21.9 km/h, so **Caution** (limits: caution from 1.0 m or 20 km/h, stop from 1.5 m or 30 km/h). **Post the result to this issue** would add the result as a comment (not pressed in the demo).
-
-It is a prototype forecast warning, not a safety decision, and it never shows a trip as "safe". The app stores nothing; it sends only the point
-and the day to Open-Meteo (CC BY 4.0). How it meets the Forge requirements, how to install it and its privacy policy are in
-[`forge-app/README.md`](forge-app/README.md).
 
 ## What is in the prototype
 
