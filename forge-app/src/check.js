@@ -3,26 +3,33 @@
 import { checkPoint, forecastUrls, isIsoDate, readDay } from './forecast.js';
 import { verdictFor } from './sea-rules.js';
 
-async function getJson(url, fetchImpl) {
-  const response = await fetchImpl(url, { headers: { Accept: 'application/json' } });
-  if (!response || !response.ok) throw new Error('source answered with an error');
-  return response.json();
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// One retry after a short wait: the free service answers 429 or 5xx now and then, and Forge's servers share their addresses with other apps.
+async function getJson(url, fetchImpl, retryDelayMs, retries = 1) {
+  try {
+    const response = await fetchImpl(url, { headers: { Accept: 'application/json' } });
+    if (!response || !response.ok) throw new Error('source answered with an error');
+    return await response.json();
+  } catch (error) {
+    if (retries <= 0) throw error;
+    await sleep(retryDelayMs);
+    return getJson(url, fetchImpl, retryDelayMs, retries - 1);
+  }
 }
 
-// { ok: true, point, day, verdict } or { ok: false, reason }.
-export async function checkSea(input, fetchImpl) {
+// { ok: true, point, day, verdict } or { ok: false, reason } (a day outside the forecast also says which days the point has).
+export async function checkSea(input, fetchImpl, { retryDelayMs = 600 } = {}) {
   const { lat, lon, date } = input || {};
   const point = checkPoint(lat, lon);
   if (!point) return { ok: false, reason: 'bad_point' };
   if (!isIsoDate(date)) return { ok: false, reason: 'bad_date' };
   const urls = forecastUrls(point.lat, point.lon);
-  let marine, wind;
-  try {
-    [marine, wind] = await Promise.all([getJson(urls.marine, fetchImpl), getJson(urls.wind, fetchImpl)]);
-  } catch (error) {
-    return { ok: false, reason: 'source_unavailable' };
-  }
+  // Wait for both, so that one host failing never leaves the other request running after the answer.
+  const settled = await Promise.allSettled([getJson(urls.marine, fetchImpl, retryDelayMs), getJson(urls.wind, fetchImpl, retryDelayMs)]);
+  if (settled.some(item => item.status === 'rejected')) return { ok: false, reason: 'source_unavailable' };
+  const [marine, wind] = settled.map(item => item.value);
   const day = readDay(marine, wind, date);
-  if (!day.ok) return { ok: false, reason: day.reason };
+  if (!day.ok) return day.first ? { ok: false, reason: day.reason, first: day.first, last: day.last } : { ok: false, reason: day.reason };
   return { ok: true, point, day, verdict: verdictFor(day.wave, day.wind) };
 }

@@ -84,7 +84,8 @@ export function readDay(marine, wind, date) {
   if (!marineDays || !windDays || !waves || !winds) return { ok: false, reason: 'bad_answer' };
   if (marineDays.length !== windDays.length || marineDays.some((day, i) => day !== windDays[i])) return { ok: false, reason: 'days_differ' };
   const index = marineDays.indexOf(date);
-  if (index === -1) return { ok: false, reason: 'day_not_in_forecast' };
+  // The days are the point's own local days (timezone=auto), so say which ones the point has: the viewer's "today" can be one day off.
+  if (index === -1) return { ok: false, reason: 'day_not_in_forecast', first: marineDays[0], last: marineDays[marineDays.length - 1] };
   if (!usable(waves[index]) || !usable(winds[index])) return { ok: false, reason: 'value_missing' };
   return { ok: true, date, wave: waves[index], wind: winds[index] };
 }

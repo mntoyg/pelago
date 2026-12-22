@@ -184,4 +184,57 @@ await check('coordinateProblem(): a short visible reason for every typed coordin
   }
 });
 
+// The forecast days are the days of the POINT's own time zone (timezone=auto), the panel's "today" is the viewer's. A viewer whose date lags
+// the point's (a judge in the Americas looking at a Thai coast) has a "today" that is not in the forecast.
+function stubDays(days, wave, wind) {
+  const table = {
+    'marine-api.open-meteo.com': { daily: { time: days, wave_height_max: wave } },
+    'api.open-meteo.com': { daily: { time: days, wind_speed_10m_max: wind } },
+  };
+  return async url => ({ ok: true, status: 200, json: async () => table[new URL(url).host] });
+}
+
+await check('a day outside the forecast names the days the point has, and the text says so', async () => {
+  const ahead = stubDays(['2026-12-23', '2026-12-24', '2026-12-25'], [0.2, 0.3, 0.4], [5, 6, 7]);
+  const point = { lat: 12.31, lon: 100.92 };
+  const early = await checkSea({ ...point, date: '2026-12-22' }, ahead);   // the viewer's "today", one day before the point's first day
+  assert.deepEqual(early, { ok: false, reason: 'day_not_in_forecast', first: '2026-12-23', last: '2026-12-25' });
+  const late = await checkSea({ ...point, date: '2026-12-30' }, ahead);
+  assert.deepEqual([late.reason, late.first, late.last], ['day_not_in_forecast', '2026-12-23', '2026-12-25']);
+  const text = describe(early).detail;
+  assert.match(text, /2026-12-23 to 2026-12-25/);
+  assert.match(text, /time zone|local time/i, 'it must say the days are the point\'s own days');
+  assert.match(commentLines(early, 'Chonburi', '2026-12-22').join('\n'), /2026-12-23 to 2026-12-25/);
+  // Without a range (older answers) the plain sentence stays.
+  assert.equal(describe({ ok: false, reason: 'day_not_in_forecast' }).detail, REASON_TEXT.day_not_in_forecast);
+  // A day inside the range is read as before.
+  assert.equal((await checkSea({ ...point, date: '2026-12-24' }, ahead)).ok, true);
+});
+
+await check('a gap at a point on land says that the point may be on land, and is still never a number', async () => {
+  const land = await checkSea({ lat: 13.75, lon: 100.5, date: '2026-12-22' }, stub([null, null, null], [5, 6, 7]));
+  assert.deepEqual(land, { ok: false, reason: 'value_missing' });
+  assert.match(describe(land).detail, /on land/i);
+  assert.ok(!/\bsafe\b|\bnormal\b|all clear/i.test(describe(land).detail));
+});
+
+await check('one failed attempt (rate limit or server error) is retried once; two failures stay "source_unavailable"', async () => {
+  const point = { lat: 12.31, lon: 100.92, date: '2026-12-22' };
+  const table = answers([0.3, 0.4, 0.5], [8, 9, 10]);
+  const seen = {};
+  const flaky = async url => {
+    const host = new URL(url).host;
+    seen[host] = (seen[host] || 0) + 1;
+    if (seen[host] === 1) return { ok: false, status: 429, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => table[host] };
+  };
+  const recovered = await checkSea(point, flaky, { retryDelayMs: 0 });
+  assert.equal(recovered.ok, true);
+  assert.deepEqual(seen, { 'marine-api.open-meteo.com': 2, 'api.open-meteo.com': 2 });
+  let attempts = 0;
+  const down = async () => { attempts += 1; return { ok: false, status: 503, json: async () => ({}) }; };
+  assert.deepEqual(await checkSea(point, down, { retryDelayMs: 0 }), { ok: false, reason: 'source_unavailable' });
+  assert.equal(attempts, 4, 'two hosts, two attempts each, never more');
+});
+
 console.log('Sea check passed');
