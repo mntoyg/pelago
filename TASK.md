@@ -162,6 +162,28 @@ text and the link on Devpost, and the owner presses Submit before 2026-12-22 20:
   egress now (Sharing is on).
 - **Meter at about 13:00 Thai:** 5-hour 7% (resets 17:50 Thai), week 40% of a 42% day-3 limit.
 
+**Update 2026-12-22 (PM 08):**
+- **Demo video in the main `README.md`** (section "Pelago Sea Check: a Jira panel on Atlassian Forge"). Recorded full page in Chrome (six frames, a point typed by hand:
+  9.5, 99.9, an invalid latitude 999 with its hint, the Caution result), built into a 1920x1080 MP4 of about a minute with captions and highlights
+  (`forge-app/media/sea-check-demo.mp4` and `sea-check-demo-poster.png`; the MP4 is force-added because `forge-app/.gitignore` ignores `*.mp4`). GitHub strips a
+  `<video>` tag that points at a repository file, so the README uses a GitHub-hosted URL (`github.com/user-attachments/assets/4f04a12f-...`), made by attaching the file in the
+  comment box of PR #3 (the teammate's; nothing was posted, the draft was cleared), with a plain link to the file as fallback. Seen on GitHub: a 63 s player, 1920x1080.
+  Commits `98d6195` to `fe8dd40`. This is a README demo only; the Devpost video (under 5 minutes, public on YouTube) is still the owner's.
+- **Three problems a judge could hit, fixed and deployed** (`3229d04`, merged as `0fdcdbb`, `manifest.yml` untouched, `forge deploy -e production` with the owner's yes):
+  1. The forecast days are the point's own local days (`timezone=auto`) while the panel's "today" is the viewer's date, so a judge whose date lags the point's (Americas
+     looking at a Thai coast, most of their working day) got a default day outside the forecast and "No usable forecast". Now the answer names the days the point has
+     ("It covers A to B (days in the point's local time)"), the date picker moves to the nearest valid day (the person presses Check again) and the picker window is one
+     day wider on each side. Not seen as the real case (it was 07:xx in Thailand, the same date as the points tried); seen live with yesterday's date at a Thai point.
+  2. A point on land answered "The forecast has a gap for that day." (seen on production with Bangkok 13.75, 100.5); it now says "no value for that day. If the point is on land or inland,
+     choose a point at sea." A gap is still never read as 0.
+  3. One failed Open-Meteo request (429 or 5xx) is retried once after 0.6 s, and both requests are awaited. Seen only in checks with a stub.
+  Evidence: `check-sea-check.mjs` and `check-sea-rules.mjs` pass; the new checks were red before the fix and red under three mutations (retry off, no range, no land hint);
+  after the deploy the new messages showed in Jira on production after about 3-4 minutes.
+- **Not tested:** another account or Jira site with the install link, a Jira Service Management request (a comment written through the API may be visible to the customer: a guess, not
+  checked, not changed), a real phone, the retry against the real service.
+- **Left for the owner (unchanged):** Devpost video and form, press Submit before 2026-12-22 20:00 Thai (deadline 2026-12-23 03:00 Thai). Do not change scopes or egress.
+- **Meter:** 5-hour 7%, week 42% of a 56% day-4 limit.
+
 ### 2026-12-14: demo start from a stopped state (PM 07)
 
 **Done:** the owner ran `.local/r4-run/start-demo-r4.ps1` from a stopped state. Database init, frozen-data load and API
